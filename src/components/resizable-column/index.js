@@ -9,7 +9,9 @@ import ArrowDownSvg from './images/arrow-down.svg'
 /**
  * External dependencies
  */
-import { useDeviceType, useWithShift } from '~stackable/hooks'
+import {
+	useDeviceType, useParentBlock, useWithShift,
+} from '~stackable/hooks'
 import { clamp, isEqual } from 'lodash'
 import classnames from 'classnames'
 import { i18n } from 'stackable'
@@ -45,37 +47,12 @@ const ResizableColumn = incomingProps => {
 	const { clientId } = useBlockEditContext()
 	const { getEditorDom } = useSelect( 'stackable/editor-dom' )
 
-	const {
-		isFirstBlock,
-		isLastBlock,
-		isOnlyBlock,
-		adjacentBlocks,
-		blockIndex,
-		parentBlock,
-	} = useSelect(
-		select => {
-			const {
-				getBlockOrder, getBlockRootClientId, getBlock,
-			} =
-				select( 'core/block-editor' )
-
-			const rootClientId = getBlockRootClientId( clientId )
-			const parentBlock = getBlock( rootClientId )
-			const parentInnerBlocks = parentBlock.innerBlocks
-			const blockOrder = getBlockOrder( rootClientId )
-			const blockIndex = blockOrder.indexOf( clientId )
-
-			return {
-				isFirstBlock: blockIndex === 0,
-				isLastBlock: blockIndex === parentInnerBlocks.length - 1,
-				isOnlyBlock: parentInnerBlocks.length === 1,
-				adjacentBlocks: parentInnerBlocks,
-				blockIndex,
-				parentBlock,
-			}
-		},
-		[ clientId ]
-	)
+	const parentBlock = useParentBlock( clientId )
+	const adjacentBlocks = parentBlock.innerBlocks
+	const blockIndex = adjacentBlocks.findIndex( block => block.clientId === clientId )
+	const isFirstBlock = blockIndex === 0
+	const isLastBlock = blockIndex === adjacentBlocks.length - 1
+	const isOnlyBlock = adjacentBlocks.length === 1
 
 	// Block context is provided from the parent Columns block.
 	const allowResize = ! props.context[ 'stackable/innerBlockOrientation' ]

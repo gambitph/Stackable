@@ -13,7 +13,7 @@ import {
 } from '~stackable/components'
 import { i18n } from 'stackable'
 import {
-	useBlockAttributesContext, useBlockLayoutDefaults, usePresetControls,
+	useBlockAttributesContext, useBlockLayoutDefaults, usePresetControls, useParentBlock,
 } from '~stackable/hooks'
 
 /**
@@ -28,7 +28,6 @@ import { BorderControls as _BorderControls } from '../helpers/borders'
 import { Link as _Link } from '../link'
 import { Icon as _Icon } from '../icon'
 import { applyFilters } from '@wordpress/hooks'
-import { useSelect } from '@wordpress/data'
 import { useBlockEditContext } from '@wordpress/block-editor'
 import { getAttributeNameFunc } from '~stackable/util'
 import { getPropsWithDefaults } from '../../util/props'
@@ -319,17 +318,7 @@ export const Edit = incomingProps => {
 	} = props
 
 	const { clientId } = useBlockEditContext()
-	const { parentBlock } = useSelect(
-		select => {
-			const { getBlockRootClientId, getBlock } = select( 'core/block-editor' )
-			const rootClientId = getBlockRootClientId( clientId )
-
-			return {
-				parentBlock: getBlock( rootClientId ),
-			}
-		},
-		[ clientId ]
-	)
+	const parentBlock = useParentBlock( clientId )
 
 	const enableLink = applyFilters( 'stackable.edit.button.enable-link', true, parentBlock )
 

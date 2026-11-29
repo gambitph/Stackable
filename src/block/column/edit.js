@@ -8,7 +8,9 @@ import blockStyles from './style'
  */
 import classnames from 'classnames'
 import { i18n, version as VERSION } from 'stackable'
-import { useBlockLayoutDefaults, usePresetControls } from '~stackable/hooks'
+import {
+	useBlockLayoutDefaults, useParentBlock, usePresetControls,
+} from '~stackable/hooks'
 import {
 	AdvancedToggleControl,
 	FourRangeControl,
@@ -64,27 +66,26 @@ const Edit = props => {
 	} = props
 
 	const {
-		hasInnerBlocks, isOnlyBlock, useZeroColumnSpacing, parentBlock,
+		hasInnerBlocks, isOnlyBlock,
 	} = useSelect(
 		select => {
 			const {
-				getBlockOrder, getBlockRootClientId, getBlock,
+				getBlockOrder, getBlockRootClientId,
 			} =
 				select( 'core/block-editor' )
 
 			const rootClientId = getBlockRootClientId( clientId )
-			const parentBlock = getBlock( rootClientId )
 
 			return {
 				hasInnerBlocks: getBlockOrder( clientId ).length > 0,
 				rootClientId,
 				isOnlyBlock: getBlockOrder( rootClientId ).length === 1,
-				parentBlock,
-				useZeroColumnSpacing: ! [ 'stackable/timeline' ].includes( parentBlock.name ),
 			}
 		},
 		[ clientId ]
 	)
+	const parentBlock = useParentBlock( clientId )
+	const useZeroColumnSpacing = ! [ 'stackable/timeline' ].includes( parentBlock.name )
 
 	const blockOrientation = getBlockOrientation( props.attributes )
 	const [ columnClass, columnWrapperClass ] = getColumnClasses( props.attributes )

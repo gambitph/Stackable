@@ -22,6 +22,7 @@ import {
 	Transform,
 	useUniqueId,
 } from '~stackable/block-components'
+import { useParentBlock } from '~stackable/hooks'
 import { version as VERSION, i18n } from 'stackable'
 import classnames from 'classnames'
 import { kebabCase } from 'lodash'
@@ -51,7 +52,7 @@ import {
 	useEffect, useState, useRef, memo,
 } from '@wordpress/element'
 import { sprintf, __ } from '@wordpress/i18n'
-import { dispatch, useSelect } from '@wordpress/data'
+import { dispatch } from '@wordpress/data'
 import { addFilter, applyFilters } from '@wordpress/hooks'
 
 /**
@@ -76,13 +77,7 @@ const Edit = props => {
 		attributes,
 	} = props
 
-	const { parentBlock } = useSelect( select => {
-		const { getBlockRootClientId, getBlock } = select( 'core/block-editor' )
-		const parentClientId = getBlockRootClientId( props.clientId )
-		return {
-			parentBlock: getBlock( parentClientId ),
-		}
-	}, [ props.clientId ] )
+	const parentBlock = useParentBlock( props.clientId )
 	const textClasses = getTypographyClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
 	const blockClassNames = classnames( [
