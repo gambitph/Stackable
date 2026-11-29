@@ -14,6 +14,7 @@ import {
 	InspectorBlockControls,
 	InspectorBottomTip,
 	InspectorTabs,
+	InspectorGate,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -98,7 +99,9 @@ const Edit = props => {
 	return (
 		<Fragment>
 
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-image-box" />

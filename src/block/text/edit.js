@@ -30,6 +30,7 @@ import {
 import classnames from 'classnames'
 import {
 	InspectorTabs,
+	InspectorGate,
 	AdvancedRangeControl,
 	InspectorLayoutControls,
 	useBlockCssGenerator,
@@ -128,10 +129,12 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				enableColumns={ enableColumns }
-				blockState={ props.blockState }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					enableColumns={ enableColumns }
+					blockState={ props.blockState }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-text" />

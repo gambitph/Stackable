@@ -16,6 +16,7 @@ import {
 	ColorPaletteControl,
 	InspectorStyleControls,
 	InspectorTabs,
+	InspectorGate,
 	PanelAdvancedSettings,
 	AdvancedSelectControl,
 	InspectorBottomTip,
@@ -104,7 +105,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls setAttributes={ setAttributes } isDismissible={ attributes.isDismissible } />
+			<InspectorGate>
+				<InspectorControls setAttributes={ setAttributes } isDismissible={ attributes.isDismissible } />
+			</InspectorGate>
 
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }

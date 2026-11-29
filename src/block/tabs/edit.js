@@ -17,6 +17,7 @@ import {
 	ControlSeparator,
 	InspectorLayoutControls,
 	InspectorTabs,
+	InspectorGate,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -174,14 +175,16 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				tabContentBlock={ tabContentBlock }
-				hasMultiSelectedBlocks={ hasMultiSelectedBlocks }
-				multiInnerBlocks={ multiInnerBlocks }
-				tabLabelsBlock={ tabLabelsBlock }
-				updateColumns={ updateColumns }
-				setTemplateLock={ props.setTemplateLock }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					tabContentBlock={ tabContentBlock }
+					hasMultiSelectedBlocks={ hasMultiSelectedBlocks }
+					multiInnerBlocks={ multiInnerBlocks }
+					tabLabelsBlock={ tabLabelsBlock }
+					updateColumns={ updateColumns }
+					setTemplateLock={ props.setTemplateLock }
+				/>
+			</InspectorGate>
 
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }

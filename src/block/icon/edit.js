@@ -9,6 +9,7 @@ import { omit } from 'lodash'
 import { version as VERSION, i18n } from 'stackable'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorAdvancedControls,
 	PanelAdvancedSettings,
 	AdvancedTextControl,
@@ -72,9 +73,11 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				derivedIcon={ derivedIcon }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					derivedIcon={ derivedIcon }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-icon" />

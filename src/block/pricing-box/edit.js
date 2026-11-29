@@ -10,7 +10,7 @@ import classnames from 'classnames/dedupe'
 import { version as VERSION } from 'stackable'
 import { last } from 'lodash'
 import {
-	ColumnInnerBlocks, InspectorBottomTip, InspectorStyleControls, InspectorTabs,
+	ColumnInnerBlocks, InspectorBottomTip, InspectorStyleControls, InspectorGate, InspectorTabs,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -91,7 +91,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-pricing-box" />

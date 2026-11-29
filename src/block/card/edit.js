@@ -14,6 +14,7 @@ import {
 	InspectorBottomTip,
 	InspectorStyleControls,
 	InspectorTabs,
+	InspectorGate,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import { useBlockStyle, useDeviceType } from '~stackable/hooks'
@@ -122,10 +123,12 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				blockStyle={ blockStyle }
-				hasHeight={ hasHeight }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					blockStyle={ blockStyle }
+					hasHeight={ hasHeight }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-card" />

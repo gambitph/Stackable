@@ -27,6 +27,7 @@ import classnames from 'classnames'
 import { kebabCase } from 'lodash'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorStyleControls,
 	PanelAdvancedSettings,
 	ColorPaletteControl,
@@ -130,13 +131,15 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				showTopLine={ props.attributes.showTopLine }
-				showBottomLine={ props.attributes.showBottomLine }
-				setAttributes={ setAttributes }
-				parentBlock={ parentBlock }
-				blockState={ props.blockState }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					showTopLine={ props.attributes.showTopLine }
+					showBottomLine={ props.attributes.showBottomLine }
+					setAttributes={ setAttributes }
+					parentBlock={ parentBlock }
+					blockState={ props.blockState }
+				/>
+			</InspectorGate>
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-heading" />
 

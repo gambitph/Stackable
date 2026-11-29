@@ -10,6 +10,7 @@ import classnames from 'classnames'
 import { i18n, version as VERSION } from 'stackable'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorStyleControls,
 	PanelAdvancedSettings,
 	AdvancedRangeControl,
@@ -203,18 +204,20 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				blockState={ props.blockState }
-				setAttributes={ setAttributes }
-				columns={ attributes.columns }
-				ordered={ ordered }
-				icon={ icon }
-				listFullWidth={ listFullWidth }
-				listItemBorderStyle={ listItemBorderStyle }
-				listItemBorderColor={ listItemBorderColor }
-				resetCustomIcons={ resetCustomIcons }
-				useCustomIconColor={ useCustomIconColor }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					blockState={ props.blockState }
+					setAttributes={ setAttributes }
+					columns={ attributes.columns }
+					ordered={ ordered }
+					icon={ icon }
+					listFullWidth={ listFullWidth }
+					listItemBorderStyle={ listItemBorderStyle }
+					listItemBorderColor={ listItemBorderColor }
+					resetCustomIcons={ resetCustomIcons }
+					useCustomIconColor={ useCustomIconColor }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-icon-list" />

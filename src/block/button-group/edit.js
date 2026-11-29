@@ -11,6 +11,7 @@ import classnames from 'classnames'
 import {
 	GroupPlaceholder,
 	InspectorTabs,
+	InspectorGate,
 	InspectorLayoutControls,
 	AdvancedSelectControl,
 	AdvancedToggleControl,
@@ -166,12 +167,14 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				contentAlign={ attributes.contentAlign }
-				setAttributes={ setAttributes }
-				contentAlignControls={ contentAlignControls }
-				deviceType={ deviceType }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					contentAlign={ attributes.contentAlign }
+					setAttributes={ setAttributes }
+					contentAlignControls={ contentAlignControls }
+					deviceType={ deviceType }
+				/>
+			</InspectorGate>
 
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }

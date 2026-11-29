@@ -10,6 +10,7 @@ import { version as VERSION, i18n } from 'stackable'
 import classnames from 'classnames'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorStyleControls,
 	PanelAdvancedSettings,
 	ImageControl2,
@@ -107,15 +108,17 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				setAttributes={ setAttributes }
-				videoLink={ attributes.videoLink }
-				videoId={ attributes.videoId }
-				videoName={ attributes.videoName }
-				videoUploadDate={ attributes.videoUploadDate }
-				videoDescription={ attributes.videoDescription }
-				videoUploadDateTimezone={ attributes.videoUploadDateTimezone }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					setAttributes={ setAttributes }
+					videoLink={ attributes.videoLink }
+					videoId={ attributes.videoId }
+					videoName={ attributes.videoName }
+					videoUploadDate={ attributes.videoUploadDate }
+					videoDescription={ attributes.videoDescription }
+					videoUploadDateTimezone={ attributes.videoUploadDateTimezone }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-video-popup" />

@@ -14,6 +14,7 @@ import {
 	FourRangeControl,
 	InspectorLayoutControls,
 	InspectorTabs,
+	InspectorGate,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -120,12 +121,14 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				isOnlyBlock={ isOnlyBlock }
-				useZeroColumnSpacing={ useZeroColumnSpacing }
-				alignLastBlockToBottom={ props.attributes.alignLastBlockToBottom }
-				setAttributes={ props.setAttributes }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					isOnlyBlock={ isOnlyBlock }
+					useZeroColumnSpacing={ useZeroColumnSpacing }
+					alignLastBlockToBottom={ props.attributes.alignLastBlockToBottom }
+					setAttributes={ props.setAttributes }
+				/>
+			</InspectorGate>
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-column" />
 

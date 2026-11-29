@@ -10,7 +10,7 @@ import variations from './variations'
 import classnames from 'classnames'
 import { version as VERSION } from 'stackable'
 import {
-	ColumnInnerBlocks, ControlSeparator, InspectorBottomTip, InspectorLayoutControls, InspectorStyleControls, InspectorTabs,
+	ColumnInnerBlocks, ControlSeparator, InspectorBottomTip, InspectorLayoutControls, InspectorStyleControls, InspectorGate, InspectorTabs,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -96,7 +96,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-feature-grid" />

@@ -14,6 +14,7 @@ import {
 	InspectorBottomTip,
 	InspectorStyleControls,
 	InspectorTabs,
+	InspectorGate,
 	PanelAdvancedSettings,
 	useBlockCssGenerator,
 } from '~stackable/components'
@@ -140,7 +141,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-accordion" />

@@ -15,6 +15,7 @@ import {
 import { first, isEqual } from 'lodash'
 import {
 	InspectorTabs,
+	InspectorGate,
 	PanelAdvancedSettings,
 	AdvancedRangeControl,
 	AdvancedSelectControl,
@@ -178,22 +179,24 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				setAttributes={ setAttributes }
-				blockState={ props.blockState }
-				contentOrderOptions={ contentOrderOptions }
-				contentOrder={ contentOrder }
-				DefaultContentOrder={ defaultContentOrder }
-				orderBy={ orderBy }
-				order={ order }
-				type={ type }
-				taxonomyType={ taxonomyType }
-				taxonomy={ taxonomy }
-				taxonomyFilterType={ taxonomyFilterType }
-				taxonomyTypeToDisplay={ taxonomyTypeToDisplay }
-				blockStyle={ blockStyle }
-				focalPointPlaceholder={ focalPointPlaceholder }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					setAttributes={ setAttributes }
+					blockState={ props.blockState }
+					contentOrderOptions={ contentOrderOptions }
+					contentOrder={ contentOrder }
+					DefaultContentOrder={ defaultContentOrder }
+					orderBy={ orderBy }
+					order={ order }
+					type={ type }
+					taxonomyType={ taxonomyType }
+					taxonomy={ taxonomy }
+					taxonomyFilterType={ taxonomyFilterType }
+					taxonomyTypeToDisplay={ taxonomyTypeToDisplay }
+					blockStyle={ blockStyle }
+					focalPointPlaceholder={ focalPointPlaceholder }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-posts" />

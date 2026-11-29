@@ -32,6 +32,7 @@ import { i18n, version as VERSION } from 'stackable'
 import classnames from 'classnames'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorLayoutControls,
 	InspectorAdvancedControls,
 	AdvancedTextControl,
@@ -322,28 +323,30 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				activeTab={ activeTab }
-				moveActiveTabLeft={ moveActiveTabLeft }
-				moveActiveTabRight={ moveActiveTabRight }
-				addNewTab={ addNewTab }
-				deleteActiveTab={ deleteActiveTab }
-				duplicateTab={ duplicateTab }
-				tabLabels={ tabLabels }
-				setTabLabels={ setTabLabels }
-				context={ context }
-				blockStyles={ blockStyles }
-				setAttributes={ setAttributes }
-				blockState={ props.blockState }
-				attributes={ {
-					tabLabels: props.attributes.tabLabels,
-					className: props.attributes.className,
-					blockMargin: props.attributes.blockMargin,
-					iconPosition: props.attributes.iconPosition,
-					showIcon: props.attributes.showIcon,
-					fullWidth: props.attributes.fullWidth,
-				} }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					activeTab={ activeTab }
+					moveActiveTabLeft={ moveActiveTabLeft }
+					moveActiveTabRight={ moveActiveTabRight }
+					addNewTab={ addNewTab }
+					deleteActiveTab={ deleteActiveTab }
+					duplicateTab={ duplicateTab }
+					tabLabels={ tabLabels }
+					setTabLabels={ setTabLabels }
+					context={ context }
+					blockStyles={ blockStyles }
+					setAttributes={ setAttributes }
+					blockState={ props.blockState }
+					attributes={ {
+						tabLabels: props.attributes.tabLabels,
+						className: props.attributes.className,
+						blockMargin: props.attributes.blockMargin,
+						iconPosition: props.attributes.iconPosition,
+						showIcon: props.attributes.showIcon,
+						fullWidth: props.attributes.fullWidth,
+					} }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-tab-labels" />

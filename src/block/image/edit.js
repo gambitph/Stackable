@@ -9,7 +9,7 @@ import blockStyles from './style'
 import classnames from 'classnames'
 import { version as VERSION, i18n } from 'stackable'
 import {
-	InspectorTabs, AlignButtonsControl, useBlockCssGenerator,
+	InspectorGate, InspectorTabs, AlignButtonsControl, useBlockCssGenerator,
 } from '~stackable/components'
 import {
 	BlockDiv,
@@ -101,10 +101,12 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				enableLink={ enableLink }
-				hasManuallyChangedDimensions={ hasManuallyChangedDimensions }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					enableLink={ enableLink }
+					hasManuallyChangedDimensions={ hasManuallyChangedDimensions }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-image" />

@@ -14,6 +14,7 @@ import {
 	GroupPlaceholder,
 	InspectorLayoutControls,
 	InspectorTabs,
+	InspectorGate,
 	AdvancedToolbarControl,
 	AdvancedRangeControl,
 	AdvancedToggleControl,
@@ -270,25 +271,27 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				carouselType={ carouselType }
-				setAttributes={ setAttributes }
-				infiniteScroll={ attributes.infiniteScroll }
-				autoplay={ attributes.autoplay }
-				showArrows={ attributes.showArrows }
-				arrowIconPrev={ attributes.arrowIconPrev }
-				arrowIconNext={ attributes.arrowIconNext }
-				arrowPosition={ attributes.arrowPosition }
-				arrowJustify={ attributes.arrowJustify }
-				arrowHeight={ attributes.arrowHeight }
-				arrowWidth={ attributes.arrowWidth }
-				showArrowsOnMobile={ attributes.showArrowsOnMobile }
-				showDots={ attributes.showDots }
-				dotsSize={ attributes.dotsSize }
-				dotsGap={ attributes.dotsGap }
-				showDotsOnMobile={ attributes.showDotsOnMobile }
-				defaultIcon={ defaultIcon }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					carouselType={ carouselType }
+					setAttributes={ setAttributes }
+					infiniteScroll={ attributes.infiniteScroll }
+					autoplay={ attributes.autoplay }
+					showArrows={ attributes.showArrows }
+					arrowIconPrev={ attributes.arrowIconPrev }
+					arrowIconNext={ attributes.arrowIconNext }
+					arrowPosition={ attributes.arrowPosition }
+					arrowJustify={ attributes.arrowJustify }
+					arrowHeight={ attributes.arrowHeight }
+					arrowWidth={ attributes.arrowWidth }
+					showArrowsOnMobile={ attributes.showArrowsOnMobile }
+					showDots={ attributes.showDots }
+					dotsSize={ attributes.dotsSize }
+					dotsGap={ attributes.dotsGap }
+					showDotsOnMobile={ attributes.showDotsOnMobile }
+					defaultIcon={ defaultIcon }
+				/>
+			</InspectorGate>
 
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }

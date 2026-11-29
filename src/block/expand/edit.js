@@ -9,7 +9,7 @@ import blockStyles from './style'
 import classnames from 'classnames'
 import { version as VERSION, i18n } from 'stackable'
 import {
-	InspectorBlockControls, InspectorBottomTip, InspectorTabs,
+	InspectorBlockControls, InspectorBottomTip, InspectorGate, InspectorTabs,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -95,7 +95,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-expand" />

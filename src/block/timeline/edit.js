@@ -16,6 +16,7 @@ import {
 	InspectorLayoutControls,
 	InspectorStyleControls,
 	InspectorTabs,
+	InspectorGate,
 	PanelAdvancedSettings,
 	useBlockCssGenerator,
 } from '~stackable/components'
@@ -380,13 +381,15 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				blockState={ props.blockState }
-				timelineThickness={ props.attributes.timelineThickness }
-				timelineDotSize={ props.attributes.timelineDotSize }
-				timelineAccentColorType={ props.attributes.timelineAccentColorType }
+			<InspectorGate>
+				<InspectorControls
+					blockState={ props.blockState }
+					timelineThickness={ props.attributes.timelineThickness }
+					timelineDotSize={ props.attributes.timelineDotSize }
+					timelineAccentColorType={ props.attributes.timelineAccentColorType }
 
-			/>
+				/>
+			</InspectorGate>
 
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }

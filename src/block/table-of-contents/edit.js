@@ -16,6 +16,7 @@ import {
 import { i18n, version as VERSION } from 'stackable'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorStyleControls,
 	PanelAdvancedSettings,
 	AdvancedRangeControl,
@@ -411,7 +412,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls blockState={ props.blockState } />
+			<InspectorGate>
+				<InspectorControls blockState={ props.blockState } />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-table-of-contents" />

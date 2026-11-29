@@ -12,6 +12,7 @@ import {
 	ColumnInnerBlocks,
 	GroupPlaceholder,
 	InspectorTabs,
+	InspectorGate,
 	PanelAdvancedSettings,
 	InspectorStyleControls,
 	AdvancedRangeControl,
@@ -109,11 +110,13 @@ const Edit = props => {
 
 	 return (
 		 <>
-			<InspectorControls
-				setAttributes={ setAttributes }
-				showScrollbar={ showScrollbar }
-				scrollbarHeight={ scrollbarHeight }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					setAttributes={ setAttributes }
+					showScrollbar={ showScrollbar }
+					scrollbarHeight={ scrollbarHeight }
+				/>
+			</InspectorGate>
 
 			 <BlockDiv
 				 blockHoverClass={ props.blockHoverClass }
