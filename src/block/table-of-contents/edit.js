@@ -150,7 +150,7 @@ const Edit = props => {
 
 	const { getEditorDom } = useSelect( 'stackable/editor-dom' )
 	const [ headings, setHeadings ] = useState( attributes.headings )
-	const { getEditedPostContent } = useSelect( 'core/editor' )
+	const { getBlocks } = useSelect( 'core/block-editor' )
 	const { getBlock } = useSelect( 'core/block-editor' )
 	// This is used by the generate anchors button to force the update of heading data.
 	const [ forceUpdateHeadings, setForceUpdateHeadings ] = useState( 0 )
@@ -197,11 +197,14 @@ const Edit = props => {
 	}
 
 	// Watch for any heading block changes, update the heading text, level and anchor.
+	// We only check whether the blocks changed. The editor gives a new blocks list
+	// whenever any block changes, so comparing it is instant. (We used to compare
+	// the whole post content, which had to be generated each time and was slow.)
 	useEffect( () => {
-		let postContent = getEditedPostContent()
+		let blocks = getBlocks()
 		const unsubscribe = wp.data.subscribe( debounce( () => {
-			const newPostContent = getEditedPostContent()
-			if ( ! isSelected && ! isEqual( postContent, newPostContent ) ) {
+			const newBlocks = getBlocks()
+			if ( ! isSelected && blocks !== newBlocks ) {
 				// Make sure to also filter excluded headings to avoid
 				// comparing heading with wrong index.
 				const allowedLevels = [ 1, 2, 3, 4, 5, 6 ].filter(
@@ -224,7 +227,7 @@ const Edit = props => {
 					} )
 				setHeadings( editorHeadings )
 			}
-			postContent = newPostContent
+			blocks = newBlocks
 		}, 300 ) )
 
 		return () => unsubscribe()
