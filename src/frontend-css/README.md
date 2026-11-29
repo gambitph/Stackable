@@ -186,7 +186,7 @@ The build puts those rules in `dist/frontend_theme_{theme}.css`. That file is on
 
 Color scheme rules go into `dist/frontend_color_schemes.css`. Design system rules (Spacing & Borders, Buttons & Icons) go into `dist/frontend_design_system.css`. The build splits them out of the shared styles automatically when the selectors match the expected pattern.
 
-Color scheme rules used to start with a long list of selectors. That list used attribute selectors such as `[class*='stk--background-scheme']`, which cannot be trimmed by class. The split stylesheets use one **marker class** instead: `stk-has-scheme`. PHP (`class-color-schemes.php`) adds that class to every element the old list matched. You should not add `stk-has-scheme` in the saved block HTML yourself.
+Color scheme rules start with a long list of selectors, `$stk-has-color-schemes-selector` from `src/styles/cssvars.scss`. Use that variable for new color scheme rules, for example `:where(#{$stk-has-color-schemes-selector}) .stk-block-foo { ... }`. The list has attribute selectors such as `[class*='stk--background-scheme']`, which cannot be checked by class. So in the `.rules` files, the list needs one **flag** instead: `stk-has-scheme`. PHP (`class-color-schemes.php`) adds that flag to the page classes when a color scheme is used on the page. The flag is never added to the HTML, and the CSS keeps the full list, so the browser matches the same elements as before. If you change the list in `cssvars.scss`, also change `SELECTORS` in `class-color-schemes.php` (a unit test checks they're the same).
 
 ### Responsive styles (media queries)
 
@@ -252,7 +252,7 @@ These are easy to miss when you add a new style.
 
 **Vendor-prefixed selectors stay together.** A rule with selectors like `::-moz-selection` is kept or dropped as a whole. Browsers ignore the entire rule if they do not know one of the selectors, so the trimmer does not split them.
 
-**`stackable_force_css_load` skips trimming.** If that filter returns true, every block stylesheet is loaded and the files are printed without trimming. Color scheme rules also get the old long selector list back, because markup added later may not have the `stk-has-scheme` marker.
+**`stackable_force_css_load` skips trimming.** If that filter returns true, every block stylesheet is loaded and the files are printed without trimming.
 
 ## Legacy mode and the editor
 
@@ -315,7 +315,7 @@ See [`src/frontend-css.md`](../frontend-css.md).
 | `src/frontend-css/class-rules.php` | Trims each stylesheet to the classes on the page |
 | `src/frontend-css/class-printer.php` | Prints the combined inline `<style>` |
 | `src/frontend-css/class-breakpoints.php` | Applies custom breakpoints to free stylesheets |
-| `src/frontend-css/class-color-schemes.php` | Adds the `stk-has-scheme` marker class |
+| `src/frontend-css/class-color-schemes.php` | Adds the `stk-has-scheme` flag when color schemes are used |
 | `src/frontend-css/class-injected-content.php` | CSS for content rendered over AJAX / REST |
 | `src/frontend-css/class-injected-loader.php` | Prints the script that styles blocks added later |
 | `gulpfile.js` (`style-split`) | Splits the CSS into the `dist/` files |

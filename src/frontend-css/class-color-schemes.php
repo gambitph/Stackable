@@ -1,21 +1,21 @@
 <?php
 /**
- * The color scheme marker class.
+ * Whether color schemes are used on the page.
  *
- * The color scheme rules in the old big stylesheet start with a long list of
- * selectors ($stk-has-color-schemes-selector in src/styles/cssvars.scss), e.g.
+ * The color scheme rules start with a long list of selectors
+ * ($stk-has-color-schemes-selector in src/styles/cssvars.scss), e.g.
  *
  *     :where([class*='stk--background-scheme'], ..., .stk--has-container-scheme .stk-container:not(.stk--no-background)) .stk-block p { ... }
  *
  * Attribute selectors like [class*='stk--background-scheme'] can't be
- * trimmed by class (see class-rules.php), so the split stylesheets use one
- * marker class instead:
+ * checked by class (see class-rules.php). So in the .rules files, that list
+ * needs one flag instead: the stk-has-scheme "class". We add the flag to the
+ * page classes when a color scheme is used on the page. The CSS and the HTML
+ * stay the same, the browser matches the selector list like before.
  *
- *     :where(.stk-has-scheme) .stk-block p { ... }
- *
- * and here we add that marker class to every element the long list matched.
- * The <body> gets it from the color schemes setting when there's a base
- * scheme (see Stackable_Global_Color_Schemes::get_color_scheme_body_classes()).
+ * The check only looks at the classes on the page, not at where they are.
+ * It can say yes when no element matches the list. That only prints some
+ * color scheme CSS that matches nothing.
  *
  * @since 3.21.0
  */
@@ -30,134 +30,67 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Color_Schemes' ) ) {
 	class Stackable_Frontend_CSS_Color_Schemes {
 
 		/**
-		 * The marker class (the build uses the same name, see gulpfile.js).
+		 * The page class that turns on the color scheme rules (the build uses
+		 * the same name, see .config/frontend-css-rules.js). It's never
+		 * added to the HTML.
 		 */
-		const MARKER = 'stk-has-scheme';
+		const FLAG = 'stk-has-scheme';
 
 		/**
-		 * The selector list the marker replaces. A test checks that it's the
-		 * same as $stk-has-color-schemes-selector in src/styles/cssvars.scss.
+		 * The color scheme selector list. A test checks that it's the same
+		 * as $stk-has-color-schemes-selector in src/styles/cssvars.scss.
 		 */
-		const OLD_SELECTORS = "[class*='stk--background-scheme'],[class*='stk--container-scheme'],.stk--has-base-scheme,.stk--has-background-scheme .stk-block-background,.stk--has-container-scheme .stk-container:not(.stk--no-background)";
+		const SELECTORS = "[class*='stk--background-scheme'],[class*='stk--container-scheme'],.stk--has-base-scheme,.stk--has-background-scheme .stk-block-background,.stk--has-container-scheme .stk-container:not(.stk--no-background)";
 
 		/**
-		 * Which color schemes are set, see get_scheme_flags().
+		 * Added to the page classes when an element has .stk-container but
+		 * not .stk--no-background (see Stackable_Frontend_CSS_Page_Content::add_classes_from_html()).
+		 * Columns usually have .stk--no-background, so without this, a
+		 * default container scheme would turn on the color scheme rules on
+		 * almost every page.
+		 */
+		const CONTAINER_WITH_BACKGROUND = 'stk-container:not(.stk--no-background)';
+
+		/**
+		 * Adds the flag to the page classes if color schemes are used.
 		 *
-		 * @var array|null
+		 * @param array $classes The classes on the page (and the <body>), class => true.
+		 * @return array
 		 */
-		private static $scheme_flags = null;
-
-		public static function add_hooks() {
-			// Premium runs this on posts it renders itself (load more button).
-			add_filter( 'stackable_process_frontend_html', array( __CLASS__, 'add_markers' ) );
-			add_filter( 'stackable_color_scheme_body_classes', array( __CLASS__, 'add_body_marker' ) );
-		}
-
-		/**
-		 * The base scheme styles the <body>, so the <body> gets the marker
-		 * class too.
-		 *
-		 * @param array $classes The color scheme body classes, e.g. array( 'stk--has-base-scheme' )
-		 * @return array e.g. array( 'stk--has-base-scheme', 'stk-has-scheme' )
-		 */
-		public static function add_body_marker( $classes ) {
-			if ( in_array( 'stk--has-base-scheme', $classes, true ) ) {
-				$classes[] = self::MARKER;
+		public static function add_flag( $classes ) {
+			if ( self::is_used( $classes ) ) {
+				$classes[ self::FLAG ] = true;
 			}
 			return $classes;
 		}
 
 		/**
-		 * Adds the marker class to every element the old selector list matched:
+		 * Whether an element on the page can match the color scheme selector
+		 * list. Each check is for one selector in the list.
 		 *
-		 * - elements with a color scheme class: [class*='stk--background-scheme'], [class*='stk--container-scheme']
-		 * - .stk--has-background-scheme .stk-block-background
-		 * - .stk--has-container-scheme .stk-container:not(.stk--no-background)
-		 *
-		 * (.stk--has-base-scheme is the <body>, it gets the marker with its classes.)
-		 *
-		 * @param string $html
-		 * @return string
+		 * @param array $classes The classes on the page (and the <body>), class => true.
+		 * @return bool
 		 */
-		public static function add_markers( $html ) {
-			if ( ! is_string( $html ) || $html === '' ) {
-				return $html;
+		public static function is_used( $classes ) {
+			// .stk--has-base-scheme (the <body>)
+			if ( isset( $classes['stk--has-base-scheme'] ) ) {
+				return true;
 			}
-
-			// The default background / container schemes apply to all
-			// backgrounds / containers. Elements with a color scheme class
-			// always get the marker, the old selector list matched them even
-			// without global color schemes.
-			$flags = self::get_scheme_flags();
-			$has_scheme_classes = strpos( $html, '-scheme' ) !== false;
-			$check_backgrounds = $flags['background'] && strpos( $html, 'stk-block-background' ) !== false;
-			$check_containers = $flags['container'] && strpos( $html, 'stk-container' ) !== false;
-			if ( ! $has_scheme_classes && ! $check_backgrounds && ! $check_containers ) {
-				return $html;
+			// .stk--has-background-scheme .stk-block-background
+			if ( isset( $classes['stk--has-background-scheme'] ) && isset( $classes['stk-block-background'] ) ) {
+				return true;
 			}
-
-			$tags = new WP_HTML_Tag_Processor( $html );
-			while ( $tags->next_tag() ) {
-				$class = $tags->get_attribute( 'class' );
-				if ( ! is_string( $class ) || $class === '' ) {
-					continue;
-				}
-				$has_scheme_class = strpos( $class, 'stk--background-scheme' ) !== false || strpos( $class, 'stk--container-scheme' ) !== false;
-				$is_background = $check_backgrounds && $tags->has_class( 'stk-block-background' );
-				$is_container = $check_containers && $tags->has_class( 'stk-container' ) && ! $tags->has_class( 'stk--no-background' );
-				if ( $has_scheme_class || $is_background || $is_container ) {
-					$tags->add_class( self::MARKER );
+			// .stk--has-container-scheme .stk-container:not(.stk--no-background)
+			if ( isset( $classes['stk--has-container-scheme'] ) && isset( $classes[ self::CONTAINER_WITH_BACKGROUND ] ) ) {
+				return true;
+			}
+			// [class*='stk--background-scheme'], [class*='stk--container-scheme']
+			foreach ( $classes as $class => $true ) {
+				if ( strpos( $class, 'stk--background-scheme' ) !== false || strpos( $class, 'stk--container-scheme' ) !== false ) {
+					return true;
 				}
 			}
-			return $tags->get_updated_html();
-		}
-
-		/**
-		 * Which default color schemes are set, like the color scheme body
-		 * classes stk--has-background-scheme and stk--has-container-scheme.
-		 *
-		 * @return array [ 'background' => bool, 'container' => bool ]
-		 */
-		public static function get_scheme_flags() {
-			// The <body> was printed: use its classes. They don't have the
-			// color scheme classes if the global styles loaded after it
-			// (e.g. only a page builder renders the blocks).
-			$printed_body_classes = Stackable_Frontend_CSS_Page_Content::get_printed_body_classes();
-			if ( $printed_body_classes !== null && ! wp_doing_ajax() ) {
-				return array(
-					'background' => in_array( 'stk--has-background-scheme', $printed_body_classes, true ),
-					'container' => in_array( 'stk--has-container-scheme', $printed_body_classes, true ),
-				);
-			}
-
-			if ( self::$scheme_flags === null ) {
-				$color_scheme_css = get_option( 'stackable_global_color_scheme_generated_css' );
-				$classes = $color_scheme_css ? Stackable_Global_Color_Schemes::get_color_scheme_body_classes( $color_scheme_css ) : array();
-				self::$scheme_flags = array(
-					'background' => in_array( 'stk--has-background-scheme', $classes, true ),
-					'container' => in_array( 'stk--has-container-scheme', $classes, true ),
-				);
-			}
-			return self::$scheme_flags;
-		}
-
-		/**
-		 * Puts the old selector list back in place of the marker.
-		 *
-		 * Used when all styles are loaded (stackable_force_css_load): then
-		 * scripts can add Stackable markup after the page loads, and that
-		 * markup doesn't have the marker class PHP adds. The marker is always
-		 * inside :where(), so the specificity stays the same.
-		 *
-		 * @param string $css
-		 * @return string
-		 */
-		public static function use_old_selectors( $css ) {
-			$marker = ':where(.' . self::MARKER . ')';
-			if ( strpos( $css, $marker ) === false ) {
-				return $css;
-			}
-			return str_replace( $marker, ':where(' . self::OLD_SELECTORS . ')', $css );
+			return false;
 		}
 	}
 }

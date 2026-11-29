@@ -27,8 +27,8 @@ const ids = {}
 function setSchemeOptions( on, { base = true } = {} ) {
 	const opts = JSON.parse( fs.readFileSync( path.join( FIX, 'color-scheme-options.json' ), 'utf8' ) )
 	if ( ! base ) {
-		// No base scheme: the body has no scheme marker, only the blocks with a
-		// scheme (and the backgrounds / containers) are matched.
+		// No base scheme: the body has no stk--has-base-scheme class, only the
+		// blocks with a scheme (and the backgrounds / containers) are matched.
 		delete opts.stackable_global_base_color_scheme
 		opts.stackable_global_color_scheme_generated_css = opts.stackable_global_color_scheme_generated_css.replace( /:root\s*\{[^}]*\}/g, '' )
 	}
@@ -116,14 +116,7 @@ test( 'with the filter, every block stylesheet loads in full, not trimmed to the
 	const dir = path.join( cfg.plugin, 'dist', 'blocks' )
 	const files = fs.readdirSync( dir ).filter( f => f.endsWith( '.css' ) )
 	expect( files.length ).toBeGreaterThan( 20 )
-	// Whole files have no color scheme marker class on the page, so the
-	// printer puts the color scheme selectors back in place of the marker
-	// (Stackable_Frontend_CSS_Color_Schemes::use_old_selectors()). Undo that
-	// before comparing.
-	const php = fs.readFileSync( path.join( cfg.plugin, 'src', 'frontend-css', 'class-color-schemes.php' ), 'utf8' )
-	const schemeSelectors = php.match( /const OLD_SELECTORS = "([^"]+)"/ )[ 1 ]
-	const pageCss = css.split( `:where(${ schemeSelectors })` ).join( ':where(.stk-has-scheme)' )
-	const missing = files.filter( f => ! pageCss.includes( fs.readFileSync( path.join( dir, f ), 'utf8' ).trim() ) )
+	const missing = files.filter( f => ! css.includes( fs.readFileSync( path.join( dir, f ), 'utf8' ).trim() ) )
 	expect( missing, 'block stylesheets not on the page in full' ).toEqual( [] )
 } )
 

@@ -135,11 +135,11 @@ $_cssvars: ();
 	@return var(--stk-#{ $name });
 }
 
+// The frontend CSS build reads this list to find the color scheme rules
+// (see .config/frontend-css-rules.js).
 $stk-has-color-schemes-selector:
 	"[class*='stk--background-scheme']", // For custom background schemes
 	"[class*='stk--container-scheme']", // For custom container schemes
 	".stk--has-base-scheme", // For base scheme
 	".stk--has-background-scheme .stk-block-background", // For default background schemes
-	".stk--has-container-scheme .stk-container:not(.stk--no-background)" !default; // For default container schemes
-// The per-block frontend CSS build (gulp style-split) overrides this with a
-// single marker class that PHP adds to every element matched by the list above.
+	".stk--has-container-scheme .stk-container:not(.stk--no-background)"; // For default container schemes

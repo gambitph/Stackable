@@ -19,9 +19,10 @@ The code starts in `src/frontend-css.php`, and each step has its own class in `s
 
 Premium does the same in `gulp premium-style-split` (`dist/blocks/{block}__premium_only.css`, `dist/frontend_css_manifest__premium_only.php`).
 
-The color scheme selector list is replaced by one marker class, `stk-has-scheme`.
-PHP adds that class to every element the old selector list matched (`Stackable_Frontend_CSS_Color_Schemes`).
-The injected-block loader does the same for markup that scripts add after the page loaded.
+Color scheme rules keep their selector list (`$stk-has-color-schemes-selector` in `src/styles/cssvars.scss`).
+Its attribute selectors can't be checked by class, so in the `.rules` files they need the `stk-has-scheme` flag instead.
+PHP adds that flag to the page classes when a color scheme is used on the page (`Stackable_Frontend_CSS_Color_Schemes`), it's never added to the HTML.
+The injected-block loader loads the color scheme rules when markup that scripts add after the page loaded matches the list.
 
 ## How a page gets its CSS
 
@@ -69,5 +70,4 @@ The block editor always uses the big stylesheets.
 Hooks between the files (not meant for other plugins):
 
 - `stackable_frontend_head_content_checked` (action, `src/init.php`) - the post content was checked for Stackable blocks, so their stylesheets can be loaded in the `<head>`.
-- `stackable_color_scheme_body_classes` (`src/plugins/global-settings/color-schemes/index.php`) - adds the `stk-has-scheme` marker to the `<body>`.
 - `stackable_frontend_css_use_big_stylesheet` - turned on by the legacy file.

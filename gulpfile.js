@@ -635,13 +635,13 @@ exit;
  *  - dist/{file}.rules                   Rule data of each file above, PHP prints only the rules
  *                                        that can match the page (see .config/frontend-css-rules.js).
  *
- * The color scheme selector list is replaced with a single marker class, PHP
- * adds the marker to all the elements the list used to match.
+ * Color scheme rules keep the color scheme selector list as is, the .rules
+ * files make them depend on a color scheme flag PHP sets when color schemes
+ * are used on the page (see .config/frontend-css-rules.js).
  *
  * The legacy bundle (frontend_blocks.css) is still built as before, it's used
  * by the editor and when the "legacy frontend CSS" compatibility option is on.
  */
-const STK_SCHEME_MARKER = 'stk-has-scheme'
 const THEME_COMPAT_DIRS = {
 	blocksy: 'blocksy',
 	'hello-elementor': 'helloelementor',
@@ -771,6 +771,7 @@ const getRuleTheme = rule => {
  * @return {Object} PostCSS nodes: { core, responsive, colorSchemes, designSystem, themes: { theme: [] } }
  */
 const splitSharedRules = root => {
+	const { isColorSchemeSelector } = require( './.config/frontend-css-rules.js' )
 	const parts = {
 		core: [], responsive: [], colorSchemes: [], designSystem: [], themes: {},
 	}
@@ -785,7 +786,7 @@ const splitSharedRules = root => {
 			return
 		}
 
-		const isColorSchemeRule = node.selectors.every( selector => selector.includes( '.' + STK_SCHEME_MARKER ) )
+		const isColorSchemeRule = node.selectors.every( isColorSchemeSelector )
 		const isDesignSystemRule = node.selectors.every( selector => selector.startsWith( ':where(.stk-has-design-system-' ) )
 		const theme = getRuleTheme( node )
 		if ( isColorSchemeRule ) {
@@ -825,8 +826,7 @@ return array(
 }
 
 gulp.task( 'style-split', async function styleSplitFrontend() {
-	const variables = { '$stk-has-color-schemes-selector': `.${ STK_SCHEME_MARKER }` }
-	const compiled = await compileEach( splitFrontendSources(), variables )
+	const compiled = await compileEach( splitFrontendSources() )
 	const groups = groupCompiledFiles( compiled )
 
 	// The dummy media query rules in breakpoints.scss fix the order of media
@@ -847,6 +847,10 @@ gulp.task( 'style-split', async function styleSplitFrontend() {
 
 	writeDistFile( 'dist/frontend_core.css', nodesToCss( shared.core ) )
 	writeDistFile( 'dist/frontend_core_responsive.css', nodesToCss( shared.responsive ) )
+	if ( ! shared.colorSchemes.length ) {
+		// The color scheme selector list in src/styles/cssvars.scss and in the CSS don't match.
+		throw new Error( 'style-split: no color scheme rules found' )
+	}
 	writeDistFile( 'dist/frontend_color_schemes.css', nodesToCss( shared.colorSchemes ) )
 	writeDistFile( 'dist/frontend_design_system.css', nodesToCss( shared.designSystem ) )
 

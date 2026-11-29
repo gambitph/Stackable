@@ -267,7 +267,7 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 			$path = Stackable_Frontend_CSS_Stylesheets::get_file_path( $handle );
 			if ( $path ) {
 				if ( Stackable_Frontend_CSS_Block_Styles::is_loading_all() ) {
-					$file_css = Stackable_Frontend_CSS_Color_Schemes::use_old_selectors( (string) file_get_contents( $path ) );
+					$file_css = (string) file_get_contents( $path );
 				} else {
 					$file_css = Stackable_Frontend_CSS_Rules::get_matching_css( $path, $classes, Stackable_Frontend_CSS_Page_Content::get_max_columns() );
 				}

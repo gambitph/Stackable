@@ -397,7 +397,7 @@ if ( ! class_exists( 'Stackable_Global_Color_Schemes' ) ) {
 		 * The body classes for the color schemes that are set.
 		 *
 		 * @param string $color_scheme_css The generated color scheme CSS.
-		 * @return array e.g. array( 'stk--has-base-scheme', 'stk-has-scheme' )
+		 * @return array e.g. array( 'stk--has-base-scheme' )
 		 */
 		public static function get_color_scheme_body_classes( $color_scheme_css ) {
 			$classes = array();
@@ -418,17 +418,7 @@ if ( ! class_exists( 'Stackable_Global_Color_Schemes' ) ) {
 					$classes[] = 'stk--has-default-container-scheme';
 				}
 			}
-
-			/**
-			 * Filters the body classes for the color schemes. The frontend
-			 * CSS loading adds its marker class here (see
-			 * Stackable_Frontend_CSS_Color_Schemes::add_body_marker()).
-			 *
-			 * @since 3.21.0
-			 *
-			 * @param array $classes e.g. array( 'stk--has-base-scheme' )
-			 */
-			return apply_filters( 'stackable_color_scheme_body_classes', $classes );
+			return $classes;
 		}
 
 		/**

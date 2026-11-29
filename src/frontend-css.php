@@ -92,7 +92,6 @@ if ( ! class_exists( 'Stackable_Frontend_CSS' ) ) {
 			}
 			Stackable_Frontend_CSS_Block_Styles::add_hooks();
 			Stackable_Frontend_CSS_Page_Content::add_hooks();
-			Stackable_Frontend_CSS_Color_Schemes::add_hooks();
 			Stackable_Frontend_CSS_Printer::add_hooks();
 			Stackable_Frontend_CSS_Injected_Content::add_hooks();
 			Stackable_Frontend_CSS_Injected_Loader::add_hooks();

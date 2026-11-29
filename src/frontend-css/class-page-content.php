@@ -157,15 +157,25 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 				if ( ! $has_our_classes ) {
 					continue;
 				}
-				foreach ( preg_split( '/\s+/', $class_attribute, -1, PREG_SPLIT_NO_EMPTY ) as $class ) {
+				$class_names = preg_split( '/\s+/', $class_attribute, -1, PREG_SPLIT_NO_EMPTY );
+				foreach ( $class_names as $class ) {
 					self::$classes[ $class ] = true;
+				}
+				// For the color scheme selector .stk-container:not(.stk--no-background).
+				$is_container_with_background = strpos( $class_attribute, 'stk-container' ) !== false &&
+					in_array( 'stk-container', $class_names, true ) &&
+					! in_array( 'stk--no-background', $class_names, true );
+				if ( $is_container_with_background ) {
+					self::$classes[ Stackable_Frontend_CSS_Color_Schemes::CONTAINER_WITH_BACKGROUND ] = true;
 				}
 			}
 		}
 
 		/**
-		 * The classes on the page so far, including the <body> classes.
-		 * Classes our own scripts add are already counted in the rule data.
+		 * The classes on the page so far, including the <body> classes, and
+		 * the color scheme flag if color schemes are used (see
+		 * Stackable_Frontend_CSS_Color_Schemes). Classes our own scripts add
+		 * are already counted in the rule data.
 		 *
 		 * @return array class => true
 		 */
@@ -174,7 +184,7 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 			foreach ( self::get_body_classes() as $class ) {
 				$classes[ $class ] = true;
 			}
-			return $classes;
+			return Stackable_Frontend_CSS_Color_Schemes::add_flag( $classes );
 		}
 
 		/**
@@ -290,7 +300,6 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 				return $block_content;
 			}
 
-			$block_content = Stackable_Frontend_CSS_Color_Schemes::add_markers( $block_content );
 			self::add_classes_from_html( $block_content );
 			$block_content = Stackable_Frontend_CSS_Injected_Content::maybe_mark_content( $block_content );
 			return Stackable_Frontend_CSS_Printer::maybe_print_late_css( $block_content );

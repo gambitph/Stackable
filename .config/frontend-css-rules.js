@@ -25,6 +25,16 @@
  * conditions. Classes inside :not() / :has() are ignored, classes added by
  * our frontend scripts count as always present (or present when their
  * block is), so a rule is only left out when it can't match.
+ *
+ * Color scheme rules start with the color scheme selector list
+ * ($stk-has-color-schemes-selector in src/styles/cssvars.scss), e.g.
+ *
+ *   :where([class*=stk--background-scheme],...,.stk--has-base-scheme,...) .stk-block p
+ *
+ * Its attribute selectors can't be checked by class, so for that list the
+ * condition is the `stk-has-scheme` flag instead. PHP adds the flag to the
+ * page classes when a color scheme is used on the page (see
+ * Stackable_Frontend_CSS_Color_Schemes). The CSS itself keeps the list.
  */
 const fs = require( 'fs' )
 const path = require( 'path' )
@@ -33,6 +43,55 @@ const selectorParser = require( 'postcss-selector-parser' )
 
 const TOKEN = /^(stk|ugb)-|^has-text-align-[a-z]+-(tablet|mobile)$/
 const SEP = '\x1f'
+
+// The page class PHP adds when color schemes are used (same name as
+// Stackable_Frontend_CSS_Color_Schemes::FLAG).
+const SCHEME_FLAG = 'stk-has-scheme'
+
+// Makes selectors comparable: no quotes, no extra spaces.
+const normalizeSelector = selector => selector.replace( /['"]/g, '' ).replace( /\s+/g, ' ' ).replace( /\s*([>+~,])\s*/g, '$1' ).trim()
+
+let schemeSelectors = null
+
+/**
+ * The color scheme selector list from src/styles/cssvars.scss, normalized.
+ *
+ * @return {string} e.g. "[class*=stk--background-scheme],...,.stk--has-container-scheme .stk-container:not(.stk--no-background)"
+ */
+function getSchemeSelectors() {
+	if ( schemeSelectors === null ) {
+		const scss = fs.readFileSync( path.resolve( __dirname, '../src/styles/cssvars.scss' ), 'utf8' )
+		const list = scss.match( /\$stk-has-color-schemes-selector:([\s\S]*?);/ )
+		if ( ! list ) {
+			throw new Error( 'frontend-css-rules: $stk-has-color-schemes-selector not found in src/styles/cssvars.scss' )
+		}
+		const items = [ ...list[ 1 ].matchAll( /"([^"]+)"/g ) ].map( m => m[ 1 ] )
+		schemeSelectors = normalizeSelector( items.join( ',' ) )
+	}
+	return schemeSelectors
+}
+
+// Whether a :where() / :is() node is the color scheme selector list.
+const isSchemeSelectorList = node => normalizeSelector( node.nodes.map( String ).join( ',' ) ) === getSchemeSelectors()
+
+/**
+ * Whether a selector starts with (or has) the color scheme selector list,
+ * e.g. ":where([class*=stk--background-scheme],...) .stk-block p".
+ *
+ * @param {string} selector
+ * @return {boolean} True if it does.
+ */
+function isColorSchemeSelector( selector ) {
+	let found = false
+	selectorParser( root => {
+		root.walkPseudos( node => {
+			if ( /^:(where|is)$/i.test( node.value ) && isSchemeSelectorList( node ) ) {
+				found = true
+			}
+		} )
+	} ).processSync( selector )
+	return found
+}
 
 /**
  * Classes our frontend scripts add or look for. Returns
@@ -176,7 +235,10 @@ function selectorCondition( sel, scripts ) {
 				}
 			} else if ( n.type === 'pseudo' ) {
 				const name = n.value.toLowerCase()
-				if ( name === ':is' || name === ':where' || name === ':matches' || name === ':-webkit-any' || name === ':-moz-any' ) {
+				if ( ( name === ':is' || name === ':where' ) && isSchemeSelectorList( n ) ) {
+					// The color scheme selector list: needs the color scheme flag.
+					atoms.push( SCHEME_FLAG )
+				} else if ( name === ':is' || name === ':where' || name === ':matches' || name === ':-webkit-any' || name === ':-moz-any' ) {
 					// One of the selectors in it has to match. For each, use
 					// one class it needs (a necessary condition).
 					const alts = n.nodes.map( s => selectorCondition( s, scripts ).filter( a => a[ 0 ] !== '#' ) )
@@ -301,4 +363,4 @@ function subset( rules, tokens, maxColumns = 0 ) {
 	return out + ( media ? '}' : '' )
 }
 
-module.exports = { getScriptClasses, buildRules, writeRulesFiles, subset, selectorCondition }
+module.exports = { getScriptClasses, buildRules, writeRulesFiles, subset, selectorCondition, isColorSchemeSelector, SCHEME_FLAG }

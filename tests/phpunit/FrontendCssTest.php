@@ -1,6 +1,6 @@
 <?php
 /**
- * Frontend CSS: rule trimming, color scheme markers, custom breakpoints,
+ * Frontend CSS: rule trimming, the color scheme flag, custom breakpoints,
  * CSS for injected content, and the legacy setting on install / upgrade.
  *
  * @package Stackable
@@ -71,14 +71,62 @@ class FrontendCssTest extends Stackable_TestCase {
 	}
 
 	/**
-	 * stackable_force_css_load prints whole files, and markup added by scripts
-	 * has no color scheme marker class, so the old color scheme selectors
-	 * are used again.
+	 * The color scheme flag is added when an element on the page can match
+	 * the color scheme selector list. The HTML is never changed.
 	 */
-	public function test_old_color_scheme_selectors_replace_the_marker() {
+	public function test_color_scheme_flag_follows_the_selector_list() {
+		$flag = Stackable_Frontend_CSS_Color_Schemes::FLAG;
+		$with_flag = function( $classes ) {
+			return Stackable_Frontend_CSS_Color_Schemes::add_flag( array_fill_keys( $classes, true ) );
+		};
+
+		$container = Stackable_Frontend_CSS_Color_Schemes::CONTAINER_WITH_BACKGROUND;
+
+		// No color schemes.
+		$this->assertArrayNotHasKey( $flag, $with_flag( array( 'stk-block', 'stk-block-background', 'stk-container', $container ) ) );
+		// A default background / container scheme, but nothing it applies to.
+		$this->assertArrayNotHasKey( $flag, $with_flag( array( 'stk--has-background-scheme', 'stk--has-container-scheme', 'stk-block' ) ) );
+		// Only containers without a background (e.g. columns).
+		$this->assertArrayNotHasKey( $flag, $with_flag( array( 'stk--has-container-scheme', 'stk-container', 'stk--no-background' ) ) );
+
+		// [class*='stk--background-scheme'], [class*='stk--container-scheme']
+		$this->assertArrayHasKey( $flag, $with_flag( array( 'stk-block', 'stk--background-scheme--scheme-default-2' ) ) );
+		$this->assertArrayHasKey( $flag, $with_flag( array( 'stk-block', 'stk--container-scheme--scheme-default-3' ) ) );
+		// .stk--has-base-scheme (the <body>)
+		$this->assertArrayHasKey( $flag, $with_flag( array( 'stk--has-base-scheme' ) ) );
+		// .stk--has-background-scheme .stk-block-background
+		$this->assertArrayHasKey( $flag, $with_flag( array( 'stk--has-background-scheme', 'stk-block-background' ) ) );
+		// .stk--has-container-scheme .stk-container:not(.stk--no-background)
+		$this->assertArrayHasKey( $flag, $with_flag( array( 'stk--has-container-scheme', 'stk-container', $container ) ) );
+	}
+
+	public function test_containers_with_a_background_are_noted() {
+		$container = Stackable_Frontend_CSS_Color_Schemes::CONTAINER_WITH_BACKGROUND;
+		$page_classes = new ReflectionProperty( 'Stackable_Frontend_CSS_Page_Content', 'classes' );
+		$page_classes->setAccessible( true );
+		$page_classes->setValue( null, array() );
+
+		Stackable_Frontend_CSS_Page_Content::add_classes_from_html( '<div class="stk-column-wrapper stk-container stk--no-background"></div><div class="stk-container-padding"></div>' );
+		$this->assertArrayNotHasKey( $container, $page_classes->getValue() );
+		Stackable_Frontend_CSS_Page_Content::add_classes_from_html( '<div class="stk-block-card__content stk-container stk-hover-parent"></div>' );
+		$this->assertArrayHasKey( $container, $page_classes->getValue() );
+
+		$page_classes->setValue( null, array() );
+	}
+
+	/**
+	 * The .rules files make the color scheme rules depend on the flag, the
+	 * CSS keeps the selector list.
+	 */
+	public function test_color_scheme_rules_need_the_flag() {
+		$selector = ':where(' . Stackable_Frontend_CSS_Color_Schemes::SELECTORS . ') .stk-block-heading>h2';
+		file_put_contents( $this->dir . '/s.rules', implode( "\t", array( 'r', '', 'stk-has-scheme stk-block-heading', $selector, 'color:var(--stk-heading-color)' ) ) . "\n" );
+		file_put_contents( $this->dir . '/s.css', '' );
+		$path = $this->dir . '/s.css';
+		$this->assertSame( '', Stackable_Frontend_CSS_Rules::get_matching_css( $path, array( 'stk-block-heading' => true ), 0 ) );
 		$this->assertSame(
-			'.a{color:red}:where(' . Stackable_Frontend_CSS_Color_Schemes::OLD_SELECTORS . ') .stk-block>p{color:var(--stk-text-color)}',
-			Stackable_Frontend_CSS_Color_Schemes::use_old_selectors( '.a{color:red}:where(.stk-has-scheme) .stk-block>p{color:var(--stk-text-color)}' )
+			$selector . '{color:var(--stk-heading-color)}',
+			Stackable_Frontend_CSS_Rules::get_matching_css( $path, Stackable_Frontend_CSS_Color_Schemes::add_flag( array( 'stk-block-heading' => true, 'stk--has-base-scheme' => true ) ), 0 )
 		);
 	}
 
@@ -98,9 +146,9 @@ class FrontendCssTest extends Stackable_TestCase {
 
 	public function test_color_scheme_selectors_match_the_scss_list() {
 		$scss = file_get_contents( dirname( __DIR__, 2 ) . '/src/styles/cssvars.scss' );
-		$this->assertSame( 1, preg_match( '/\$stk-has-color-schemes-selector:(.*?)!default;/s', $scss, $m ) );
+		$this->assertSame( 1, preg_match( '/\$stk-has-color-schemes-selector:(.*?);/s', $scss, $m ) );
 		preg_match_all( '/"([^"]+)"/', $m[1], $items );
-		$this->assertSame( implode( ',', $items[1] ), Stackable_Frontend_CSS_Color_Schemes::OLD_SELECTORS );
+		$this->assertSame( implode( ',', $items[1] ), Stackable_Frontend_CSS_Color_Schemes::SELECTORS );
 	}
 
 	public function test_fresh_install_stores_the_flag_off_and_autoloaded() {
@@ -156,8 +204,6 @@ class FrontendCssTest extends Stackable_TestCase {
 
 	public function test_global_body_classes_for_ajax_and_rest() {
 		$this->require_plugin_file( 'src/plugins/global-settings/color-schemes/index.php' );
-		// The new loading adds the marker class through this filter.
-		add_filter( 'stackable_color_scheme_body_classes', array( 'Stackable_Frontend_CSS_Color_Schemes', 'add_body_marker' ) );
 		$options = array();
 		Functions\when( 'get_option' )->alias( function( $name, $default = false ) use ( &$options ) {
 			return array_key_exists( $name, $options ) ? $options[ $name ] : $default;
@@ -173,8 +219,8 @@ class FrontendCssTest extends Stackable_TestCase {
 		$this->assertContains( 'stk-has-design-system-buttons-and-icons', $classes );
 		$this->assertContains( 'stk--has-base-scheme', $classes );
 		$this->assertContains( 'stk--has-background-scheme', $classes );
-		// The body is styled by the base scheme, so it gets the marker class.
-		$this->assertContains( Stackable_Frontend_CSS_Color_Schemes::MARKER, $classes );
+		// The flag is only added to the page classes, never to the <body>.
+		$this->assertNotContains( Stackable_Frontend_CSS_Color_Schemes::FLAG, $classes );
 	}
 
 	public function test_scope_css_for_injected_content() {
@@ -185,12 +231,12 @@ class FrontendCssTest extends Stackable_TestCase {
 		$css = ':root{--a:1}body.stk--has-base-scheme{--b:2}.stk-block .stk-a>p,.stk-b:hover{color:red}'
 			. '@media (max-width:767px){.stk-c::before{content:"{,}"}}'
 			. '@keyframes k{from{opacity:0}to{opacity:1}}@font-face{font-family:f}'
-			. ':where(.stk-has-scheme) .stk-d:is(.a,.b) :not(.c){margin:0}.stk-e:after{x:y}';
+			. ':where([class*=stk--background-scheme],.stk--has-base-scheme,.stk--has-background-scheme .stk-block-background) .stk-d:is(.a,.b) :not(.c){margin:0}.stk-e:after{x:y}';
 		$this->assertSame(
 			':where(:root)' . $top . '{--a:1}:where(body.stk--has-base-scheme)' . $top . '{--b:2}.stk-block .stk-a>p' . $w . ',.stk-b:hover' . $w . '{color:red}'
 			. '@media (max-width:767px){.stk-c' . $w . '::before{content:"{,}"}}'
 			. '@keyframes k{from{opacity:0}to{opacity:1}}@font-face{font-family:f}'
-			. ':where(.stk-has-scheme) .stk-d:is(.a,.b) :not(.c)' . $w . '{margin:0}.stk-e' . $w . ':after{x:y}'
+			. ':where([class*=stk--background-scheme],.stk--has-base-scheme,.stk--has-background-scheme .stk-block-background) .stk-d:is(.a,.b) :not(.c)' . $w . '{margin:0}.stk-e' . $w . ':after{x:y}'
 			. ':where(:root)' . $top . '{--c:3}body.stk--anim-init .stk-f' . $w . '{x:y}',
 			Stackable_Frontend_CSS_Injected_Content::scope_css( $css . '/* comment */:root{--c:3}body.stk--anim-init .stk-f{x:y}' )
 		);
