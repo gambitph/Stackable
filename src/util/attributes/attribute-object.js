@@ -3,12 +3,12 @@
  */
 import { expandAttributes } from '.'
 import { getAttrName } from '../attributes'
+import { mergeAll } from './merge-all'
 
 /**
  * External dependencies
  */
 import compareVersions from 'compare-versions'
-import deepmerge from 'deepmerge'
 import { upperFirst } from 'lodash'
 
 /**
@@ -92,12 +92,12 @@ export class AttributeObject {
 
 	getMerged( version = '' ) {
 		const attributes = expandAttributes(
-			deepmerge.all( this.getAttributes( version ) )
+			mergeAll( this.getAttributes( version ) )
 		)
 
 		// Apply the default values if there are any.
 		if ( this.defaultValues.length ) {
-			const defaultValues = deepmerge.all( this.getDefaultValues( version ) )
+			const defaultValues = mergeAll( this.getDefaultValues( version ) )
 			Object.keys( defaultValues ).forEach( attrName => {
 				const defaultValue = defaultValues[ attrName ]
 				if ( typeof attributes[ attrName ] !== 'undefined' ) {
