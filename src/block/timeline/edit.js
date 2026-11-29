@@ -132,6 +132,7 @@ const Edit = props => {
 	const branchRef = useRef()
 	const blockRef = useRef()
 	const updateTimeout = useRef( null )
+	const scrollFrame = useRef( null )
 	const [ middleTopPosition, setMiddleTopPosition ] = useState( { dot: 0, branch: 0 } )
 	const [ fillHeight, setFillHeight ] = useState( { verticalLine: 0, middle: 0 } )
 	const [ verticalLineMaxHeight, setVerticalLineMaxHeight ] = useState( 0 )
@@ -253,6 +254,9 @@ const Edit = props => {
 		}
 		setMiddleTopPosition( { dot, branch } )
 		setFillHeight( fill )
+		// The background positions are set on the fill elements' own style (see
+		// below), not in a <style> tag: changing a <style> tag while scrolling makes
+		// the browser recheck the styles of the whole editor.
 		setBackgroundPosition( bgPosition )
 	}
 
@@ -303,11 +307,23 @@ const Edit = props => {
 		if ( iframe ) {
 			doc = iframe.contentDocument || iframe.contentWindow.document
 		}
-		doc?.addEventListener( 'scroll', handleScroll )
+		// Scroll events can fire many times per frame, so update the fill at
+		// most once per animation frame.
+		const onScroll = () => {
+			if ( ! scrollFrame.current ) {
+				scrollFrame.current = requestAnimationFrame( () => {
+					scrollFrame.current = null
+					handleScroll()
+				} )
+			}
+		}
+		doc?.addEventListener( 'scroll', onScroll )
 		const scrollEvent = new Event( 'scroll', { bubbles: true } )
 		doc?.dispatchEvent( scrollEvent )
 		return () => {
-			doc?.removeEventListener( 'scroll', handleScroll )
+			doc?.removeEventListener( 'scroll', onScroll )
+			cancelAnimationFrame( scrollFrame.current )
+			scrollFrame.current = null
 		}
 	}, [
 		deviceType,
@@ -406,6 +422,7 @@ const Edit = props => {
 									height: `max(${ fillHeight.middle }, 0px)`,
 									top: `-${ middleTopPosition.dot }px`,
 									maxHeight: `calc(100% + ${ middleTopPosition.dot }px)`,
+									'--stk-timeline-middle-bg-position': backgroundPosition.middle,
 								} }
 							/>
 						</div>
@@ -419,6 +436,7 @@ const Edit = props => {
 									height: `max(${ fillHeight.middle }, 0px)`,
 									top: `-${ middleTopPosition.branch }px`,
 									maxHeight: `calc(100% + ${ middleTopPosition.branch }px)`,
+									'--stk-timeline-middle-bg-position': backgroundPosition.middle,
 								} }
 							>
 							</div>
@@ -443,6 +461,7 @@ const Edit = props => {
 							className="stk-block-timeline__vertical-line__fill"
 							style={ {
 								height: `max(${ fillHeight.verticalLine }, 0px)`,
+								'--stk-timeline-vertical-line-bg-position': backgroundPosition.verticalLine,
 							} }
 						/>
 					</div>
@@ -460,16 +479,6 @@ const Edit = props => {
 							} ) }
 						</style>
 					)
-					}
-					{
-						<style>
-							{
-								`[data-block="${ clientId }"] {
-									--stk-timeline-vertical-line-bg-position: ${ backgroundPosition.verticalLine };
-									--stk-timeline-middle-bg-position: ${ backgroundPosition.middle };
-								}`
-							}
-						</style>
 					}
 				</div>
 				{ /* </Separator> */ }
