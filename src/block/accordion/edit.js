@@ -15,7 +15,6 @@ import {
 	InspectorStyleControls,
 	InspectorTabs,
 	PanelAdvancedSettings,
-	InspectorAdvancedControls,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -31,9 +30,7 @@ import {
 	MarginBottom,
 	Transform,
 } from '~stackable/block-components'
-import {
-	useBlockAttributesContext, useBlockSetAttributesContext,
-} from '~stackable/hooks'
+import { useBlockAttributesContext, useBlockSetAttributesContext } from '~stackable/hooks'
 import {
 	withBlockAttributeContext, withBlockStyleContext,
 	withBlockWrapperIsHovered, withQueryLoopContext,
@@ -51,7 +48,9 @@ import { InnerBlocks, useBlockEditContext } from '@wordpress/block-editor'
 import { __ } from '@wordpress/i18n'
 import { compose } from '@wordpress/compose'
 import { useSelect } from '@wordpress/data'
-import { useState, useEffect, memo } from '@wordpress/element'
+import {
+	useState, useEffect, memo,
+} from '@wordpress/element'
 import { addFilter, applyFilters } from '@wordpress/hooks'
 import { findLast } from 'lodash'
 
@@ -87,7 +86,8 @@ const Edit = props => {
 		if ( ! hasInitClickHandler ) {
 			return
 		}
-		const headerEl = getDom()?.querySelector( `[data-block="${ clientId }"] [data-type="stackable/column"]` )
+		const headerSelector = `[data-block="${ clientId }"] [data-type="stackable/column"]`
+		const headerEl = getDom()?.querySelector( headerSelector )
 		const onClick = ev => {
 			// Dom't open the accordion if the user is clicking on the icon.
 			if ( ! ev.target.closest( '[data-type="stackable/icon"]' ) ) {
@@ -110,7 +110,8 @@ const Edit = props => {
 
 	// When first adding an accordion, the inner blocks may not be rendered yet, wait for it.
 	if ( ! hasInitClickHandler ) {
-		const headerEl = getDom()?.querySelector( `[data-block="${ clientId }"] [data-type="stackable/column"]` )
+		const headerSelector = `[data-block="${ clientId }"] [data-type="stackable/column"]`
+		const headerEl = getDom()?.querySelector( headerSelector )
 		if ( headerEl ) {
 			setHasInitClickHandler( true )
 		}
@@ -225,7 +226,7 @@ addFilter( 'stackable.block-component.icon.after', 'stackable/blockquote', outpu
 	const { clientId } = useBlockEditContext()
 	const { parentTree, getBlock } = useSelect( select => {
 		const { getBlock, getBlockParents } = select( 'core/block-editor' )
-		const parentTree = getBlockParents( clientId ).map( parentClientId => ( { clientId: parentClientId, name: getBlock( parentClientId ).name } ) )
+		const parentTree = getBlockParents( clientId ).map( parentClientId => ( { clientId: parentClientId, name: getBlock( parentClientId ).name } ) ) // eslint-disable-line stackable/no-get-block-parents
 		return {
 			getBlock,
 			parentTree,
@@ -276,7 +277,7 @@ addFilter( 'stackable.block-component.icon.default', 'stackable/accordion', star
 	const { clientId } = useBlockEditContext()
 	const { parentTree, getBlock } = useSelect( select => {
 		const { getBlock, getBlockParents } = select( 'core/block-editor' )
-		const parentTree = getBlockParents( clientId ).map( parentClientId => ( { clientId: parentClientId, name: getBlock( parentClientId ).name } ) )
+		const parentTree = getBlockParents( clientId ).map( parentClientId => ( { clientId: parentClientId, name: getBlock( parentClientId ).name } ) ) // eslint-disable-line stackable/no-get-block-parents
 		return {
 			getBlock,
 			parentTree,
