@@ -1,12 +1,12 @@
 import { useQueryLoopInstanceId } from '~stackable/util'
 import {
-	useLayoutEffect, useMemo, useRef,
+	useEffect, useLayoutEffect, useMemo, useRef,
 } from '@wordpress/element'
 import {
-	dispatch, select, useSelect,
+	dispatch, select, useRegistry, useSelect,
 } from '@wordpress/data'
-import { useRafEffect } from '~stackable/hooks'
 import CssSaveCompiler from './css-save-compiler'
+import { scheduleGeneratedCss } from './generated-css-queue'
 import { createStyleDependencyFingerprint } from './util'
 
 export const useBlockCssGenerator = props => {
@@ -22,6 +22,7 @@ export const useBlockCssGenerator = props => {
 
 	// Keep the filtered block styles that we will update.
 	const blockStyleDefsRef = useRef( [] )
+	const registry = useRegistry()
 
 	// Generate the CSS styles.
 	const instanceId = useQueryLoopInstanceId( attributes.uniqueId )
@@ -55,7 +56,10 @@ export const useBlockCssGenerator = props => {
 		} )
 	}, [ styleFingerprint, version, blockState, clientId, attributes.uniqueId, instanceId, context, blockStyles ] )
 
-	useRafEffect( () => {
+	// On the next animation frame, create the CSS that is saved with the block.
+	// Many blocks do this at the same time (e.g. when the page opens), so the
+	// saves are batched together in one editor update.
+	useEffect( () => scheduleGeneratedCss( registry, clientId, () => {
 		const cssCompiler = new CssSaveCompiler()
 
 		// Generate the styles that are to be saved with the actual block.
@@ -78,7 +82,7 @@ export const useBlockCssGenerator = props => {
 		// but might not properly save the changes.
 		dispatch( 'core/block-editor' ).__unstableMarkNextChangeAsNotPersistent()
 		setAttributes( { generatedCss: saveCss } )
-	}, [ styleFingerprint, version, blockStyles, setAttributes ] )
+	} ), [ styleFingerprint, version, blockStyles, setAttributes ] )
 
 	const styleKey = `${ clientId }-${ instanceId }`
 	const editorDom = useSelect( select => {
