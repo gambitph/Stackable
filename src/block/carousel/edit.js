@@ -83,12 +83,15 @@ const Edit = props => {
 	const rowClass = getRowClasses( props.attributes )
 	const separatorClass = getSeparatorClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
-	const { hasInnerBlocks, numInnerBlocks } = useSelect( select => {
-		const { getBlockOrder } = select( 'core/block-editor' )
+	const {
+		hasInnerBlocks, numInnerBlocks, hasSelectedInnerBlock,
+	} = useSelect( select => {
+		const { getBlockOrder, hasSelectedInnerBlock } = select( 'core/block-editor' )
 		const numInnerBlocks = getBlockOrder( props.clientId ).length
 		return {
 			hasInnerBlocks: numInnerBlocks > 0,
 			numInnerBlocks,
+			hasSelectedInnerBlock: hasSelectedInnerBlock( props.clientId, true ),
 		}
 	}, [ props.clientId ] )
 	const [ columnProviderValue, columnTooltipClass ] = ColumnInnerBlocks.useContext()
@@ -208,8 +211,16 @@ const Edit = props => {
 		setDotActiveSlide( 1 )
 	}, [ carouselType ] )
 
+	// The slide position can only change while the user works with the
+	// carousel, so only check it while it's selected, hovered or focused.
+	const isInUse = props.isSelected || props.isHovered || hasSelectedInnerBlock
+
 	useEffect( () => {
-		const timeout = setInterval( () => {
+		if ( ! isInUse ) {
+			return
+		}
+
+		const updateActiveSlide = () => {
 			// Update the active dot when the slider is scrolled.  This checks the
 			// scroll position and finds the closest slide to the left. This is the best
 			// way here because there are a number of ways to change the slide position.
@@ -248,9 +259,14 @@ const Edit = props => {
 					}
 				}
 			}
-		}, 1000 )
-		return () => clearInterval( timeout )
-	}, [ carouselType, activeSlide ] )
+		}
+
+		// Check right away, the slides may have changed while the carousel
+		// wasn't in use (e.g. its slides were added), then every second.
+		updateActiveSlide()
+		const interval = setInterval( updateActiveSlide, 1000 )
+		return () => clearInterval( interval )
+	}, [ carouselType, activeSlide, isInUse ] )
 
 	useEffect( () => {
 		if ( activeSlide > maxSlides ) {
