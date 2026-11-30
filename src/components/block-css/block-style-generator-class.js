@@ -249,6 +249,17 @@ export class BlockStyleGenerator {
 		return true
 	}
 
+	/**
+	 * Generates the css shown in the editor for a block.
+	 *
+	 * @param {Object} attributes The block attributes
+	 * @param {Object} blockStyles The block styles to generate (from getBlockStyles)
+	 * @param {Object} args Block details like uniqueId, clientId and blockState.
+	 * Pass `previewDevice` (Desktop, Tablet or Mobile) to only generate the styles
+	 * that editor preview can show; leave it out to generate them all.
+	 *
+	 * @return {string} The css
+	 */
 	generateBlockStylesForEditor( attributes, blockStyles, args ) {
 		const generatedCss = []
 
@@ -273,6 +284,7 @@ export class BlockStyleGenerator {
 						attributes,
 						editorMode: true,
 						generateForAllBlockStates: args.generateForAllBlockStates,
+						previewDevice: args.previewDevice,
 					} )
 					if ( css ) {
 						generatedCss.push( css )
@@ -298,6 +310,7 @@ export class BlockStyleGenerator {
 				attributes,
 				editorMode: true,
 				generateForAllBlockStates: args.generateForAllBlockStates,
+				previewDevice: args.previewDevice,
 			} )
 
 			if ( css ) {

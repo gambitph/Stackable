@@ -1,4 +1,5 @@
 import { useQueryLoopInstanceId } from '~stackable/util'
+import { useDeviceType } from '~stackable/hooks'
 import {
 	useEffect, useLayoutEffect, useMemo, useRef,
 } from '@wordpress/element'
@@ -39,6 +40,27 @@ export const useBlockCssGenerator = props => {
 		[ attributes, styleDependencyAttrNames ]
 	)
 
+	const editorDom = useSelect( select => {
+		return select( 'stackable/editor-dom' )?.getEditorDom()
+	} )
+
+	// Returning null for every block left template-preview iframes without CSS.
+	// Use the unified stylesheet only for a current editor document, otherwise
+	// return CSS so each preview is styled inside its own document.
+	const editorCanvasDocument = document.querySelector( 'iframe[name="editor-canvas"]' )?.contentDocument
+	const isCurrentEditorDom = editorDom?.isConnected && (
+		editorDom.ownerDocument === document ||
+		editorDom.ownerDocument === editorCanvasDocument
+	)
+
+	// In the editor itself, only generate the styles the current preview device
+	// (Desktop, Tablet or Mobile) can show. When the preview device changes,
+	// the css is generated again for the new device. Previews in other
+	// documents (e.g. pattern previews) have their own width, so they still get
+	// the styles for every device.
+	const deviceType = useDeviceType()
+	const previewDevice = isCurrentEditorDom ? deviceType : ''
+
 	const editCss = useMemo( () => {
 		// Gather only the attributes that have values and all their
 		// corresponding block style definitions.
@@ -53,8 +75,9 @@ export const useBlockCssGenerator = props => {
 			instanceId, // This is used by the native Query Loop block.
 			clientId,
 			context, // This is used for dynamic content.
+			previewDevice,
 		} )
-	}, [ styleFingerprint, version, blockState, clientId, attributes.uniqueId, instanceId, context, blockStyles ] )
+	}, [ styleFingerprint, version, blockState, clientId, attributes.uniqueId, instanceId, context, blockStyles, previewDevice ] )
 
 	// On the next animation frame, create the CSS that is saved with the block.
 	// Many blocks do this at the same time (e.g. when the page opens), so the
@@ -85,18 +108,6 @@ export const useBlockCssGenerator = props => {
 	} ), [ styleFingerprint, version, blockStyles, setAttributes ] )
 
 	const styleKey = `${ clientId }-${ instanceId }`
-	const editorDom = useSelect( select => {
-		return select( 'stackable/editor-dom' )?.getEditorDom()
-	} )
-
-	// Returning null for every block left template-preview iframes without CSS.
-	// Use the unified stylesheet only for a current editor document, otherwise
-	// return CSS so each preview is styled inside its own document.
-	const editorCanvasDocument = document.querySelector( 'iframe[name="editor-canvas"]' )?.contentDocument
-	const isCurrentEditorDom = editorDom?.isConnected && (
-		editorDom.ownerDocument === document ||
-		editorDom.ownerDocument === editorCanvasDocument
-	)
 
 	useLayoutEffect( () => {
 		dispatch( 'stackable/editor-block-css' ).setBlockCss( styleKey, editCss || '' )
