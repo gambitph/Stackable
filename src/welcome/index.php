@@ -399,7 +399,9 @@ if ( ! class_exists( 'Stackable_Welcome_Screen' ) ) {
 		 */
 		public function redirect_to_welcome_page() {
 
-			if ( get_option( 'stackable_redirect_to_welcome' ) &&
+			if ( isset( $_GET['activate'] ) &&
+				'true' === wp_unslash( $_GET['activate'] ) &&
+				get_option( 'stackable_redirect_to_welcome' ) &&
 				current_user_can( 'manage_options' ) &&
 				( STACKABLE_BUILD === 'free' || ! sugb_fs()->is_activation_mode() )
 			) {
