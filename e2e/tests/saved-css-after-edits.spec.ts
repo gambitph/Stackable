@@ -15,7 +15,8 @@ import {
 // one shows. This test makes two changes in a row, checks the frontend after
 // each one, and does it both through Preview and through Save. The last two
 // changes are tablet and mobile settings, since the editor only builds the
-// CSS for the device it is previewing.
+// CSS for the device it is previewing. A second test saves right after each
+// change (Ctrl+S or Preview with no pause), the quickest a user can save.
 
 // Opens the post preview in a new tab with the editor's Preview button, the
 // same way a user does (this autosaves the changes first).
@@ -39,11 +40,48 @@ const saveAndView = async ( page: Page, link: string ) => {
 	return frontend
 }
 
+// Saves the post with Ctrl+S (Cmd+S on a Mac) right away, with focus still in
+// the sidebar, and opens it on the frontend.
+const saveWithShortcutAndView = async ( page: Page, link: string ) => {
+	await page.keyboard.press( 'ControlOrMeta+s' )
+	await page.waitForFunction( () => ! window.wp.data.select( 'core/editor' ).isSavingPost() && ! window.wp.data.select( 'core/editor' ).isEditedPostDirty() )
+	const frontend = await page.context().newPage()
+	await frontend.goto( link )
+	return frontend
+}
+
 // Checks the heading's font size on a frontend page at a screen width. (It
 // waits, since the theme animates font size changes after a resize.)
 const expectFontSizeAt = async ( frontend: Page, uniqueId: string, width: number, fontSize: string ) => {
 	await frontend.setViewportSize( { width, height: 900 } )
 	await expect( frontend.locator( `[data-block-id="${ uniqueId }"] .stk-block-heading__text` ) ).toHaveCSS( 'font-size', fontSize )
+}
+
+// Publishes a post with one heading, opens it again like an existing page,
+// selects the heading and opens the Style tab of the sidebar.
+const openSavedHeading = async ( {
+	page, admin, editor, requestUtils, stackable,
+} ) => {
+	const post = await requestUtils.createPost( { title: 'Saved CSS After Edits', status: 'draft' } )
+	await admin.editPost( String( post.id ) )
+	await stackable.dismissToursAndNotices()
+	await waitForBlockEditor( editor )
+	await page.evaluate( () => {
+		const heading = window.wp.blocks.createBlock( 'stackable/heading', { text: 'Edit me' } )
+		window.wp.data.dispatch( 'core/block-editor' ).insertBlocks( [ heading ] )
+	} )
+	const { link } = await publishAndVisitFrontend( page, editor, requestUtils, admin )
+	await admin.editPost( String( post.id ) )
+	await waitForBlockEditor( editor )
+	await assertNoBlockRecovery( editor )
+
+	const clientId = await editor.canvas.locator( '[data-type="stackable/heading"]' ).getAttribute( 'data-block' )
+	const { uniqueId } = await editor.getBlockAttributes( clientId )
+	await stackable.selectBlockByClientId( clientId )
+	await stackable.openInspectorTab( 'Style' )
+	return {
+		postId: post.id, link, uniqueId,
+	}
 }
 
 test.describe( 'Saved block CSS after inspector changes', () => {
@@ -62,26 +100,12 @@ test.describe( 'Saved block CSS after inspector changes', () => {
 		requestUtils,
 		stackable,
 	} ) => {
-		// A published post with one heading, opened again like an existing page.
-		const post = await requestUtils.createPost( { title: 'Saved CSS After Edits', status: 'draft' } )
-		postId = post.id
-		await admin.editPost( String( post.id ) )
-		await stackable.dismissToursAndNotices()
-		await waitForBlockEditor( editor )
-		await page.evaluate( () => {
-			const heading = window.wp.blocks.createBlock( 'stackable/heading', { text: 'Edit me' } )
-			window.wp.data.dispatch( 'core/block-editor' ).insertBlocks( [ heading ] )
+		const heading = await openSavedHeading( {
+			page, admin, editor, requestUtils, stackable,
 		} )
-		const { link } = await publishAndVisitFrontend( page, editor, requestUtils, admin )
-		await admin.editPost( String( post.id ) )
-		await waitForBlockEditor( editor )
-		await assertNoBlockRecovery( editor )
-
-		const clientId = await editor.canvas.locator( '[data-type="stackable/heading"]' ).getAttribute( 'data-block' )
-		const { uniqueId } = await editor.getBlockAttributes( clientId )
+		postId = heading.postId
+		const { link, uniqueId } = heading
 		const headingText = ( frontend: Page ) => frontend.locator( `[data-block-id="${ uniqueId }"] .stk-block-heading__text` )
-		await stackable.selectBlockByClientId( clientId )
-		await stackable.openInspectorTab( 'Style' )
 
 		// Preview, change 1: the font size shows.
 		await fillInspectorRange( page, 'Size', '37' )
@@ -112,6 +136,43 @@ test.describe( 'Saved block CSS after inspector changes', () => {
 		await expectFontSizeAt( frontend, uniqueId, 900, '29px' )
 		await expectFontSizeAt( frontend, uniqueId, 1280, '37px' )
 		await expect( headingText( frontend ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )
+		await frontend.close()
+	} )
+
+	test( 'the frontend shows a change saved or previewed right after it', async ( {
+		page,
+		admin,
+		editor,
+		requestUtils,
+		stackable,
+	} ) => {
+		const heading = await openSavedHeading( {
+			page, admin, editor, requestUtils, stackable,
+		} )
+		postId = heading.postId
+		const { link, uniqueId } = heading
+
+		// Ctrl+S right after the change.
+		await fillInspectorRange( page, 'Size', '37' )
+		let frontend = await saveWithShortcutAndView( page, link )
+		await expectFontSizeAt( frontend, uniqueId, 1280, '37px' )
+		await frontend.close()
+
+		// Preview right after a tablet change.
+		await page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).setDeviceType( 'Tablet' ) )
+		await fillInspectorRange( page, 'Size', '29' )
+		frontend = await openPreview( page )
+		await expectFontSizeAt( frontend, uniqueId, 900, '29px' )
+		await expectFontSizeAt( frontend, uniqueId, 1280, '37px' )
+		await frontend.close()
+
+		// Ctrl+S right after a mobile change. Every earlier change still shows.
+		await page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).setDeviceType( 'Mobile' ) )
+		await fillInspectorRange( page, 'Size', '19' )
+		frontend = await saveWithShortcutAndView( page, link )
+		await expectFontSizeAt( frontend, uniqueId, 400, '19px' )
+		await expectFontSizeAt( frontend, uniqueId, 900, '29px' )
+		await expectFontSizeAt( frontend, uniqueId, 1280, '37px' )
 		await frontend.close()
 	} )
 } )

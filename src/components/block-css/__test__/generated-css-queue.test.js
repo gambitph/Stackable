@@ -1,4 +1,19 @@
-import { scheduleGeneratedCss } from '../generated-css-queue'
+import { flushGeneratedCss, scheduleGeneratedCss } from '../generated-css-queue'
+import { addFilter } from '@wordpress/hooks'
+import { dispatch, select } from '@wordpress/data'
+
+jest.mock( '@wordpress/hooks', () => ( { addFilter: jest.fn() } ) )
+jest.mock( '@wordpress/blocks', () => ( { serialize: blocks => blocks.join( '|' ) } ) )
+jest.mock( '@wordpress/data', () => {
+	const editPost = jest.fn()
+	return {
+		select: jest.fn(),
+		dispatch: () => ( { editPost } ),
+	}
+} )
+
+// The editor.preSavePost filter added by the module (captured when it loaded).
+const preSavePost = addFilter.mock.calls.find( call => call[ 0 ] === 'editor.preSavePost' )[ 2 ]
 
 // A small fake of a data registry that records when batches start and end.
 const createRegistry = () => {
@@ -15,11 +30,18 @@ const createRegistry = () => {
 
 describe( 'scheduleGeneratedCss', () => {
 	let frames
+	let microtasks
 	beforeEach( () => {
 		frames = []
+		microtasks = []
 		jest.spyOn( window, 'requestAnimationFrame' ).mockImplementation( cb => frames.push( cb ) )
+		window.queueMicrotask = jest.fn( cb => microtasks.push( cb ) )
 	} )
-	afterEach( () => window.requestAnimationFrame.mockRestore() )
+	afterEach( () => {
+		window.requestAnimationFrame.mockRestore()
+		// Don't leak waiting saves into the next test.
+		flushGeneratedCss()
+	} )
 
 	it( 'runs the saves of all scheduled blocks in one batch on the next frame', () => {
 		const registry = createRegistry()
@@ -84,4 +106,63 @@ describe( 'scheduleGeneratedCss', () => {
 		frames[ 1 ]()
 		expect( save ).toHaveBeenCalledTimes( 1 )
 	} )
+
+	it( 'runs a save right after the current code (not on the next frame) when it is soon', () => {
+		const registry = createRegistry()
+		const waiting = jest.fn()
+		const save = jest.fn()
+		scheduleGeneratedCss( registry, 'a', waiting )
+		scheduleGeneratedCss( registry, 'b', save, { soon: true } )
+		expect( save ).not.toHaveBeenCalled()
+
+		// The other waiting block saves in the same batch.
+		microtasks[ 0 ]()
+		expect( save ).toHaveBeenCalledTimes( 1 )
+		expect( waiting ).toHaveBeenCalledTimes( 1 )
+
+		// The frame that was requested earlier has nothing left to do.
+		frames[ 0 ]()
+		expect( save ).toHaveBeenCalledTimes( 1 )
+	} )
+
+	it( 'flushGeneratedCss runs every waiting save now', () => {
+		const editor = createRegistry()
+		const preview = createRegistry()
+		const saveA = jest.fn()
+		const saveB = jest.fn()
+		scheduleGeneratedCss( editor, 'a', saveA )
+		scheduleGeneratedCss( preview, 'b', saveB )
+		expect( flushGeneratedCss() ).toBe( true )
+		expect( saveA ).toHaveBeenCalledTimes( 1 )
+		expect( saveB ).toHaveBeenCalledTimes( 1 )
+		expect( flushGeneratedCss() ).toBe( false )
+	} )
 } )
+
+describe( 'editor.preSavePost filter', () => {
+	beforeEach( () => {
+		jest.spyOn( window, 'requestAnimationFrame' ).mockImplementation( () => {} )
+		dispatch().editPost.mockClear()
+	} )
+	afterEach( () => window.requestAnimationFrame.mockRestore() )
+
+	it( 'leaves the post save alone when no CSS save is waiting', async () => {
+		const edits = { content: 'old' }
+		expect( await preSavePost( edits ) ).toBe( edits )
+		expect( dispatch().editPost ).not.toHaveBeenCalled()
+	} )
+
+	it( 'saves the waiting CSS and saves the HTML built after it', async () => {
+		let blocks = [ 'old css' ]
+		select.mockReturnValue( { getEditorBlocks: () => blocks } )
+		const registry = createRegistry()
+		scheduleGeneratedCss( registry, 'a', () => {
+			blocks = [ 'new css' ]
+		} )
+
+		const edits = await preSavePost( { title: 'Post', content: 'old css' } )
+		expect( edits ).toEqual( { title: 'Post', content: 'new css' } )
+		expect( dispatch().editPost ).toHaveBeenCalledWith( { content: 'new css' }, { undoIgnore: true } )
+	} )
+} )
+

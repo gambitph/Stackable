@@ -79,33 +79,41 @@ export const useBlockCssGenerator = props => {
 		} )
 	}, [ styleFingerprint, version, blockState, clientId, attributes.uniqueId, instanceId, context, blockStyles, previewDevice ] )
 
-	// On the next animation frame, create the CSS that is saved with the block.
-	// Many blocks do this at the same time (e.g. when the page opens), so the
-	// saves are batched together in one editor update.
-	useEffect( () => scheduleGeneratedCss( registry, clientId, () => {
-		const cssCompiler = new CssSaveCompiler()
+	// Create the CSS that is saved with the block. When the block first appears,
+	// this waits for the next animation frame, since many blocks do this at the
+	// same time (e.g. when the page opens) and their saves are batched together
+	// in one editor update. After a change, it runs right away, so a Save or
+	// Preview started right after the change saves the new CSS.
+	const hasScheduledGeneratedCssRef = useRef( false )
+	useEffect( () => {
+		const soon = hasScheduledGeneratedCssRef.current
+		hasScheduledGeneratedCssRef.current = true
+		const save = () => {
+			const cssCompiler = new CssSaveCompiler()
 
-		// Generate the styles that are to be saved with the actual block.
-		const saveCss = blockStyles.generateBlockStylesForSave(
-			cssCompiler,
-			attributes,
-			blockStyleDefsRef.current,
-			{
-				version,
+			// Generate the styles that are to be saved with the actual block.
+			const saveCss = blockStyles.generateBlockStylesForSave(
+				cssCompiler,
+				attributes,
+				blockStyleDefsRef.current,
+				{
+					version,
+				}
+			)
+
+			// If the generated CSS is the same as the one already saved, we don't need to update it.
+			if ( ! setAttributes || attributes.generatedCss === saveCss ) {
+				return
 			}
-		)
 
-		// If the generated CSS is the same as the one already saved, we don't need to update it.
-		if ( ! setAttributes || attributes.generatedCss === saveCss ) {
-			return
+			// Use setAttributes to reliably update the generated CSS.
+			// Mutating the attributes directly will not trigger a re-render,
+			// but might not properly save the changes.
+			dispatch( 'core/block-editor' ).__unstableMarkNextChangeAsNotPersistent()
+			setAttributes( { generatedCss: saveCss } )
 		}
-
-		// Use setAttributes to reliably update the generated CSS.
-		// Mutating the attributes directly will not trigger a re-render,
-		// but might not properly save the changes.
-		dispatch( 'core/block-editor' ).__unstableMarkNextChangeAsNotPersistent()
-		setAttributes( { generatedCss: saveCss } )
-	} ), [ styleFingerprint, version, blockStyles, setAttributes ] )
+		return scheduleGeneratedCss( registry, clientId, save, { soon } )
+	}, [ styleFingerprint, version, blockStyles, setAttributes ] )
 
 	const styleKey = `${ clientId }-${ instanceId }`
 
