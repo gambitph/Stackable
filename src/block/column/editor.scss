@@ -15,7 +15,7 @@
 // Align the last block to the bottom.
 .stk-block .stk--align-last-block-to-bottom {
 	height: auto;
-	> .block-editor-inner-blocks > .block-editor-block-list__layout > [data-block]:nth-last-child(2) {
+	> .block-editor-inner-blocks > .block-editor-block-list__layout > [data-block]:last-child {
 		margin-top: auto;
 	}
 }
