@@ -127,7 +127,7 @@ register( createReduxStore( 'stackable/hover-state', {
 
 export const useBlockHoverState = ( { forceUpdateHoverState = false } = {} ) => {
 	const { clientId } = useBlockEditContext()
-	const clientIds = useSelect( select => select( 'core/block-editor' ).getMultiSelectedBlockClientIds() )
+	const clientIds = useSelect( select => select( 'core/block-editor' ).getMultiSelectedBlockClientIds(), [] )
 
 	const {
 		currentHoverState,
@@ -221,7 +221,7 @@ export const useBlockHoverState = ( { forceUpdateHoverState = false } = {} ) => 
 // hook above. But we separate the logic for better performance.
 export const useBlockHoverClass = () => {
 	const { clientId } = useBlockEditContext()
-	const clientIds = useSelect( select => select( 'core/block-editor' ).getMultiSelectedBlockClientIds() )
+	const clientIds = useSelect( select => select( 'core/block-editor' ).getMultiSelectedBlockClientIds(), [] )
 	const {
 		hoverState,
 		parentHoverChildrenClientIds,
