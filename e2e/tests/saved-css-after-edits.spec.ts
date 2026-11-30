@@ -16,7 +16,8 @@ import {
 // each one, and does it both through Preview and through Save. The last two
 // changes are tablet and mobile settings, since the editor only builds the
 // CSS for the device it is previewing. A second test saves right after each
-// change (Ctrl+S or Preview with no pause), the quickest a user can save.
+// change (Ctrl+S or Preview with no pause, including a hover color) while the
+// browser is slow to draw the next frame, like in a busy or background tab.
 
 // Opens the post preview in a new tab with the editor's Preview button, the
 // same way a user does (this autosaves the changes first).
@@ -50,11 +51,28 @@ const saveWithShortcutAndView = async ( page: Page, link: string ) => {
 	return frontend
 }
 
+// Makes the editor's animation frames run 2 seconds late, like in a busy or
+// background browser tab, so the save below surely happens before the next
+// frame. Blocks used to write their new CSS on the next frame, so a save
+// before it stored the previous CSS. Returns a function that undoes this.
+const delayAnimationFrames = async ( page: Page ) => {
+	await page.evaluate( () => {
+		const { requestAnimationFrame, cancelAnimationFrame } = window
+		window.stkOriginalFrames = { requestAnimationFrame, cancelAnimationFrame }
+		window.requestAnimationFrame = callback => window.setTimeout( () => requestAnimationFrame( callback ), 2000 )
+		window.cancelAnimationFrame = id => window.clearTimeout( id )
+	} )
+	return () => page.evaluate( () => Object.assign( window, window.stkOriginalFrames ) )
+}
+
+// The heading's text on a frontend page.
+const headingText = ( frontend: Page, uniqueId: string ) => frontend.locator( `[data-block-id="${ uniqueId }"] .stk-block-heading__text` )
+
 // Checks the heading's font size on a frontend page at a screen width. (It
 // waits, since the theme animates font size changes after a resize.)
 const expectFontSizeAt = async ( frontend: Page, uniqueId: string, width: number, fontSize: string ) => {
 	await frontend.setViewportSize( { width, height: 900 } )
-	await expect( frontend.locator( `[data-block-id="${ uniqueId }"] .stk-block-heading__text` ) ).toHaveCSS( 'font-size', fontSize )
+	await expect( headingText( frontend, uniqueId ) ).toHaveCSS( 'font-size', fontSize )
 }
 
 // Publishes a post with one heading, opens it again like an existing page,
@@ -105,19 +123,18 @@ test.describe( 'Saved block CSS after inspector changes', () => {
 		} )
 		postId = heading.postId
 		const { link, uniqueId } = heading
-		const headingText = ( frontend: Page ) => frontend.locator( `[data-block-id="${ uniqueId }"] .stk-block-heading__text` )
 
 		// Preview, change 1: the font size shows.
 		await fillInspectorRange( page, 'Size', '37' )
 		let frontend = await openPreview( page )
-		await expect( headingText( frontend ) ).toHaveCSS( 'font-size', '37px' )
+		await expect( headingText( frontend, uniqueId ) ).toHaveCSS( 'font-size', '37px' )
 		await frontend.close()
 
 		// Preview, change 2: the color shows, and the font size is still there.
 		await pickFirstColor( page, 'ff0000' )
 		frontend = await openPreview( page )
-		await expect( headingText( frontend ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )
-		await expect( headingText( frontend ) ).toHaveCSS( 'font-size', '37px' )
+		await expect( headingText( frontend, uniqueId ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )
+		await expect( headingText( frontend, uniqueId ) ).toHaveCSS( 'font-size', '37px' )
 		await frontend.close()
 
 		// Save, change 3: a tablet font size (set while previewing Tablet).
@@ -135,7 +152,7 @@ test.describe( 'Saved block CSS after inspector changes', () => {
 		await expectFontSizeAt( frontend, uniqueId, 400, '19px' )
 		await expectFontSizeAt( frontend, uniqueId, 900, '29px' )
 		await expectFontSizeAt( frontend, uniqueId, 1280, '37px' )
-		await expect( headingText( frontend ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )
+		await expect( headingText( frontend, uniqueId ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )
 		await frontend.close()
 	} )
 
@@ -153,26 +170,46 @@ test.describe( 'Saved block CSS after inspector changes', () => {
 		const { link, uniqueId } = heading
 
 		// Ctrl+S right after the change.
+		let restoreFrames = await delayAnimationFrames( page )
 		await fillInspectorRange( page, 'Size', '37' )
 		let frontend = await saveWithShortcutAndView( page, link )
+		await restoreFrames()
 		await expectFontSizeAt( frontend, uniqueId, 1280, '37px' )
 		await frontend.close()
 
 		// Preview right after a tablet change.
 		await page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).setDeviceType( 'Tablet' ) )
+		restoreFrames = await delayAnimationFrames( page )
 		await fillInspectorRange( page, 'Size', '29' )
 		frontend = await openPreview( page )
+		await restoreFrames()
 		await expectFontSizeAt( frontend, uniqueId, 900, '29px' )
 		await expectFontSizeAt( frontend, uniqueId, 1280, '37px' )
 		await frontend.close()
 
 		// Ctrl+S right after a mobile change. Every earlier change still shows.
 		await page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).setDeviceType( 'Mobile' ) )
+		restoreFrames = await delayAnimationFrames( page )
 		await fillInspectorRange( page, 'Size', '19' )
 		frontend = await saveWithShortcutAndView( page, link )
+		await restoreFrames()
 		await expectFontSizeAt( frontend, uniqueId, 400, '19px' )
 		await expectFontSizeAt( frontend, uniqueId, 900, '29px' )
 		await expectFontSizeAt( frontend, uniqueId, 1280, '37px' )
+		await frontend.close()
+
+		// Ctrl+S right after a hover color change (the sidebar's Hover state).
+		await page.evaluate( () => {
+			window.wp.data.dispatch( 'core/editor' ).setDeviceType( 'Desktop' )
+			window.wp.data.dispatch( 'stackable/hover-state' ).updateHoverState( 'hover' )
+		} )
+		restoreFrames = await delayAnimationFrames( page )
+		await pickFirstColor( page, '00ff22' )
+		frontend = await saveWithShortcutAndView( page, link )
+		await restoreFrames()
+		await frontend.setViewportSize( { width: 1280, height: 900 } )
+		await headingText( frontend, uniqueId ).hover()
+		await expect( headingText( frontend, uniqueId ) ).toHaveCSS( 'color', 'rgb(0, 255, 34)' )
 		await frontend.close()
 	} )
 } )
