@@ -4,6 +4,7 @@ import {
 	expect,
 	assertNoBlockRecovery,
 	publishAndVisitFrontend,
+	pickFirstColor,
 	waitForBlockEditor,
 } from 'e2e/test-utils'
 
@@ -19,14 +20,6 @@ const dispatchBlockEditor = ( page: Page, action: string, ...args ) =>
 	page.evaluate( ( { _action, _args } ) => {
 		window.wp.data.dispatch( 'core/block-editor' )[ _action ]( ..._args )
 	}, { _action: action, _args: args } )
-
-// Sets a color in the first color control of the open sidebar tab.
-const pickFirstColor = async ( page: Page, editor, hex: string ) => {
-	await page.locator( '.stk-color-palette-control .stk-control-content > .components-dropdown > .components-button' ).first().click()
-	await page.getByLabel( 'Hex color' ).fill( hex )
-	// Click on the canvas to close the color picker.
-	await editor.canvas.locator( 'body' ).click()
-}
 
 test.describe( 'Editing nested Stackable blocks', () => {
 	let postId = null
@@ -97,7 +90,7 @@ test.describe( 'Editing nested Stackable blocks', () => {
 		// A sidebar option on the selected heading.
 		await stackable.selectBlockByClientId( ids.heading )
 		await stackable.openInspectorTab( 'Style' )
-		await pickFirstColor( page, editor, 'ff0000' )
+		await pickFirstColor( page, 'ff0000' )
 		await expect( textbox( ids.heading ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )
 		await expect.poll( async () => ( await attributesOf( ids.heading ) ).textColor1 ).toBe( '#ff0000' )
 
@@ -111,7 +104,7 @@ test.describe( 'Editing nested Stackable blocks', () => {
 		// option changes both.
 		await dispatchBlockEditor( page, 'multiSelect', ids.text1, ids.text2 )
 		await stackable.openInspectorTab( 'Style' )
-		await pickFirstColor( page, editor, '0000ff' )
+		await pickFirstColor( page, '0000ff' )
 		await expect.poll( async () => ( await attributesOf( ids.text1 ) ).textColor1 ).toBe( '#0000ff' )
 		await expect.poll( async () => ( await attributesOf( ids.text2 ) ).textColor1 ).toBe( '#0000ff' )
 

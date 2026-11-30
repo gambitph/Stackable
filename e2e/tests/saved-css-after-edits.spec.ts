@@ -5,6 +5,7 @@ import {
 	assertNoBlockRecovery,
 	fillInspectorRange,
 	publishAndVisitFrontend,
+	pickFirstColor,
 	waitForBlockEditor,
 } from 'e2e/test-utils'
 
@@ -15,14 +16,6 @@ import {
 // each one, and does it both through Preview and through Save. The last two
 // changes are tablet and mobile settings, since the editor only builds the
 // CSS for the device it is previewing.
-
-// Sets the color of the first color control in the open sidebar tab.
-const pickFirstColor = async ( page: Page, hex: string ) => {
-	await page.locator( '.stk-color-palette-control .stk-control-content > .components-dropdown > .components-button' ).first().click()
-	await page.getByLabel( 'Hex color' ).fill( hex )
-	// Close the color picker. (Clicking the canvas would select another block.)
-	await page.keyboard.press( 'Escape' )
-}
 
 // Opens the post preview in a new tab with the editor's Preview button, the
 // same way a user does (this autosaves the changes first).
