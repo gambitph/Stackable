@@ -22,6 +22,7 @@ import {
 	ConditionalDisplay,
 	Alignment,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	EffectsAnimations,
 	CustomAttributes,
 	CustomCSS,
@@ -59,6 +60,7 @@ const Edit = props => {
 
 	const { hasInnerBlocks, lastBlockName } = useInnerBlocksInfo( props.clientId )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 
 	const blockClassNames = classnames( [
 		className,
@@ -69,6 +71,7 @@ const Edit = props => {
 		'stk-block-content',
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-team-member__content',
 		`stk-${ attributes.uniqueId }-inner-blocks`,
 	], getContentAlignmentClasses( props.attributes ) )

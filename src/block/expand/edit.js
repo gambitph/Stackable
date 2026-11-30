@@ -15,6 +15,7 @@ import {
 import {
 	BlockDiv,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Alignment,
 	Advanced,
 	CustomCSS,
@@ -70,6 +71,7 @@ const Edit = props => {
 	} = props
 
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 
 	const blockClassNames = classnames( [
 		className,
@@ -79,6 +81,7 @@ const Edit = props => {
 	const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 	] )
 

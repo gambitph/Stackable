@@ -29,6 +29,7 @@ import {
 	BlockDiv,
 	Image,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Alignment,
 	Advanced,
 	CustomCSS,
@@ -69,6 +70,7 @@ const Edit = props => {
 
 	const blockOrientation = getBlockOrientation( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const blockStyle = useBlockStyle( variations )
 
 	const blockClassNames = classnames( [
@@ -84,6 +86,7 @@ const Edit = props => {
 	const innerClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-card__content',
 		`stk-${ props.attributes.uniqueId }-inner-blocks`,
 	], {

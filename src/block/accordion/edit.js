@@ -21,6 +21,7 @@ import {
 import {
 	BlockDiv,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Alignment,
 	Advanced,
 	CustomCSS,
@@ -75,6 +76,7 @@ const Edit = props => {
 	const { getEditorDom } = useSelect( 'stackable/editor-dom' )
 
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 
 	// Hacky fix: getEditorDom() always returns null in theme customizer, so we need to manually get its editor
 	const isCustomizer = window?.location?.href && window.location.href.indexOf( 'customize.php' ) !== -1
@@ -123,6 +125,7 @@ const Edit = props => {
 		'stk-block-accordion',
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 	], {
 		'stk--is-open': isOpen, // This opens the accordion in the editor.

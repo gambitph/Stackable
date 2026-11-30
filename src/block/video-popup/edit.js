@@ -26,6 +26,7 @@ import {
 	MarginBottom,
 	getRowClasses,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Advanced,
 	CustomCSS,
 	Responsive,
@@ -81,6 +82,7 @@ const Edit = props => {
 
 	const rowClass = getRowClasses( attributes )
 	const blockAlignmentClass = getAlignmentClasses( attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 
 	const blockClassNames = classnames( [
 		className,
@@ -91,6 +93,7 @@ const Edit = props => {
 	const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 		'stk-hover-parent',
 	] )

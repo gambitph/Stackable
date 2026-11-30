@@ -44,6 +44,7 @@ import {
 } from '~stackable/higher-order'
 import {
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	BlockDiv,
 	Image,
 	Alignment,
@@ -114,6 +115,7 @@ const Edit = props => {
 	} = attributes
 
 	const blockAlignmentClass = getAlignmentClasses( attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const blockStyle = useBlockStyle( variations )
 	const { getActiveBlockVariation } = useSelect( 'core/blocks' )
 
@@ -142,6 +144,7 @@ const Edit = props => {
 
 	const innerClassNames = classnames( [
 		'stk-inner-blocks',
+		marginAutoInnerBlockClass,
 	] )
 
 	const contentOrderOptions = contentOrder.map( value => CONTENTS.find( content => content.value === value )?.label )

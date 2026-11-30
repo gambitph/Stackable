@@ -16,6 +16,7 @@ import {
 import {
 	BlockDiv,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Alignment,
 	Advanced,
 	CustomCSS,
@@ -56,6 +57,7 @@ const Edit = props => {
 	const rowClass = props.attributes.alignVertical ? undefined : getRowClasses( props.attributes )
 	const separatorClass = getSeparatorClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const [ columnProviderValue, columnTooltipClass ] = ColumnInnerBlocks.useContext()
 	const { hasInnerBlocks } = useSelect( select => {
 		const { getBlockOrder } = select( 'core/block-editor' )
@@ -75,6 +77,7 @@ const Edit = props => {
 	const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 	], getContentAlignmentClasses( props.attributes ) )
 

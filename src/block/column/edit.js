@@ -30,6 +30,7 @@ import {
 	getColumnClasses,
 	BlockDiv,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Alignment,
 	Advanced,
 	CustomCSS,
@@ -90,6 +91,7 @@ const Edit = props => {
 	const blockOrientation = getBlockOrientation( props.attributes )
 	const [ columnClass, columnWrapperClass ] = getColumnClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 
 	const ALLOWED_INNER_BLOCKS = applyFilters( 'stackable.block.column.allowed-inner-blocks', undefined, props )
 
@@ -104,6 +106,7 @@ const Edit = props => {
 		'stk-inner-blocks',
 		columnWrapperClass,
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-column__content',
 		`stk-${ props.attributes.uniqueId }-inner-blocks`,
 		{ 'stk--align-last-block-to-bottom': props.attributes.alignLastBlockToBottom },

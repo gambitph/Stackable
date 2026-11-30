@@ -23,6 +23,7 @@ import {
 	getRowClasses,
 	Alignment,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Advanced,
 	CustomCSS,
 	Responsive,
@@ -64,6 +65,7 @@ const Edit = props => {
 	const rowClass = getRowClasses( props.attributes )
 	const separatorClass = getSeparatorClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const [ columnProviderValue, columnTooltipClass ] = ColumnInnerBlocks.useContext()
 
 	const { hasInnerBlocks } = useSelect(
@@ -91,6 +93,7 @@ const Edit = props => {
 	const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 	], {
 		'stk--column-wrap-desktop': props.attributes.columnWrapDesktop,

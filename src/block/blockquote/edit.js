@@ -25,6 +25,7 @@ import {
 	ConditionalDisplay,
 	Alignment,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	EffectsAnimations,
 	CustomAttributes,
 	CustomCSS,
@@ -61,6 +62,7 @@ const Edit = props => {
 	} = props
 
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const { hasInnerBlocks } = useSelect( select => {
 		const { getBlockOrder } = select( 'core/block-editor' )
 		return {
@@ -77,6 +79,7 @@ const Edit = props => {
 		'stk-block-content',
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-blockquote__content',
 	] )
 

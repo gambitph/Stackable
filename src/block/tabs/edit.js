@@ -24,6 +24,7 @@ import {
 	BlockDiv,
 	MarginBottom,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Advanced,
 	CustomCSS,
 	Responsive,
@@ -108,6 +109,7 @@ const Edit = props => {
 
 	const separatorClass = getSeparatorClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 
 	// Select only IDs and counts. The inner block objects change on every
 	// edit inside the tabs (like each typed letter), and selecting them would
@@ -164,6 +166,7 @@ const Edit = props => {
 	const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 		{
 			'stk-block-tabs--vertical': props.attributes.tabOrientation === 'vertical',

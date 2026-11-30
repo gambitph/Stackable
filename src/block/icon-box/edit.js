@@ -20,6 +20,7 @@ import {
 	ContainerDiv,
 	ConditionalDisplay,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	EffectsAnimations,
 	CustomAttributes,
 	CustomCSS,
@@ -68,6 +69,7 @@ const Edit = props => {
 	const { hasInnerBlocks, lastBlockName } = useInnerBlocksInfo( props.clientId )
 
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 
 	const blockClassNames = classnames( [
 		className,
@@ -78,6 +80,7 @@ const Edit = props => {
 		'stk-block-content',
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-icon-box__content',
 	] )
 

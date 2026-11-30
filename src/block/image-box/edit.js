@@ -24,6 +24,7 @@ import { useInnerBlocksInfo } from '~stackable/hooks'
 import {
 	BlockDiv,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Alignment,
 	Advanced,
 	CustomCSS,
@@ -58,6 +59,7 @@ const Edit = props => {
 
 	const blockOrientation = getBlockOrientation( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const rowClass = getRowClasses( props.attributes )
 
 	const blockClassNames = classnames( [
@@ -69,6 +71,7 @@ const Edit = props => {
 		'stk-block-content',
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		rowClass,
 		'stk-hover-parent',
 		'stk-block-image-box__content',

@@ -19,6 +19,7 @@ import {
 	getRowClasses,
 	Alignment,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Advanced,
 	CustomCSS,
 	Responsive,
@@ -72,6 +73,7 @@ const Edit = props => {
 	const rowClass = getRowClasses( props.attributes )
 	const separatorClass = getSeparatorClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const [ columnProviderValue, columnTooltipClass ] = ColumnInnerBlocks.useContext()
 	// Only the tab client IDs are needed. These don't change when typing
 	// inside a tab, unlike the inner block objects.
@@ -91,6 +93,7 @@ const Edit = props => {
 	const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 	], getContentAlignmentClasses( props.attributes ) )
 
