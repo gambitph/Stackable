@@ -126,6 +126,7 @@ Do not listen for console `Block validation` messages.
 | Design Library | Open, load patterns, insert a free page/pattern |
 | Site Kits (planned) | Catalog/preview; import fixture; re-import; without Start Stackable; snap-in with theme; see `docs/prd/site-kits.agents.md` |
 | Existing blocks | REST-save `post-content.txt`, open in editor, no recovery UI |
+| Saved CSS after edits | Open a saved post, change a heading's font size in the inspector, Preview: frontend shows it; change its color, Preview: both show; then tablet and mobile font sizes with Save + view: every change shows at each screen width (catches saved CSS lagging one edit behind) |
 | Interactive frontend | Accordion, Tabs, Carousel, Expand, Video Popup, Notification, scroller, countdown/progress, Posts, TOC |
 
 ### Premium (`pro__premium_only/e2e/tests/`)
