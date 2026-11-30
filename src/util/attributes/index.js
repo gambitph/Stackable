@@ -1,5 +1,6 @@
 export * from './attribute-object'
 import { getPermutation } from './util'
+import { clone } from './merge-all'
 
 /**
  * External dependencies
@@ -148,8 +149,13 @@ export const expandAttributes = attributes => {
 
 		const attributeNames = getPermutation( suffixes )
 		attributeNames.forEach( attributeName => {
-			// Form the new attributes
-			const parameters = omit( { ...attributes[ name ] }, REMOVE_ATTRS )
+			// Form the new attribute: a copy of the definition without our
+			// own stk* settings. (`clone` gives the same deep copy lodash's
+			// `omit` did, but much faster, which matters because this runs
+			// for every attribute of every block version when the editor
+			// loads.)
+			const parameters = clone( attributes[ name ] )
+			REMOVE_ATTRS.forEach( key => delete parameters[ key ] )
 
 			// Override the default
 			if ( attributeName !== name ) {

@@ -24,8 +24,15 @@ const isMergeable = value => {
 	return type !== '[object RegExp]' && type !== '[object Date]' && value.$$typeof !== Symbol.for( 'react.element' )
 }
 
-// Deep copy of a value.
-const clone = value => {
+/**
+ * Deep copy of a value: plain objects and arrays are copied, everything else is
+ * kept as is.
+ *
+ * @param {*} value The value to copy
+ *
+ * @return {*} The copy
+ */
+export const clone = value => {
 	if ( ! isMergeable( value ) ) {
 		return value
 	}

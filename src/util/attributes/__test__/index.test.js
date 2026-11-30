@@ -4,6 +4,7 @@
 import {
 	createAllCombinationAttributes,
 	createResponsiveAttributes,
+	expandAttributes,
 	getAttributeName,
 } from '../'
 
@@ -72,5 +73,70 @@ describe( 'getAttributeName', () => {
 		expect( getAttributeName( 'fontSize', 'tablet', 'hover' ) ).toBe( 'fontSizeTabletHover' )
 		expect( getAttributeName( 'fontSize', 'mobile', 'collapsed' ) ).toBe( 'fontSizeMobileCollapsed' )
 		expect( getAttributeName( 'fontSize', 'desktop', 'parent-hover' ) ).toBe( 'fontSizeParentHover' )
+	} )
+} )
+
+describe( 'expandAttributes', () => {
+	// A small attribute list that uses every stk* option.
+	const getAttributes = () => ( {
+		title: { type: 'string', default: 'Hi' },
+		gap: {
+			type: 'number', default: 10, stkUnits: 'em', stkResponsive: true, stkHover: true,
+		},
+		items: {
+			type: 'array', default: [ { a: 1 } ], stkResponsive: true,
+		},
+	} )
+
+	test( 'should add the unit, tablet, mobile and hover attributes in order', () => {
+		const attrs = expandAttributes( getAttributes() )
+		expect( Object.keys( attrs ) ).toEqual( [
+			// Attributes that were already there keep their place.
+			'title',
+			'gap',
+			'items',
+			// New attributes are added at the end.
+			'gapHover',
+			'gapParentHover',
+			'gapCollapsed',
+			'gapTablet',
+			'gapTabletHover',
+			'gapTabletParentHover',
+			'gapTabletCollapsed',
+			'gapMobile',
+			'gapMobileHover',
+			'gapMobileParentHover',
+			'gapMobileCollapsed',
+			'gapUnit',
+			'gapUnitHover',
+			'gapUnitParentHover',
+			'gapUnitCollapsed',
+			'gapUnitTablet',
+			'gapUnitTabletHover',
+			'gapUnitTabletParentHover',
+			'gapUnitTabletCollapsed',
+			'gapUnitMobile',
+			'gapUnitMobileHover',
+			'gapUnitMobileParentHover',
+			'gapUnitMobileCollapsed',
+			'itemsTablet',
+			'itemsMobile',
+		] )
+	} )
+
+	test( 'should remove the stk* options and set the right defaults', () => {
+		const attrs = expandAttributes( getAttributes() )
+		expect( attrs.gap ).toEqual( { type: 'number', default: 10 } )
+		expect( attrs.gapTabletHover ).toEqual( { type: 'number', default: '' } )
+		expect( attrs.gapUnit ).toEqual( { type: 'string', default: 'em' } )
+		expect( attrs.gapUnitMobileCollapsed ).toEqual( { type: 'string', default: 'em' } )
+		expect( attrs.items ).toEqual( { type: 'array', default: [ { a: 1 } ] } )
+		expect( attrs.itemsMobile ).toEqual( { type: 'array', default: '' } )
+	} )
+
+	test( 'should give every new attribute its own definition object', () => {
+		const attrs = expandAttributes( getAttributes() )
+		attrs.gapTablet.default = 5
+		expect( attrs.gapMobile.default ).toBe( '' )
 	} )
 } )
