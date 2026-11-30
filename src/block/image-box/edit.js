@@ -8,7 +8,6 @@ import variations from './variations'
  * External dependencies
  */
 import classnames from 'classnames'
-import { last } from 'lodash'
 import { version as VERSION } from 'stackable'
 import {
 	InspectorBlockControls,
@@ -21,6 +20,7 @@ import {
 	withBlockAttributeContext, withBlockStyleContext,
 	withBlockWrapperIsHovered, withQueryLoopContext,
 } from '~stackable/higher-order'
+import { useInnerBlocksInfo } from '~stackable/hooks'
 import {
 	BlockDiv,
 	getAlignmentClasses,
@@ -46,19 +46,11 @@ import { InnerBlocks } from '@wordpress/block-editor'
 import { Fragment, memo } from '@wordpress/element'
 import { __ } from '@wordpress/i18n'
 import { addFilter } from '@wordpress/hooks'
-import { useSelect } from '@wordpress/data'
 
 export const TEMPLATE = variations[ 0 ].innerBlocks
 
 const Edit = props => {
-	const { hasInnerBlocks, innerBlocks } = useSelect( select => {
-		const { getBlock } = select( 'core/block-editor' )
-		const innerBlocks = getBlock( props.clientId ).innerBlocks
-		return {
-			hasInnerBlocks: innerBlocks.length > 0,
-			innerBlocks,
-		}
-	}, [ props.clientId ] )
+	const { hasInnerBlocks, lastBlockName } = useInnerBlocksInfo( props.clientId )
 
 	const {
 		className,
@@ -82,7 +74,6 @@ const Edit = props => {
 		'stk-block-image-box__content',
 	] )
 
-	const lastBlockName = last( innerBlocks )?.name
 	const renderAppender = hasInnerBlocks ? ( [ 'stackable/text', 'core/paragraph' ].includes( lastBlockName ) ? () => <></> : InnerBlocks.DefaultBlockAppender ) : InnerBlocks.ButtonBlockAppender
 
 	// Generate the CSS styles for the block.

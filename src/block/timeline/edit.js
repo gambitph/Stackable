@@ -105,25 +105,31 @@ const Edit = props => {
 	const typographyClass = getTypographyClasses( props.attributes )
 
 	const {
-		hasInnerBlocks, nextBlock, previousBlock, adjacentBlocks, blockIndex,
+		hasInnerBlocks, nextBlock, previousBlock, numTimelineBlocksAfter,
 	} = useSelect( select => {
 		const {
-			getBlockRootClientId, getBlocks, getBlockIndex,
+			getBlock, getBlockCount, getBlockName, getBlockOrder, getBlockRootClientId, getNextBlockClientId, getPreviousBlockClientId,
 		} = select( 'core/block-editor' )
 
-		const parentClientId = getBlockRootClientId( clientId )
-		const adjacentBlocks = getBlocks( parentClientId )
-		const blockIndex = getBlockIndex( clientId )
-		const hasInnerBlocks = adjacentBlocks[ blockIndex ]?.innerBlocks?.length > 0
-		const nextBlock = blockIndex < adjacentBlocks.length - 1 ? adjacentBlocks[ blockIndex + 1 ] : undefined
-		const previousBlock = blockIndex > 0 ? adjacentBlocks[ blockIndex - 1 ] : undefined
+		// Count the timeline blocks right after this one, they share one line.
+		const siblingClientIds = getBlockOrder( getBlockRootClientId( clientId ) )
+		let numTimelineBlocksAfter = 0
+		for ( let i = siblingClientIds.indexOf( clientId ) + 1; i < siblingClientIds.length; i++ ) {
+			if ( getBlockName( siblingClientIds[ i ] ) !== 'stackable/timeline' ) {
+				break
+			}
+			numTimelineBlocksAfter++
+		}
 
+		// Only select what this block uses. Selecting all the sibling blocks
+		// would re-render every timeline on every edit anywhere in the page.
+		// The neighbor blocks are still whole blocks on purpose: the effects
+		// below re-measure the line whenever a neighbor changes.
 		return {
-			hasInnerBlocks,
-			nextBlock,
-			previousBlock,
-			adjacentBlocks,
-			blockIndex,
+			hasInnerBlocks: getBlockCount( clientId ) > 0,
+			nextBlock: getBlock( getNextBlockClientId( clientId ) ) || undefined,
+			previousBlock: getBlock( getPreviousBlockClientId( clientId ) ) || undefined,
+			numTimelineBlocksAfter,
 		}
 	}, [ clientId ] )
 
@@ -139,20 +145,7 @@ const Edit = props => {
 	const [ verticalLineMaxHeight, setVerticalLineMaxHeight ] = useState( 0 )
 	const [ verticalLineTopPosition, setVerticalLineTopPosition ] = useState( 0 )
 	const [ timelinePosition, setTimelinePosition ] = useState( { isFirst: false, isLast: false } )
-	const [ numTimelineBlocksAfter, setNumTimelineBlocksAfter ] = useState( 0 )
 	const [ backgroundPosition, setBackgroundPosition ] = useState( { verticalLine: 0, middle: 0 } )
-
-	useEffect( () => {
-		let blocksAfter = 0
-		for ( let i = blockIndex + 1; i < adjacentBlocks?.length; i++ ) {
-			if ( adjacentBlocks[ i ].name === 'stackable/timeline' ) {
-				blocksAfter++
-			} else {
-				break
-			}
-		}
-		setNumTimelineBlocksAfter( blocksAfter )
-	}, [ adjacentBlocks ] )
 
 	const dateClassNames = classnames( [
 		typographyClass,

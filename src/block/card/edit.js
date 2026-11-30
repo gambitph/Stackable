@@ -9,7 +9,6 @@ import variations from './variations'
  */
 import classnames from 'classnames/dedupe'
 import { version as VERSION } from 'stackable'
-import { last } from 'lodash'
 import {
 	InspectorBottomTip,
 	InspectorStyleControls,
@@ -17,7 +16,9 @@ import {
 	InspectorGate,
 	useBlockCssGenerator,
 } from '~stackable/components'
-import { useBlockStyle, useDeviceType } from '~stackable/hooks'
+import {
+	useBlockStyle, useDeviceType, useInnerBlocksInfo,
+} from '~stackable/hooks'
 import {
 	withBlockAttributeContext,
 	withBlockStyleContext,
@@ -49,7 +50,6 @@ import { InnerBlocks } from '@wordpress/block-editor'
 import { compose } from '@wordpress/compose'
 import { __ } from '@wordpress/i18n'
 import { memo } from '@wordpress/element'
-import { useSelect } from '@wordpress/data'
 
 const TEMPLATE = variations[ 0 ].innerBlocks
 
@@ -65,14 +65,7 @@ const Edit = props => {
 		className, //isHovered,
 	} = props
 
-	const { hasInnerBlocks, innerBlocks } = useSelect( select => {
-		const { getBlock } = select( 'core/block-editor' )
-		const innerBlocks = getBlock( props.clientId ).innerBlocks
-		return {
-			hasInnerBlocks: innerBlocks.length > 0,
-			innerBlocks,
-		}
-	}, [ props.clientId ] )
+	const { hasInnerBlocks, lastBlockName } = useInnerBlocksInfo( props.clientId )
 
 	const blockOrientation = getBlockOrientation( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
@@ -97,7 +90,6 @@ const Edit = props => {
 		'stk-container-padding': hasContainer,
 	} )
 
-	const lastBlockName = last( innerBlocks )?.name
 	const renderAppender = hasInnerBlocks ? ( [ 'stackable/text', 'core/paragraph' ].includes( lastBlockName ) ? () => <></> : InnerBlocks.DefaultBlockAppender ) : InnerBlocks.ButtonBlockAppender
 
 	let hasHeight = [ 'default', 'default-2' ].includes( blockStyle )

@@ -7,7 +7,6 @@ import blockStyles from './style'
  * External dependencies
  */
 import { version as VERSION, i18n } from 'stackable'
-import { last } from 'lodash'
 import classnames from 'classnames'
 import {
 	InspectorBottomTip,
@@ -34,6 +33,7 @@ import {
 	withBlockAttributeContext, withBlockStyleContext,
 	withBlockWrapperIsHovered, withQueryLoopContext,
 } from '~stackable/higher-order'
+import { useInnerBlocksInfo } from '~stackable/hooks'
 import { substituteCoreIfDisabled } from '~stackable/util'
 import { substitutionRules } from '../../blocks'
 
@@ -44,7 +44,6 @@ import { compose } from '@wordpress/compose'
 import { InnerBlocks } from '@wordpress/block-editor'
 import { __ } from '@wordpress/i18n'
 import { memo } from '@wordpress/element'
-import { useSelect } from '@wordpress/data'
 
 export const TEMPLATE = [
 	[ 'stackable/icon-label', { blockMargin: { bottom: 0 } }, [
@@ -66,14 +65,7 @@ const Edit = props => {
 		className,
 	} = props
 
-	const { hasInnerBlocks, innerBlocks } = useSelect( select => {
-		const { getBlock } = select( 'core/block-editor' )
-		const innerBlocks = getBlock( props.clientId ).innerBlocks
-		return {
-			hasInnerBlocks: innerBlocks.length > 0,
-			innerBlocks,
-		}
-	}, [ props.clientId ] )
+	const { hasInnerBlocks, lastBlockName } = useInnerBlocksInfo( props.clientId )
 
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
 
@@ -89,7 +81,6 @@ const Edit = props => {
 		'stk-block-icon-box__content',
 	] )
 
-	const lastBlockName = last( innerBlocks )?.name
 	const renderAppender = hasInnerBlocks ? ( [ 'stackable/text', 'core/paragraph' ].includes( lastBlockName ) ? () => <></> : InnerBlocks.DefaultBlockAppender ) : InnerBlocks.ButtonBlockAppender
 
 	// Generate the CSS styles for the block.

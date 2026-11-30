@@ -84,6 +84,22 @@ const TEMPLATE = [
 	[ 'stackable/tab-content', {} ],
 ]
 
+/**
+ * Tabs hold a Tab Labels and a Tab Content block, in either order. Gets the
+ * client ID of the one with the given block name.
+ *
+ * @param {Function} select       The data `select` function
+ * @param {string}   tabsClientId Client ID of the Tabs block
+ * @param {string}   name         'stackable/tab-labels' or 'stackable/tab-content'
+ *
+ * @return {string|undefined} The client ID
+ */
+const getTabBlockClientId = ( select, tabsClientId, name ) => {
+	const { getBlockName, getBlockOrder } = select( 'core/block-editor' )
+	const [ firstClientId, secondClientId ] = getBlockOrder( tabsClientId )
+	return getBlockName( firstClientId ) === name ? firstClientId : secondClientId
+}
+
 const Edit = props => {
 	const {
 		className,
@@ -93,30 +109,25 @@ const Edit = props => {
 	const separatorClass = getSeparatorClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
 
+	// Select only IDs and counts. The inner block objects change on every
+	// edit inside the tabs (like each typed letter), and selecting them would
+	// re-render the whole Tabs block each time.
 	const {
-		hasMultiSelectedBlocks, multiInnerBlocks, innerBlocks, hasInnerBlocks,
+		hasMultiSelectedBlocks, hasInnerBlocks, tabContentClientId, tabLabelsClientId, numTabs,
 	} = useSelect(
 		select => {
-			const selectedBlocks = select( 'core/block-editor' ).getMultiSelectedBlocks()
-			const multiInnerBlocks = selectedBlocks.map( block => block.innerBlocks )
-			const innerBlocks = select( 'core/block-editor' ).getBlock( clientId ).innerBlocks
+			const { getBlockCount, getMultiSelectedBlockClientIds } = select( 'core/block-editor' )
+			const tabContentClientId = getTabBlockClientId( select, clientId, 'stackable/tab-content' )
 			return {
-				hasMultiSelectedBlocks: selectedBlocks.length > 1,
-				multiInnerBlocks,
-				innerBlocks,
-				hasInnerBlocks: innerBlocks.length > 0,
-
+				hasMultiSelectedBlocks: getMultiSelectedBlockClientIds().length > 1,
+				hasInnerBlocks: getBlockCount( clientId ) > 0,
+				tabContentClientId,
+				tabLabelsClientId: getTabBlockClientId( select, clientId, 'stackable/tab-labels' ),
+				numTabs: tabContentClientId ? getBlockCount( tabContentClientId ) : 0,
 			}
 		},
 		[ clientId ]
 	)
-
-	let tabContentBlock = null,
-		tabLabelsBlock = null
-	if ( innerBlocks?.length ) {
-		tabLabelsBlock = innerBlocks[ 0 ].name === 'stackable/tab-labels' ? innerBlocks[ 0 ] : innerBlocks[ 1 ]
-		tabContentBlock = innerBlocks[ 0 ].name === 'stackable/tab-content' ? innerBlocks[ 0 ] : innerBlocks[ 1 ]
-	}
 
 	const updateColumns = ( numColumns, tabLabelsBlockClientId ) => {
 		// Update the number of tab labels
@@ -177,10 +188,10 @@ const Edit = props => {
 		<>
 			<InspectorGate>
 				<InspectorControls
-					tabContentBlock={ tabContentBlock }
+					tabContentClientId={ tabContentClientId }
 					hasMultiSelectedBlocks={ hasMultiSelectedBlocks }
-					multiInnerBlocks={ multiInnerBlocks }
-					tabLabelsBlock={ tabLabelsBlock }
+					numTabs={ numTabs }
+					tabLabelsClientId={ tabLabelsClientId }
 					updateColumns={ updateColumns }
 					setTemplateLock={ props.setTemplateLock }
 				/>
@@ -222,7 +233,7 @@ const InspectorControls = memo( props => {
 			<InspectorLayoutControls>
 				<ColumnsControl
 					label={ __( 'Tabs', i18n ) }
-					rootClientId={ props.tabContentBlock?.clientId }
+					rootClientId={ props.tabContentClientId }
 					onChangeCallback={ ( changeColumnsFunc, numColumns ) => {
 						props.setTemplateLock( false )
 						setTimeout( () => {
@@ -231,15 +242,13 @@ const InspectorControls = memo( props => {
 						}, 1 )
 
 						if ( props.hasMultiSelectedBlocks ) {
-							props.multiInnerBlocks.forEach( _innerBlocks => {
-								if ( _innerBlocks?.length ) {
-									const _tabLabelsBlock = _innerBlocks[ 0 ].name === 'stackable/tab-labels' ? _innerBlocks[ 0 ] : _innerBlocks[ 1 ]
-
-									props.updateColumns( numColumns, _tabLabelsBlock.clientId )
+							select( 'core/block-editor' ).getMultiSelectedBlockClientIds().forEach( tabsClientId => {
+								if ( select( 'core/block-editor' ).getBlockCount( tabsClientId ) ) {
+									props.updateColumns( numColumns, getTabBlockClientId( select, tabsClientId, 'stackable/tab-labels' ) )
 								}
 							} )
 						} else {
-							props.updateColumns( numColumns, props.tabLabelsBlock.clientId )
+							props.updateColumns( numColumns, props.tabLabelsClientId )
 						}
 					} }
 					newColumnAttributes={
@@ -251,12 +260,12 @@ const InspectorControls = memo( props => {
 				<AdvancedSelectControl
 					label={ __( 'Initial Tab Open', i18n ) }
 					attribute="initialTabOpen"
-					options={ props.tabContentBlock?.innerBlocks?.map( ( block, index ) => {
+					options={ props.tabContentClientId ? Array.from( { length: props.numTabs }, ( _, index ) => {
 						return {
 							value: index === 0 ? '' : index + 1,
 							label: index + 1,
 						}
-					} ) }
+					} ) : undefined }
 				/>
 				<AdvancedToggleControl
 					label={ __( 'Equal tab height', i18n ) }

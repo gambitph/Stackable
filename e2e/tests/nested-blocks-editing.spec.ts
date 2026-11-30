@@ -3,6 +3,7 @@ import {
 	test,
 	expect,
 	assertNoBlockRecovery,
+	fillInspectorRange,
 	publishAndVisitFrontend,
 	pickFirstColor,
 	waitForBlockEditor,
@@ -122,5 +123,60 @@ test.describe( 'Editing nested Stackable blocks', () => {
 		await expect( page.getByText( 'Right text' ) ).toBeVisible()
 		await expect( page.locator( `[data-block-id="${ text2Id }"] p` ) ).toHaveCSS( 'color', 'rgb(0, 0, 255)' )
 		await expect( page.locator( '.stk-table-of-contents__table li' ) ).toHaveText( [ 'Renamed heading' ] )
+	} )
+	test( 'Timeline and Tabs keep their saved details in sync with their items', async ( {
+		page,
+		admin,
+		editor,
+		requestUtils,
+		stackable,
+	} ) => {
+		const post = await requestUtils.createPost( { title: 'Timeline and Tabs', status: 'draft' } )
+		postId = post.id
+		await admin.editPost( String( post.id ) )
+		await stackable.dismissToursAndNotices()
+		await waitForBlockEditor( editor )
+
+		const [ timeline1, timeline2, tabs ] = await page.evaluate( () => {
+			const { createBlock } = window.wp.blocks
+			const blocks = [ createBlock( 'stackable/timeline' ), createBlock( 'stackable/timeline' ), createBlock( 'stackable/tabs' ) ]
+			window.wp.data.dispatch( 'core/block-editor' ).insertBlocks( blocks )
+			return blocks.map( block => block.clientId )
+		} )
+
+		// Each timeline saves whether it's the last one in a row of timelines.
+		const isLastFlags = ( clientIds: string[] ) => page.evaluate( _clientIds => {
+			const { getBlockAttributes } = window.wp.data.select( 'core/block-editor' )
+			return _clientIds.map( clientId => getBlockAttributes( clientId ).timelineIsLast )
+		}, clientIds )
+		await expect.poll( () => isLastFlags( [ timeline1, timeline2 ] ) ).toEqual( [ false, true ] )
+
+		await dispatchBlockEditor( page, 'removeBlock', timeline2 )
+		await expect.poll( () => isLastFlags( [ timeline1 ] ) ).toEqual( [ true ] )
+
+		const timeline3 = await page.evaluate( () => {
+			const block = window.wp.blocks.createBlock( 'stackable/timeline' )
+			window.wp.data.dispatch( 'core/block-editor' ).insertBlock( block, 1 )
+			return block.clientId
+		} )
+		await expect.poll( () => isLastFlags( [ timeline1, timeline3 ] ) ).toEqual( [ false, true ] )
+
+		// Changing the number of tabs in the sidebar adds a label and a panel.
+		const tabCounts = () => page.evaluate( tabsClientId => {
+			const {
+				getBlockAttributes, getBlockCount, getBlockName, getBlockOrder,
+			} = window.wp.data.select( 'core/block-editor' )
+			const [ labels, content ] = [ 'stackable/tab-labels', 'stackable/tab-content' ]
+				.map( name => getBlockOrder( tabsClientId ).find( clientId => getBlockName( clientId ) === name ) )
+			return { labels: getBlockAttributes( labels ).tabLabels.length, panels: getBlockCount( content ) }
+		}, tabs )
+		await expect.poll( tabCounts ).toEqual( { labels: 3, panels: 3 } )
+
+		await dispatchBlockEditor( page, 'selectBlock', tabs )
+		await stackable.openInspectorTab( 'Layout' )
+		await fillInspectorRange( page, 'Tabs', '4' )
+		await expect.poll( tabCounts ).toEqual( { labels: 4, panels: 4 } )
+
+		await assertNoBlockRecovery( editor )
 	} )
 } )

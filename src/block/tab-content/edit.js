@@ -73,14 +73,10 @@ const Edit = props => {
 	const separatorClass = getSeparatorClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
 	const [ columnProviderValue, columnTooltipClass ] = ColumnInnerBlocks.useContext()
-	const { innerBlocks } = useSelect(
-		select => {
-			const innerBlocks = select( 'core/block-editor' ).getBlock( clientId ).innerBlocks
-			return {
-				innerBlocks,
-				hasInnerBlocks: innerBlocks.length > 0,
-			}
-		},
+	// Only the tab client IDs are needed. These don't change when typing
+	// inside a tab, unlike the inner block objects.
+	const tabClientIds = useSelect(
+		select => select( 'core/block-editor' ).getBlockOrder( clientId ),
 		[ clientId ]
 	)
 
@@ -143,7 +139,7 @@ const Edit = props => {
 					</div>
 				</Separator>
 				<style>
-					{ innerBlocks.map( ( { clientId }, index ) => {
+					{ tabClientIds.map( ( clientId, index ) => {
 						if ( context[ 'stackable/tabPanelEffect' ] === 'immediate' ) {
 							if ( index !== activeTab - 1 ) {
 								return `.stk-block-tabs [data-block="${ clientId }"] {
