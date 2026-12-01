@@ -113,8 +113,8 @@ const Edit = props => {
 	const textClasses = getTypographyClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
 	// The Tab Content block (next to this one) is only needed when a tab is
-	// added, moved or removed, so it's read then. Selecting it during render
-	// would re-render the tab labels on every edit inside any tab.
+	// added, moved or removed, so it's read only then. Reading it with
+	// `useSelect` would re-render the tab labels on every edit inside any tab.
 	const getTabContentBlock = () => {
 		const { getBlock, getBlockRootClientId } = select( 'core/block-editor' )
 		const parentBlock = getBlock( getBlockRootClientId( clientId ) )

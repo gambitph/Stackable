@@ -83,9 +83,9 @@ const PanelBody = (
 
 	// A closed panel hides its controls, but building them still takes time.
 	// When a block gets selected (or inserted, or brought back with undo),
-	// closed panels build their controls right after the sidebar is shown, as
-	// a React transition, so the editor isn't held up by controls nobody sees
-	// yet. Open panels, and all panels while the sidebar only shows the
+	// closed panels build their controls right after the sidebar is shown.
+	// `startTransition` marks this as a low-priority update that React can do
+	// later, so the editor isn't held up by controls nobody sees yet. Open panels, and all panels while the sidebar only shows the
 	// controls for one device (tablet or mobile), build them right away so the
 	// panels look exactly the same from the first frame.
 	const [ isClosedContentReady, setIsClosedContentReady ] = useState( false )

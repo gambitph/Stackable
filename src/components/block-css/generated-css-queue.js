@@ -86,9 +86,10 @@ export const scheduleGeneratedCss = ( registry, clientId, save, { soon = false }
 	}
 	pendingSaves.get( registry ).set( clientId, save )
 
-	// A microtask runs before the browser handles the next click or key press,
-	// so a Save or Preview the user starts next sees the saved CSS. The saves of
-	// all blocks changed at the same time (e.g. by an undo) still run together.
+	// `queueMicrotask` runs the saves as soon as the current code finishes,
+	// before the browser handles the next click or key press. So a Save or
+	// Preview the user starts next sees the saved CSS. The saves of all blocks
+	// changed at the same time (e.g. by an undo) still run together.
 	if ( soon ) {
 		window.queueMicrotask( () => runPendingSaves( registry ) )
 	}

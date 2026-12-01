@@ -168,7 +168,7 @@ const Edit = props => {
 		listDisplayStyle && listDisplayStyle === 'grid' ? 'stk-block-icon-list--grid' : 'stk-block-icon-list--column',
 	] )
 
-	// Read the list items only when this runs. Selecting them during render
+	// Read the list items only when this runs. Reading them with `useSelect`
 	// would re-render the list on every edit inside it.
 	const resetCustomIcons = () => {
 		select( 'core/block-editor' ).getBlockOrder( props.clientId ).forEach( clientId => {
