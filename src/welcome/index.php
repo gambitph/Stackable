@@ -399,6 +399,14 @@ if ( ! class_exists( 'Stackable_Welcome_Screen' ) ) {
 		 */
 		public function redirect_to_welcome_page() {
 
+			// Clear the activation marker after bulk activation.
+			if ( isset( $_GET['activate-multi'] ) &&
+				'true' === wp_unslash( $_GET['activate-multi'] )
+			) {
+				delete_option( 'stackable_redirect_to_welcome' );
+				return;
+			}
+
 			if ( isset( $_GET['activate'] ) &&
 				'true' === wp_unslash( $_GET['activate'] ) &&
 				get_option( 'stackable_redirect_to_welcome' ) &&
