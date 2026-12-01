@@ -5,8 +5,60 @@ import {
 	createAllCombinationAttributes,
 	createResponsiveAttributes,
 	expandAttributes,
+	getAttrName,
 	getAttributeName,
 } from '../'
+
+/**
+ * External dependencies
+ */
+import { camelCase, upperFirst } from 'lodash'
+
+/**
+ * WordPress dependencies
+ */
+import { sprintf } from '@wordpress/i18n'
+
+describe( 'getAttrName', () => {
+	// The same as getAttrName without remembering names.
+	const uncached = ( template = '%s', param1 = '', param2 = '' ) => camelCase( sprintf( template, upperFirst( param1 ), upperFirst( param2 ) ) )
+
+	const cases = [
+		[],
+		[ 'fontSize' ],
+		[ '%sFontSize' ],
+		[ '%sFontSize', 'tablet' ],
+		[ '%sFontSize', 'Mobile' ],
+		[ 'title%s', 'hover' ],
+		[ '%s%sColor', 'icon', 'parentHover' ],
+		[ 'block-%s_margin', 'top' ],
+		[ '%sColor%s', '', 'hover' ],
+		[ '%sColor%s', 'hover', '' ],
+		[ 'Camel%sCase', 'Foo' ],
+		[ '%s', 'ALLCAPS' ],
+		[ '%s', 'with space' ],
+		[ '%sWidth', null ],
+		[ '%sWidth', 'Null' ],
+		[ '%sWidth', 2 ],
+		[ '%sWidth', '2' ],
+		[ '%sWidth', undefined, 'tablet' ],
+	]
+
+	test.each( cases )( 'gives the same name as before for %p %p %p', ( ...args ) => {
+		const expected = uncached( ...args )
+		expect( getAttrName( ...args ) ).toBe( expected )
+		// Again, now from the remembered names.
+		expect( getAttrName( ...args ) ).toBe( expected )
+	} )
+
+	test( 'gives the right names after many different names', () => {
+		for ( let i = 0; i < 10050; i++ ) {
+			expect( getAttrName( '%sName', `param${ i }` ) ).toBe( `param${ i }Name` )
+		}
+		expect( getAttrName( '%sFontSize', 'tablet' ) ).toBe( 'tabletFontSize' )
+		expect( getAttrName( '%sName', 'param5' ) ).toBe( 'param5Name' )
+	} )
+} )
 
 describe( 'createAllCombinationAttributes', () => {
 	test( 'should work with 1 array', () => {
