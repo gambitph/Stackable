@@ -4,14 +4,17 @@
 import blockStyles from './style'
 import { generateAnchor } from './autogenerate-anchors'
 import TableOfContentsList from './table-of-contents-list'
-import { getUpdatedHeadings, linearToNestedHeadingList } from './util'
+import {
+	areHeadingsUpToDate, getUpdatedHeadings, linearToNestedHeadingList,
+} from './util'
+import { useSaveHeadings } from './use-save-headings'
 
 /***
  * External dependencies
  */
 import classnames from 'classnames'
 import {
-	isEqual, debounce, uniqueId, isEmpty, cloneDeep,
+	debounce, uniqueId, isEmpty, cloneDeep,
 } from 'lodash'
 import { i18n, version as VERSION } from 'stackable'
 import {
@@ -55,7 +58,7 @@ import {
 } from '@wordpress/components'
 import { useSelect, dispatch } from '@wordpress/data'
 import {
-	useEffect, useState, useCallback, memo,
+	useEffect, useState, useCallback, memo, useRef,
 } from '@wordpress/element'
 import {
 	__, _x, sprintf,
@@ -147,6 +150,7 @@ const Edit = props => {
 		setAttributes,
 		className,
 		isSelected,
+		clientId,
 	} = props
 
 	const { getEditorDom } = useSelect( 'stackable/editor-dom' )
@@ -197,13 +201,20 @@ const Edit = props => {
 		setAttributes( { headings: updatedHeadings } )
 	}
 
+	// The newest headings and attributes, for the delayed check below.
+	const latestRef = useRef()
+	latestRef.current = { headings, attributes }
+	// The waiting check, so it can be stopped when the block is unmounted.
+	const checkHeadingsRef = useRef()
+	useEffect( () => () => checkHeadingsRef.current?.cancel(), [] )
+
 	// Watch for any heading block changes, update the heading text, level and anchor.
 	// We only check whether the blocks changed. The editor gives a new blocks list
 	// whenever any block changes, so comparing it is instant. (We used to compare
 	// the whole post content, which had to be generated each time and was slow.)
 	useEffect( () => {
 		let blocks = getBlocks()
-		const unsubscribe = wp.data.subscribe( debounce( () => {
+		const checkHeadings = checkHeadingsRef.current = debounce( () => {
 			const newBlocks = getBlocks()
 			if ( ! isSelected && blocks !== newBlocks ) {
 				// Make sure to also filter excluded headings to avoid
@@ -226,10 +237,18 @@ const Edit = props => {
 							...heading,
 						}
 					} )
-				setHeadings( editorHeadings )
+
+				// Most changes (e.g. typing in a paragraph) don't change any
+				// heading. Then there's nothing to update, and updating would
+				// re-render this block for nothing.
+				const latest = latestRef.current
+				if ( ! areHeadingsUpToDate( editorHeadings, latest.headings, latest.attributes.headings ) ) {
+					setHeadings( editorHeadings )
+				}
 			}
 			blocks = newBlocks
-		}, 300 ) )
+		}, 300 )
+		const unsubscribe = wp.data.subscribe( checkHeadings )
 
 		return () => unsubscribe()
 	}, [ isSelected ] )
@@ -278,12 +297,9 @@ const Edit = props => {
 	}, [ getEditorDom, forceUpdateHeadings ] )
 
 	// Update headings attribute when the headings state changes
-	useEffect( debounce( () => {
-		if ( ! isEqual( attributes.headings, headings ) ) {
-			dispatch( 'core/block-editor' ).__unstableMarkNextChangeAsNotPersistent()
-			setAttributes( { headings } )
-		}
-	}, 301 ), [ headings ] )
+	useSaveHeadings( {
+		headings, attributes, setAttributes, clientId,
+	} )
 
 	const { listType } = attributes
 	const tagName = isEmpty( listType ) || listType === 'unordered' || listType === 'none' ? 'ul' : 'ol'

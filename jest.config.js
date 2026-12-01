@@ -26,7 +26,8 @@ module.exports = {
 		'<rootDir>/e2e/',
 		'<rootDir>/freemius/',
 		'<rootDir>/pro__premium_only/',
-		'<rootDir>/src/block/',
+		// Old block tests were removed. Only run the tests in a block's `__test__` folder.
+		'<rootDir>/src/block/(?!.*/__test__/)',
 		'<rootDir>/src/deprecated/',
 		'<rootDir>/src/test/',
 		'<rootDir>/tools/',
