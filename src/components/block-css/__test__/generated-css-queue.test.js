@@ -30,20 +30,30 @@ const createRegistry = () => {
 
 describe( 'scheduleGeneratedCss', () => {
 	let frames
+	let timeouts
 	let microtasks
 	beforeEach( () => {
 		frames = []
+		timeouts = []
 		microtasks = []
 		jest.spyOn( window, 'requestAnimationFrame' ).mockImplementation( cb => frames.push( cb ) )
+		jest.spyOn( window, 'setTimeout' ).mockImplementation( cb => timeouts.push( cb ) )
 		window.queueMicrotask = jest.fn( cb => microtasks.push( cb ) )
 	} )
 	afterEach( () => {
 		window.requestAnimationFrame.mockRestore()
+		window.setTimeout.mockRestore()
 		// Don't leak waiting saves into the next test.
 		flushGeneratedCss()
 	} )
 
-	it( 'runs the saves of all scheduled blocks in one batch on the next frame', () => {
+	// Runs a requested frame, then the task that runs after it is drawn.
+	const drawFrame = index => {
+		frames[ index ]()
+		timeouts.splice( 0 ).forEach( timeout => timeout() )
+	}
+
+	it( 'runs the saves of all scheduled blocks in one batch after the next frame is drawn', () => {
 		const registry = createRegistry()
 		const saveA = jest.fn( () => registry.calls.push( 'save a' ) )
 		scheduleGeneratedCss( registry, 'a', saveA )
@@ -51,7 +61,12 @@ describe( 'scheduleGeneratedCss', () => {
 		expect( saveA ).not.toHaveBeenCalled()
 		expect( frames.length ).toBe( 1 )
 
+		// Not while the frame is being prepared, so the new blocks show up first.
 		frames[ 0 ]()
+		expect( saveA ).not.toHaveBeenCalled()
+
+		// Right after the frame is drawn.
+		timeouts[ 0 ]()
 		expect( registry.calls ).toEqual( [ 'batch start', 'save a', 'save b', 'batch end' ] )
 	} )
 
@@ -61,7 +76,7 @@ describe( 'scheduleGeneratedCss', () => {
 		const newSave = jest.fn()
 		scheduleGeneratedCss( registry, 'a', oldSave )
 		scheduleGeneratedCss( registry, 'a', newSave )
-		frames[ 0 ]()
+		drawFrame( 0 )
 		expect( oldSave ).not.toHaveBeenCalled()
 		expect( newSave ).toHaveBeenCalledTimes( 1 )
 	} )
@@ -71,7 +86,7 @@ describe( 'scheduleGeneratedCss', () => {
 		const save = jest.fn()
 		const cancel = scheduleGeneratedCss( registry, 'a', save )
 		cancel()
-		frames[ 0 ]()
+		drawFrame( 0 )
 		expect( save ).not.toHaveBeenCalled()
 	} )
 
@@ -81,7 +96,7 @@ describe( 'scheduleGeneratedCss', () => {
 		const newSave = jest.fn()
 		scheduleGeneratedCss( registry, 'a', newSave )
 		cancelOld()
-		frames[ 0 ]()
+		drawFrame( 0 )
 		expect( newSave ).toHaveBeenCalledTimes( 1 )
 	} )
 
@@ -91,7 +106,7 @@ describe( 'scheduleGeneratedCss', () => {
 		scheduleGeneratedCss( editor, 'a', () => editor.calls.push( 'save a' ) )
 		scheduleGeneratedCss( preview, 'b', () => preview.calls.push( 'save b' ) )
 		expect( frames.length ).toBe( 2 )
-		frames.forEach( frame => frame() )
+		frames.forEach( ( frame, index ) => drawFrame( index ) )
 		expect( editor.calls ).toEqual( [ 'batch start', 'save a', 'batch end' ] )
 		expect( preview.calls ).toEqual( [ 'batch start', 'save b', 'batch end' ] )
 	} )
@@ -99,15 +114,15 @@ describe( 'scheduleGeneratedCss', () => {
 	it( 'starts a new frame for saves scheduled after a frame ran', () => {
 		const registry = createRegistry()
 		scheduleGeneratedCss( registry, 'a', jest.fn() )
-		frames[ 0 ]()
+		drawFrame( 0 )
 		const save = jest.fn()
 		scheduleGeneratedCss( registry, 'a', save )
 		expect( frames.length ).toBe( 2 )
-		frames[ 1 ]()
+		drawFrame( 1 )
 		expect( save ).toHaveBeenCalledTimes( 1 )
 	} )
 
-	it( 'runs a save right after the current code (not on the next frame) when it is soon', () => {
+	it( 'runs a save right after the current code (not after the next frame) when it is soon', () => {
 		const registry = createRegistry()
 		const waiting = jest.fn()
 		const save = jest.fn()
@@ -121,7 +136,7 @@ describe( 'scheduleGeneratedCss', () => {
 		expect( waiting ).toHaveBeenCalledTimes( 1 )
 
 		// The frame that was requested earlier has nothing left to do.
-		frames[ 0 ]()
+		drawFrame( 0 )
 		expect( save ).toHaveBeenCalledTimes( 1 )
 	} )
 

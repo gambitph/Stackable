@@ -80,7 +80,7 @@ export const useBlockCssGenerator = props => {
 	}, [ styleFingerprint, version, blockState, clientId, attributes.uniqueId, instanceId, context, blockStyles, previewDevice ] )
 
 	// Create the CSS that is saved with the block. When the block first appears,
-	// this waits for the next animation frame, since many blocks do this at the
+	// this waits until the next frame is drawn, since many blocks do this at the
 	// same time (e.g. when the page opens) and their saves are batched together
 	// in one editor update. After a change, it runs right away, so a Save or
 	// Preview started right after the change saves the new CSS.

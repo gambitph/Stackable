@@ -6,10 +6,16 @@
  * animation frame. Every store update makes the editor re-run all of its
  * `useSelect` calls, so on a page with many blocks this took seconds.
  *
- * Now each block schedules its save here. On the next animation frame (the same
- * frame the blocks used before) all the scheduled saves run inside
- * `registry.batch()`, so the editor only reacts once. Each block still makes
- * exactly the same `setAttributes` call as before.
+ * Now each block schedules its save here. Right after the next frame is drawn
+ * on screen, all the scheduled saves run inside `registry.batch()`, so the
+ * editor only reacts once. Each block still makes exactly the same
+ * `setAttributes` call as before.
+ *
+ * We wait until after the frame is drawn (not just for the frame) so that a
+ * newly inserted block shows up first. The saved CSS doesn't change how the
+ * block looks in the editor, so it doesn't need to be ready for that frame,
+ * and saving it before the frame made the browser re-render and restyle the
+ * blocks again before showing them.
  *
  * The saved CSS must never fall behind the block's settings when the post is
  * saved, or the frontend shows the previous change instead of the latest one.
@@ -46,7 +52,20 @@ const runPendingSaves = registry => {
 }
 
 /**
- * Runs a block's generatedCss save on the next animation frame, batched with the
+ * Calls the callback right after the browser draws the next frame on screen.
+ *
+ * `requestAnimationFrame` runs just *before* the browser draws a frame. A
+ * `setTimeout` started from there runs as the next task, which is after that
+ * frame has been drawn.
+ *
+ * @param {Function} callback The function to call
+ */
+const afterNextPaint = callback => {
+	window.requestAnimationFrame( () => window.setTimeout( callback, 0 ) )
+}
+
+/**
+ * Runs a block's generatedCss save right after the next frame is drawn, batched with the
  * saves of the other blocks. If the same block is scheduled again before then,
  * only the newest save runs.
  *
@@ -55,7 +74,7 @@ const runPendingSaves = registry => {
  * @param {Function} save Creates the block's CSS and saves it if it changed
  * @param {Object} options
  * @param {boolean} options.soon Run the saves right after the current code
- *                               finishes instead of on the next frame. Use this
+ *                               finishes instead of after the next frame. Use this
  *                               after a change, so a save started right after
  *                               the change includes the new CSS.
  * @return {Function} Cancels this save (use it as the effect's cleanup)
@@ -63,7 +82,7 @@ const runPendingSaves = registry => {
 export const scheduleGeneratedCss = ( registry, clientId, save, { soon = false } = {} ) => {
 	if ( ! pendingSaves.has( registry ) ) {
 		pendingSaves.set( registry, new Map() )
-		window.requestAnimationFrame( () => runPendingSaves( registry ) )
+		afterNextPaint( () => runPendingSaves( registry ) )
 	}
 	pendingSaves.get( registry ).set( clientId, save )
 
@@ -97,9 +116,9 @@ export const flushGeneratedCss = () => {
 
 // WordPress turns the blocks into the post's HTML at the start of a post save,
 // before this filter. If some blocks were still waiting to save their CSS
-// (e.g. they were just added, or the browser tab was in the background, where
-// animation frames don't run), save it now and build the HTML again so the
-// saved post has the latest CSS.
+// (e.g. they were just added and the next frame wasn't drawn yet, or the
+// browser tab was in the background, where animation frames don't run), save
+// it now and build the HTML again so the saved post has the latest CSS.
 addFilter( 'editor.preSavePost', 'stackable/save-waiting-generated-css', async edits => {
 	if ( ! flushGeneratedCss() || ! ( 'content' in edits ) ) {
 		return edits
