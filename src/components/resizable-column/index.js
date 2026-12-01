@@ -15,7 +15,7 @@ import {
 import { clamp, isEqual } from 'lodash'
 import classnames from 'classnames'
 import { i18n } from 'stackable'
-import { getRowsFromColumns } from '~stackable/block-components/column/util'
+import { getRowsFromColumns, hasDesktopWidths } from '~stackable/block-components/column/util'
 
 /**
  * WordPress dependencies
@@ -438,10 +438,15 @@ const ResizableColumn = incomingProps => {
 		if ( totalPercentages < 100 && totalPercentages > 0 ) {
 			columnPercentages[ columnPercentages.length - 1 ] += ( 100 - totalPercentages )
 
-			if ( isEqual( columnPercentages.map( n => n | 0 ), [ 33, 33, 33 ] ) ) { // eslint-disable-line no-bitwise
-				props.onChangeDesktop( [ 33.33, 33.33, 33.33 ] )
-			} else {
-				props.onChangeDesktop( columnPercentages )
+			const newWidths = isEqual( columnPercentages.map( n => n | 0 ), [ 33, 33, 33 ] ) // eslint-disable-line no-bitwise
+				? [ 33.33, 33.33, 33.33 ]
+				: columnPercentages
+
+			// Three equal columns add up to 99.99, so this runs every time
+			// they are shown. Only save when the widths change, since saving
+			// makes the editor update again (even with the same values).
+			if ( ! hasDesktopWidths( adjacentBlocks, newWidths ) ) {
+				props.onChangeDesktop( newWidths )
 			}
 		}
 	}
