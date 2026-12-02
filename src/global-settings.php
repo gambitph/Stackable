@@ -62,25 +62,7 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 				/**
 				 * Typography hooks
 				 */
-
-				/**
-				 * Use `after_setup_theme` to check early if there are global
-				 * typography used the `typograhy_detect_native_blocks`  method.
-				 *
-				 * @since 2.17.1
-				 */
-				// Don't do anything if we don't have any global typography.
-				$typography = get_option( 'stackable_global_typography' );
-				if ( ! empty( $typography ) && is_array( $typography ) ) {
-					$this->force_typography = get_option( 'stackable_global_force_typography' );
-					add_action( 'after_setup_theme', array( $this, 'typography_parse_global_styles' ) );
-				}
-
-				// For some native blocks, add a note that they're core blocks.
-				// Only do this when we need to style native blocks.
-				if ( in_array( $this->get_apply_typography_to(), array( 'blocks-stackable-native', 'blocks-all' ) ) ) {
-					add_filter( 'render_block', array( $this, 'typography_detect_native_blocks' ), 10, 2 );
-				}
+				$this->register_typography_hooks();
 
 				// Fixes columns issue with Native Posts block.
 				add_filter( 'stackable_global_typography_selectors', array( $this, 'posts_block_columns_fix' ), 10, 2 );
@@ -562,6 +544,44 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 		/**-----------------------------------------------------------------------------
 		 * Typography functions
 		 *-----------------------------------------------------------------------------*/
+
+
+		/**
+		 * Whether any typography styles are actually configured.
+		 *
+		 * @return boolean
+		 */
+		public function has_global_typography() {
+			$typography = get_option( 'stackable_global_typography' );
+			if ( empty( $typography ) || ! is_array( $typography ) ) {
+				return false;
+			}
+
+			$active = isset( $typography[0] ) ? $typography[0] : null;
+			if ( empty( $active ) || ! is_array( $active ) ) {
+				return false;
+			}
+
+			return ! empty( array_filter( $active ) );
+		}
+
+		/**
+		 * Register typography parse and native-block hooks when typography is set.
+		 */
+		public function register_typography_hooks() {
+			if ( ! $this->has_global_typography() ) {
+				return;
+			}
+
+			$this->force_typography = get_option( 'stackable_global_force_typography' );
+			add_action( 'after_setup_theme', array( $this, 'typography_parse_global_styles' ) );
+
+			// For some native blocks, add a note that they're core blocks.
+			// Only do this when we need to style native blocks.
+			if ( in_array( $this->get_apply_typography_to(), array( 'blocks-stackable-native', 'blocks-all' ), true ) ) {
+				add_filter( 'render_block', array( $this, 'typography_detect_native_blocks' ), 10, 2 );
+			}
+		}
 
 		/**
 		 * Add our global typography styles in the frontend.
