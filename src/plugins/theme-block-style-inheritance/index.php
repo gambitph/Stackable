@@ -23,6 +23,8 @@ if ( ! class_exists( 'Stackable_Block_Style_Inheritance' ) ) {
 			add_filter( 'stackable_block_style_inheritance_inline_styles_nodep', array( $this, 'add_block_style_inheritance' ) );
 
 			add_filter( 'stackable_js_settings', array( $this, 'add_setting' ) );
+
+			add_filter( 'safecss_filter_attr_allow_css', array( $this, 'allow_css' ), 10, 2 );
 		}
 
 		// Register the settings for block style inheritance
@@ -324,9 +326,7 @@ if ( ! class_exists( 'Stackable_Block_Style_Inheritance' ) ) {
 				$styles[] = $declaration;
 			}
 
-			$generated_css = $this->with_allowed_css( function() use ( $styles ) {
-				return wp_style_engine_get_stylesheet_from_css_rules( $styles );
-			} );
+			$generated_css = wp_style_engine_get_stylesheet_from_css_rules( $styles );
 			if ( $generated_css ) {
 				$generated_css = "/* Block style inheritance */\n" . $generated_css;
 			}
@@ -349,23 +349,6 @@ if ( ! class_exists( 'Stackable_Block_Style_Inheritance' ) ) {
 				$classes[] = 'stk-has-block-style-inheritance';
 			}
 			return $classes;
-		}
-
-		/**
-		 * Temporarily allow color-mix() while WordPress sanitizes inherited CSS.
-		 * safecss_filter_attr_allow_css is a global filter, so only keep it
-		 * on for the style-engine call and always remove it afterwards.
-		 *
-		 * @param callable $callback
-		 * @return mixed
-		 */
-		function with_allowed_css( $callback ) {
-			add_filter( 'safecss_filter_attr_allow_css', array( $this, 'allow_css' ), 10, 2 );
-			try {
-				return $callback();
-			} finally {
-				remove_filter( 'safecss_filter_attr_allow_css', array( $this, 'allow_css' ), 10 );
-			}
 		}
 
 		/**
@@ -530,9 +513,7 @@ if ( ! class_exists( 'Stackable_Block_Style_Inheritance' ) ) {
 				foreach( $element_keys as $keys ) {
 					$element_styles = $this->get_value( $styles, $keys );
 
-					$rendered_styles = $this->with_allowed_css( function() use ( $element_styles ) {
-						return wp_style_engine_get_styles( $element_styles );
-					} );
+					$rendered_styles = wp_style_engine_get_styles( $element_styles );
 					if ( ! $rendered_styles ) {
 						continue;
 					}
@@ -549,9 +530,7 @@ if ( ! class_exists( 'Stackable_Block_Style_Inheritance' ) ) {
 			// If $element_keys is a single arrray of keys
 			} else {
 				$element_styles = $this->get_value( $styles, $element_keys );
-				$rendered_styles = $this->with_allowed_css( function() use ( $element_styles ) {
-					return wp_style_engine_get_styles( $element_styles );
-				} );
+				$rendered_styles = wp_style_engine_get_styles( $element_styles );
 				if ( ! $rendered_styles ) {
 					return $style_declarations;
 				}
