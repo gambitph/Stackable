@@ -398,6 +398,11 @@ if ( ! class_exists( 'Stackable_Welcome_Screen' ) ) {
 		 * Redirect to the welcome screen if our marker exists.
 		 */
 		public function redirect_to_welcome_page() {
+			// Background AJAX calls (like wp-compression-test) also run admin_init.
+			// Don't let them use up the one-time redirect.
+			if ( wp_doing_ajax() ) {
+				return;
+			}
 
 			if ( get_option( 'stackable_redirect_to_welcome' ) &&
 				current_user_can( 'manage_options' ) &&
