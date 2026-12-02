@@ -398,18 +398,13 @@ if ( ! class_exists( 'Stackable_Welcome_Screen' ) ) {
 		 * Redirect to the welcome screen if our marker exists.
 		 */
 		public function redirect_to_welcome_page() {
-
-			// Clear the activation marker after bulk activation.
-			if ( isset( $_GET['activate-multi'] ) &&
-				'true' === wp_unslash( $_GET['activate-multi'] )
-			) {
-				delete_option( 'stackable_redirect_to_welcome' );
+			// Background AJAX calls (like wp-compression-test) also run admin_init.
+			// Don't let them use up the one-time redirect.
+			if ( wp_doing_ajax() ) {
 				return;
 			}
 
-			if ( isset( $_GET['activate'] ) &&
-				'true' === wp_unslash( $_GET['activate'] ) &&
-				get_option( 'stackable_redirect_to_welcome' ) &&
+			if ( get_option( 'stackable_redirect_to_welcome' ) &&
 				current_user_can( 'manage_options' ) &&
 				( STACKABLE_BUILD === 'free' || ! sugb_fs()->is_activation_mode() )
 			) {
