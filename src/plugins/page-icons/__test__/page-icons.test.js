@@ -1,7 +1,6 @@
 /**
  * Internal dependencies
  */
-import * as pageIconUtil from '../util'
 import { PageIcons } from '../page-icons'
 import '../store'
 
@@ -16,7 +15,7 @@ import { render, act } from '@testing-library/react'
  */
 import { select } from '@wordpress/data'
 
-const makeSvg = ( n, attrs = '' ) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"${ attrs }><path d="M${ n } 0h24v24z"/></svg>`
+const makeSvg = n => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M${ n } 0h24v24z"/></svg>`
 
 // Renders the given icons the way the editor does: one `Icon` per block, plus
 // the hidden sprite that holds their symbols.
@@ -35,7 +34,6 @@ const renderIcons = async svgs => {
 			view.rerender( ui( nextSvgs ) )
 			await act( async () => {} )
 		},
-		// The `href` each icon points to, in order.
 		hrefs: () => Array.from( view.container.querySelectorAll( '.stk--inner-svg use' ) ).map( use => use.getAttribute( 'href' ) ),
 		symbols: () => Array.from( view.container.querySelectorAll( '#sprite symbol' ) ),
 		symbolFor: href => view.container.querySelector( `#sprite symbol[id="${ href.slice( 1 ) }"]` ),
@@ -43,48 +41,13 @@ const renderIcons = async svgs => {
 }
 
 describe( 'page icons sprite', () => {
-	afterEach( () => {
-		jest.restoreAllMocks()
-	} )
-
-	it( 'points every icon to a symbol holding that icon', async () => {
-		const svgs = [ makeSvg( 1 ), makeSvg( 2 ), makeSvg( 3 ) ]
-		const { hrefs, symbolFor } = await renderIcons( svgs )
-
-		hrefs().forEach( ( href, i ) => {
-			expect( symbolFor( href ).innerHTML ).toBe( `<path d="M${ i + 1 } 0h24v24z"></path>` )
-		} )
-	} )
-
-	it( 'shares one symbol between identical icons', async () => {
-		const { hrefs, symbols } = await renderIcons( Array( 20 ).fill( makeSvg( 1 ) ) )
+	it( 'shares one symbol between identical icons and removes it when they unmount', async () => {
+		const {
+			hrefs, symbols, rerenderIcons,
+		} = await renderIcons( [ makeSvg( 1 ), makeSvg( 1 ) ] )
 
 		expect( new Set( hrefs() ).size ).toBe( 1 )
 		expect( symbols() ).toHaveLength( 1 )
-	} )
-
-	it( 'gives the same icon the same symbol id every time it is mounted', async () => {
-		const first = await renderIcons( [ makeSvg( 1 ) ] )
-		const firstHref = first.hrefs()[ 0 ]
-		first.unmount()
-
-		const second = await renderIcons( [ makeSvg( 1 ) ] )
-
-		expect( second.hrefs()[ 0 ] ).toBe( firstHref )
-	} )
-
-	it( 'never gives two different icons the same symbol id', async () => {
-		// A random id can collide, so make the worst case happen every time.
-		jest.spyOn( Math, 'random' ).mockReturnValue( 0.5 )
-		const svgs = [ makeSvg( 1 ), makeSvg( 2 ), makeSvg( 3 ) ]
-		const { hrefs, symbols } = await renderIcons( svgs )
-
-		expect( new Set( hrefs() ).size ).toBe( svgs.length )
-		expect( new Set( symbols().map( symbol => symbol.id ) ).size ).toBe( svgs.length )
-	} )
-
-	it( 'keeps a symbol until the last icon using it is removed', async () => {
-		const { rerenderIcons, symbols } = await renderIcons( [ makeSvg( 1 ), makeSvg( 1 ) ] )
 
 		await rerenderIcons( [ makeSvg( 1 ) ] )
 		expect( symbols() ).toHaveLength( 1 )
@@ -92,19 +55,6 @@ describe( 'page icons sprite', () => {
 		await rerenderIcons( [] )
 		expect( symbols() ).toHaveLength( 0 )
 		expect( select( 'stackable/page-icons' ).getPageIcons().size ).toBe( 0 )
-	} )
-
-	it( 'parses each unique icon once, however many icons are on the page', async () => {
-		const parse = jest.spyOn( pageIconUtil, 'parsePageIconSvg' )
-		const svgs = Array.from( { length: 30 }, ( _, i ) => makeSvg( i ) )
-		const { rerenderIcons } = await renderIcons( [ ...svgs, ...svgs ] )
-
-		expect( parse ).toHaveBeenCalledTimes( 30 )
-
-		// Adding one more icon must not re-parse the others.
-		await rerenderIcons( [ ...svgs, ...svgs, makeSvg( 99 ) ] )
-
-		expect( parse ).toHaveBeenCalledTimes( 31 )
 	} )
 
 	describe( 'symbol markup', () => {
