@@ -25,7 +25,7 @@ const MEDIA_FILE_REGEX = /\.(jpe?g|gif|png|mp4|webp)$/
  * @param {Function} sideload             Async function that returns the new value for a value
  */
 export const sideloadImages = async ( attributesToSideload, sideload ) => {
-	const requestsByUrl = {}
+	const requestsByUrl = new Map()
 	const startedRequests = []
 
 	const startRequest = url => {
@@ -48,9 +48,10 @@ export const sideloadImages = async ( attributesToSideload, sideload ) => {
 
 	await Promise.all( attributesToSideload.map( async ( [ blockAttributes, attributeName ] ) => {
 		const value = String( blockAttributes[ attributeName ] )
-		if ( ! requestsByUrl[ value ] ) {
-			requestsByUrl[ value ] = startRequest( value )
+		if ( ! requestsByUrl.has( value ) ) {
+			requestsByUrl.set( value, startRequest( value ) )
 		}
-		blockAttributes[ attributeName ] = await requestsByUrl[ value ]
+
+		blockAttributes[ attributeName ] = await requestsByUrl.get( value )
 	} ) )
 }

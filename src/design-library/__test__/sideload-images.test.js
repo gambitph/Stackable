@@ -60,4 +60,30 @@ describe( 'sideloadImages', () => {
 		expect( first.url ).toBe( 'new-hero-bg.jpg' )
 		expect( other.url ).toBe( 'new-https://cdn.com/c/team.jpg' )
 	} )
+
+	it( 'handles URLs that match inherited object property names', async () => {
+		const attributes = {
+			first: 'constructor',
+			second: 'toString',
+			third: '__proto__',
+		}
+
+		const sideload = jest.fn( async value => 'new-' + value )
+
+		await sideloadImages(
+			[
+				[ attributes, 'first' ],
+				[ attributes, 'second' ],
+				[ attributes, 'third' ],
+			],
+			sideload
+		)
+
+		expect( sideload ).toHaveBeenCalledTimes( 3 )
+		expect( attributes ).toEqual( {
+			first: 'new-constructor',
+			second: 'new-toString',
+			third: 'new-__proto__',
+		} )
+	} )
 } )
