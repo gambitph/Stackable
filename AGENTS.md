@@ -35,10 +35,9 @@ Changing a deep-module **interface** requires updating the matching docs and tes
   Preserve normal Markdown structure, but avoid wrapping multiple sentences onto one physical line.
 - When making technical decisions, do not give much weight to development cost.
   Instead, prefer quality, simplicity, robustness, scalability, and long term maintainability.
-- When doing bug fixes, always start with reproducing the bug in an E2E setting as closely aligned with how an end user would experience it as possible.
-  This makes sure you find the real problem so your fix will actually solve it.
-- Before changing code, write fast local tests (Jest or PHPUnit) that lock in existing correct behavior or reproduce the incorrect behavior.
-  Rerun those same tests after the change to prove the old behavior still holds and the bug is fixed.
+- When doing bug fixes, first reproduce the bug in an E2E setting (as closely aligned with what the user sees as possible), then lock it in with a fast local Jest or PHPUnit test that fails before the fix and passes after it.
+  For non-bug changes, still write a fast local test before editing code to lock in existing correct behavior and rerun it after the change.
+  Do not commit those local tests blindly: only commit a test if it adds lasting coverage for the plugin's working condition in its current state and is not already covered by a broader test, since our CI capacity is limited and the test suite must stay fast and efficient.
 - When end-to-end testing a product, be picky about the UI you see and be obsessed with pixel perfection.
   If something clearly looks off, even if it is not directly related to what you are doing, try to get it fixed along the way.
 - Apply that same high standard to engineering excellence: lint, test failures, and test flakiness.

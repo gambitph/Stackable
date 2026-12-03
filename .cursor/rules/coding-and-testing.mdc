@@ -37,8 +37,13 @@ Keep one-off benchmarks, huge fixture pages, and throwaway repro harnesses out o
 
 ## What to commit
 
-Do **not** commit tests that only exist to check the work in the current PR. That includes proof-of-fix spies, collision loops, timing benches, pinned random seeds, and one-off repro pages.
+Do **not** commit tests that only exist to check the work in the current PR.
+That includes proof-of-fix spies, collision loops, timing benches, pinned random seeds, and one-off repro pages.
+
+Be selective about what gets added to the committed suite.
+A local Jest or PHPUnit test used to verify a fix does not need to be committed if it does not add lasting coverage for the plugin's working condition in its current state, especially if a broader test already checks the same behavior.
 
 Only commit tests that protect plugin health in CI: they should fail if a later change breaks real, user-visible, or security-sensitive behavior (save markup, sanitization, migrations, public helpers).
 
-Committed tests must stay fast so they do not eat CI time. Avoid large loops, network calls, sleeps, full editor boot, and work that belongs in Playwright.
+Our CI capacity is limited, so committed tests must stay fast and efficient.
+Avoid large loops, network calls, sleeps, full editor boot, redundant tests, and work that belongs in Playwright.
