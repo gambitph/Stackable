@@ -270,7 +270,7 @@ const Edit = props => {
 
 	useEffect( () => {
 		if ( activeSlide > maxSlides ) {
-			setActiveSlide( maxSlides )
+			setActiveSlide( Math.max( 1, maxSlides ) )
 		}
 	}, [ maxSlides, activeSlide ] )
 
