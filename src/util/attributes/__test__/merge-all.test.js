@@ -39,4 +39,24 @@ describe( 'mergeAll', () => {
 		expect( objects[ 0 ].a.b.c ).toBe( 1 )
 		expect( objects[ 0 ].list[ 0 ].x ).toBe( 1 )
 	} )
+
+	it( 'safely merges an own __proto__ property', () => {
+		const objects = [
+			JSON.parse( '{"__proto__":{"toString":null}}' ),
+		]
+		const originalToString = Object.prototype.toString
+		let result
+
+		try {
+			result = mergeAll( objects )
+		} finally {
+			// Restore the global prototype if the implementation regresses.
+			Object.prototype.toString = originalToString
+		}
+
+		expect( Object.prototype.toString ).toBe( originalToString )
+		expect( Object.prototype.hasOwnProperty.call( result, '__proto__' ) ).toBe( true )
+		expect( result.__proto__ ).toEqual( { toString: null } )
+		expect( JSON.stringify( result ) ).toBe( '{"__proto__":{"toString":null}}' )
+	} )
 } )

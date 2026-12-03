@@ -42,16 +42,30 @@ export const clone = value => {
 	return mergeInto( {}, value )
 }
 
+// Assigns a value without invoking Object.prototype's __proto__ setter.
+const assign = ( target, key, value ) => {
+	if ( key === '__proto__' ) {
+		Object.defineProperty( target, key, {
+			configurable: true,
+			enumerable: true,
+			value,
+			writable: true,
+		} )
+	} else {
+		target[ key ] = value
+	}
+}
+
 // Merges source into target. Only use on a target this file created.
 const mergeInto = ( target, source ) => {
 	Object.keys( source ).forEach( key => {
 		const value = source[ key ]
-		const current = target[ key ]
+		const current = Object.prototype.hasOwnProperty.call( target, key ) ? target[ key ] : undefined
 
 		if ( ! isMergeable( value ) || ! current || ! isMergeable( current ) || Array.isArray( value ) !== Array.isArray( current ) ) {
-			target[ key ] = clone( value )
+			assign( target, key, clone( value ) )
 		} else if ( Array.isArray( value ) ) {
-			target[ key ] = current.concat( value.map( clone ) )
+			assign( target, key, current.concat( value.map( clone ) ) )
 		} else {
 			mergeInto( current, value )
 		}
