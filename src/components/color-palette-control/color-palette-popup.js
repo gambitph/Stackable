@@ -130,7 +130,18 @@ export const ColorPalettePopup = memo( incomingProps => {
 					value={ value }
 					onChange={ newValue => {
 						const colorObject = getColorObjectByColorValue( allColors, newValue )
-						onChange( preOnChange( applyFilters( 'stackable.color-palette-control.change', newValue, colorObject ), value ) )
+						const filteredValue = applyFilters(
+							'stackable.color-palette-control.change',
+							newValue,
+							colorObject
+						)
+						const saved = preOnChange( filteredValue, value )
+
+						// A palette selection is an explicit user action, so it takes
+						// precedence over any pending drag color in the picker display.
+						setPickerColor( extractColor( saved ) )
+
+						onChange( saved )
 					} }
 					disableCustomColors={ true }
 					label={ colorLabel }

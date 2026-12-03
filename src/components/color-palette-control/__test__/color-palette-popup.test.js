@@ -14,6 +14,7 @@ jest.mock( '~stackable/util', () => ( { extractColor: jest.requireActual( '~stac
 // again, which is what made the hex value flicker.
 let mockDragTo
 let mockShownColor
+let mockSelectPalette
 jest.mock( '@wordpress/components', () => {
 	const {
 		useEffect, useRef, useState,
@@ -38,7 +39,10 @@ jest.mock( '@wordpress/components', () => {
 		return null
 	}
 	return {
-		ColorPalette: () => null,
+		ColorPalette: ( { onChange } ) => {
+			mockSelectPalette = onChange
+			return null
+		},
 		GradientPicker: () => null,
 		ColorPicker,
 	}
@@ -108,5 +112,35 @@ describe( 'ColorPalettePopup', () => {
 		act( () => setValue( 'var(--stk-global-color-abc, #abcdef)' ) )
 		expect( mockShownColor ).toBe( '#abcdef' )
 		expect( onChange ).toHaveBeenCalledTimes( 1 )
+	} )
+
+	it( 'keeps a palette selection when it matches a pending drag color', () => {
+		const sent = []
+		const { onChange, setValue } = renderPopup( {
+			onChange: jest.fn( color => sent.push( color ) ),
+		} )
+
+		// Drag through two colors before the store responds.
+		act( () => mockDragTo( '#111111' ) )
+		act( () => mockDragTo( '#222222' ) )
+
+		// Select the first color from the palette.
+		act( () => mockSelectPalette( '#111111' ) )
+
+		// The palette selection must immediately update the picker.
+		expect( mockShownColor ).toBe( '#111111' )
+
+		// The store sends back the two delayed drag updates.
+		act( () => setValue( sent.shift() ) )
+		expect( mockShownColor ).toBe( '#111111' )
+
+		act( () => setValue( sent.shift() ) )
+		expect( mockShownColor ).toBe( '#111111' )
+
+		// Finally, the palette selection itself comes back from the store.
+		act( () => setValue( sent.shift() ) )
+		expect( mockShownColor ).toBe( '#111111' )
+
+		expect( onChange ).toHaveBeenCalledTimes( 3 )
 	} )
 } )
