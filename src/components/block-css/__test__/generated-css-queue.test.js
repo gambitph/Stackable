@@ -152,6 +152,40 @@ describe( 'scheduleGeneratedCss', () => {
 		expect( saveB ).toHaveBeenCalledTimes( 1 )
 		expect( flushGeneratedCss() ).toBe( false )
 	} )
+
+	it( 'does not let a stale frame flush a newer batch', () => {
+		const registry = createRegistry()
+		const saveA = jest.fn()
+		const saveB = jest.fn()
+
+		// Schedule Batch A and flush it through the soon microtask.
+		scheduleGeneratedCss( registry, 'a', saveA, { soon: true } )
+
+		expect( frames.length ).toBe( 1 )
+
+		microtasks[ 0 ]()
+
+		expect( saveA ).toHaveBeenCalledTimes( 1 )
+
+		// Schedule Batch B before Batch A's frame timeout executes.
+		scheduleGeneratedCss( registry, 'b', saveB )
+
+		expect( frames.length ).toBe( 2 )
+		expect( saveB ).not.toHaveBeenCalled()
+
+		// Execute Batch A's stale frame callback and its timeout.
+		frames[ 0 ]()
+		timeouts[ 0 ]()
+
+		// The stale callback must not flush Batch B.
+		expect( saveB ).not.toHaveBeenCalled()
+
+		// Batch B should execute only after its own frame is drawn.
+		frames[ 1 ]()
+		timeouts[ 1 ]()
+
+		expect( saveB ).toHaveBeenCalledTimes( 1 )
+	} )
 } )
 
 describe( 'editor.preSavePost filter', () => {

@@ -81,8 +81,14 @@ const afterNextPaint = callback => {
  */
 export const scheduleGeneratedCss = ( registry, clientId, save, { soon = false } = {} ) => {
 	if ( ! pendingSaves.has( registry ) ) {
-		pendingSaves.set( registry, new Map() )
-		afterNextPaint( () => runPendingSaves( registry ) )
+		const saves = new Map()
+		pendingSaves.set( registry, saves )
+
+		afterNextPaint( () => {
+			if ( pendingSaves.get( registry ) === saves ) {
+				runPendingSaves( registry )
+			}
+		} )
 	}
 	pendingSaves.get( registry ).set( clientId, save )
 
