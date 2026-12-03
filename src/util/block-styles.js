@@ -1,5 +1,7 @@
 import { getCleanAttributes, STACKABLE_FILTERS } from './blocks'
 
+import { isEqual } from 'lodash'
+
 import { select } from '@wordpress/data'
 
 const BLOCK_STYLES_FILTER = {
@@ -23,6 +25,12 @@ export const isBlockStyleAttributesModified = ( blockName, styleSlug, _blockAttr
 	const blockAttrs = getCleanAttributes( _blockAttrs, blockName )
 	const filter = getBlockStyleAttributesFilter( blockName, [ 'generatedCss', 'blockStyle', 'modifiedBlockStyle' ] )
 
+	// Non-CSS attributes remain immutable in the saved style, but changes to
+	// them must still open the update flow so it can explain that limitation.
+	const nonCssAttributesModified = Object.entries( blockStyleAttrs ).some( ( [ attr, value ] ) => {
+		return ! isEqual( _blockAttrs[ attr ], value )
+	} )
+
 	const attrsToRemove = new Set( [ ...filter, ...Object.keys( blockStyleAttrs ) ] )
 
 	attrsToRemove.forEach( attr => {
@@ -31,5 +39,5 @@ export const isBlockStyleAttributesModified = ( blockName, styleSlug, _blockAttr
 		}
 	} )
 
-	return Object.keys( blockAttrs ).length
+	return nonCssAttributesModified || Object.keys( blockAttrs ).length
 }
