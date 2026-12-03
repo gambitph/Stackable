@@ -45,7 +45,11 @@ export const useSaveHeadings = ( {
 	}, SAVE_DELAY ), [] )
 
 	useEffect( () => {
-		saveHeadings( headings )
+		if ( isEqual( attributes.headings, headings ) ) {
+			saveHeadings.cancel()
+		} else {
+			saveHeadings( headings )
+		}
 	}, [ headings ] )
 
 	// When the block is unmounted, save the waiting headings right away if the
