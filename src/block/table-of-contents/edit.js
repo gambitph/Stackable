@@ -216,6 +216,8 @@ const Edit = props => {
 		let blocks = getBlocks()
 		const checkHeadings = checkHeadingsRef.current = debounce( () => {
 			const newBlocks = getBlocks()
+			// Read the latest state. This effect does not re-run when these values change.
+			const { headings, attributes } = latestRef.current
 			if ( ! isSelected && blocks !== newBlocks ) {
 				// Make sure to also filter excluded headings to avoid
 				// comparing heading with wrong index.
