@@ -12,7 +12,7 @@ import DynamicContentControl, { useDynamicContentControlProps } from '../dynamic
  */
 import { TextControl, TextareaControl } from '@wordpress/components'
 import {
-	memo, useLayoutEffect, useRef,
+	memo, useCallback, useLayoutEffect, useState,
 } from '@wordpress/element'
 
 /**
@@ -62,14 +62,19 @@ const AdvancedTextControl = memo( incomingProps => {
 	// on every key typed in the block. So the textarea is left uncontrolled,
 	// and only its value is updated here, before it's painted. It looks and
 	// works the same, and typing inside it doesn't move the cursor.
-	const textareaRef = useRef()
+
+	const [ textarea, setTextarea ] = useState( null )
+	const textareaRef = useCallback( node => {
+		setTextarea( node )
+	}, [] )
+
 	useLayoutEffect( () => {
-		const textarea = textareaRef.current
 		const text = internalValue ?? ''
 		if ( isMultiline && textarea && textarea.value !== text ) {
 			textarea.value = text
 		}
-	}, [ isMultiline, internalValue ] )
+	}, [ isMultiline, internalValue, textarea ] )
+
 	const valueProps = isMultiline ? { ref: textareaRef } : { value: internalValue }
 
 	return (
