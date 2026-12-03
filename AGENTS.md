@@ -35,8 +35,9 @@ Changing a deep-module **interface** requires updating the matching docs and tes
   Preserve normal Markdown structure, but avoid wrapping multiple sentences onto one physical line.
 - When making technical decisions, do not give much weight to development cost.
   Instead, prefer quality, simplicity, robustness, scalability, and long term maintainability.
-- When doing bug fixes, always start with reproducing the bug in an E2E setting as closely aligned with how an end user would experience it as possible.
-  This makes sure you find the real problem so your fix will actually solve it.
+- When doing bug fixes, first reproduce the bug in an E2E setting (as closely aligned with what the user sees as possible), then lock it in with a fast local Jest or PHPUnit test that fails before the fix and passes after it.
+  For non-bug changes, still write a fast local test before editing code to lock in existing correct behavior and rerun it after the change.
+  Do not commit those local tests blindly: only commit a test if it adds lasting coverage for the plugin's working condition in its current state and is not already covered by a broader test, since our CI capacity is limited and the test suite must stay fast and efficient.
 - When end-to-end testing a product, be picky about the UI you see and be obsessed with pixel perfection.
   If something clearly looks off, even if it is not directly related to what you are doing, try to get it fixed along the way.
 - Apply that same high standard to engineering excellence: lint, test failures, and test flakiness.
@@ -49,6 +50,8 @@ Maintainability / anti-slop (deepen seams, no phantom settings or freemium leaks
 JavaScript / React surfaces (plain `.js`, editor React, frontend view scripts): [`.cursor/rules/javascript-react.mdc`](./.cursor/rules/javascript-react.mdc).
 
 WordPress.org / Plugin Check for free builds: [`.cursor/rules/wordpress-plugin-check.mdc`](./.cursor/rules/wordpress-plugin-check.mdc).
+
+Code quality, comments, and tests (DRY, no AI slop, why-not-what comments, local test-first, what to commit): [`.cursor/rules/coding-and-testing.mdc`](./.cursor/rules/coding-and-testing.mdc) - always-on Cursor rule.
 
 ## Agent skills
 
@@ -65,6 +68,9 @@ Do not apply GitHub changes (close, comment, relabel) during issue triage withou
 
 ### Testing
 
+- Local test-first workflow and committed-test policy: [`.cursor/rules/coding-and-testing.mdc`](./.cursor/rules/coding-and-testing.mdc).
+  Write local tests before changing code and rerun them after.
+  Commit only fast tests that keep the plugin in working condition, not tests that only verify the current PR.
 - Unit / Jest: `npm run test:unit` (wp-scripts / `@wordpress/jest-preset-default`). Watch: `npm run test:unit:watch`.
   Premium: `cd pro__premium_only && npm run test:unit` when `pro__premium_only/` is present.
 - PHP unit: `composer test` (PHPUnit 9 + Brain Monkey, no Docker / wp-env). Premium: `composer test:php:premium` when `pro__premium_only/` is present.
