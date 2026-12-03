@@ -92,14 +92,22 @@ STACKABLE_SLUG=stackable/plugin
 
 | Repo | Workflow | Suites |
 |------|----------|--------|
-| Free (`gambitph/Stackable`) | `.github/workflows/e2e-tests.yml` | Free matrix (`build:e2e` → `test:e2e`) |
-| Premium (`bfintal/Stackable-Premium`) | `pro__premium_only/.github/workflows/e2e-tests.yml` | Free then premium (checks out free as root + premium as `pro__premium_only/`) |
+| Free (`gambitph/Stackable`) | `.github/workflows/e2e-tests.yml` + `e2e-shards.yml` | Build once (`build:e2e`), then 4 parallel shards of `test:e2e` per PHP/WP pair |
+| Premium (`bfintal/Stackable-Premium`) | `pro__premium_only/.github/workflows/e2e-tests.yml` | Builds free + premium once, then runs the free and premium suites as parallel jobs per PHP/WP pair (checks out free as root + premium as `pro__premium_only/`) |
 
 PHP/WP matrix cells are Playground `--php` / `--wp` values (major.minor).
 CI runs two corners: latest WP + max PHP, and oldest supported WP + min PHP.
 The min PHP cell follows `readme.txt` `Requires PHP` (build may raise it to match latest WordPress).
 `tools/playwright-test-matrix.js` and `tools/ensure-version-number.js` sync the e2e matrix, `plugin.php` version checks, and `phpcs.xml.dist` `testVersion` in both repos.
-A new push to the same PR or branch cancels the previous E2E run.
+A new push to the same PR cancels its previous E2E run (pushes to `master`/`develop` are never cancelled).
+Docs-only changes (`**.md`, `.cursor/**`, `docs/**`, issue templates) skip E2E.
+
+### Free-only tests (`@free-only`)
+
+Premium CI also runs the Free suite, but skips tests tagged `@free-only`
+(`--grep-invert @free-only`). Tag a Free test with `test( 'title', { tag: '@free-only' }, ... )`
+only when Premium has no hook, override, or frontend script on the feature it covers.
+When in doubt, leave it untagged so it also runs in Premium.
 
 Playwright `expect` defaults to 30s (not 5s) so WASM PHP 7.4 navigations can finish.
 Per-test timeout is 180s.

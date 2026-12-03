@@ -14,7 +14,7 @@ test.describe( 'Link control URL input', () => {
 		}
 	} )
 
-	test( 'accepts safe link values and rejects executable protocols', async ( {
+	test( 'accepts safe link values and rejects executable protocols', { tag: '@free-only' }, async ( {
 		page,
 		admin,
 		editor,

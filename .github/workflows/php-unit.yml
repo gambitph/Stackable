@@ -18,9 +18,12 @@ on:
       - 'tests/phpunit/**'
       - '.github/workflows/php-unit.yml'
 
+# A new push to a PR cancels that PR's older run. Pushes to master/develop get
+# their own group (the commit SHA) so a quick second merge never cancels or
+# replaces the first merge's run.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   phpunit:
