@@ -64,6 +64,13 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 		private static $print_count = 0;
 
 		/**
+		 * Number of stylesheets printed for injected content.
+		 *
+		 * @var int
+		 */
+		private static $injected_print_count = 0;
+
+		/**
 		 * Whether the first <style> was printed in the <head>.
 		 *
 		 * @var bool
@@ -198,17 +205,19 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 		 * @param array $handles Our stylesheets.
 		 * @return string
 		 */
-		public static function get_combined_css( $handles ) {
-			$classes = Stackable_Frontend_CSS_Page_Content::get_classes();
+		public static function get_combined_css( $handles, $content_state = null ) {
+			$classes = $content_state !== null
+				? Stackable_Frontend_CSS_Page_Content::get_content_classes( $content_state )
+				: Stackable_Frontend_CSS_Page_Content::get_classes();
 			$handles = self::add_shared_handles( $handles );
 			$handles = Stackable_Frontend_CSS_Stylesheets::sort_by_print_order( array_unique( $handles ) );
 
 			$css = '';
 			foreach ( $handles as $handle ) {
-				if ( ! self::is_stylesheet_needed( $handle ) ) {
+				if ( ! self::is_stylesheet_needed( $handle, $content_state ) ) {
 					continue;
 				}
-				$css .= self::get_stylesheet_css( $handle, $classes );
+				$css .= self::get_stylesheet_css( $handle, $classes, $content_state );
 			}
 			return $css;
 		}
@@ -239,11 +248,16 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 		 * @param string $handle
 		 * @return bool
 		 */
-		private static function is_stylesheet_needed( $handle ) {
+		private static function is_stylesheet_needed( $handle, $content_state = null ) {
 			$block = Stackable_Frontend_CSS_Stylesheets::get_block_name_from_handle( $handle );
 			if ( $block === false || Stackable_Frontend_CSS_Block_Styles::is_loading_all() ) {
 				return true;
 			}
+
+			if ( $content_state !== null ) {
+				return isset( $content_state['blocks'][ $block ] );
+			}
+
 			return Stackable_Frontend_CSS_Page_Content::has_block( $block );
 		}
 
@@ -255,7 +269,7 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 		 * @param array $classes The classes on the page.
 		 * @return string
 		 */
-		private static function get_stylesheet_css( $handle, $classes ) {
+		private static function get_stylesheet_css( $handle, $classes, $content_state = null ) {
 			global $wp_styles;
 			$css = '';
 
@@ -269,7 +283,10 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 				if ( Stackable_Frontend_CSS_Block_Styles::is_loading_all() ) {
 					$file_css = (string) file_get_contents( $path );
 				} else {
-					$file_css = Stackable_Frontend_CSS_Rules::get_matching_css( $path, $classes, Stackable_Frontend_CSS_Page_Content::get_max_columns() );
+					$max_columns = $content_state !== null
+						? $content_state['max_columns']
+						: Stackable_Frontend_CSS_Page_Content::get_max_columns();
+					$file_css = Stackable_Frontend_CSS_Rules::get_matching_css( $path, $classes, $max_columns );
 				}
 				$css .= Stackable_Frontend_CSS_Breakpoints::adjust_css( $handle, $file_css );
 			}
@@ -328,6 +345,29 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 		}
 
 		/**
+		 * Gets the complete CSS for the current injected content.
+		 *
+		 * Unlike normal page printing, each injected content response needs its
+		 * own complete stylesheet, regardless of CSS printed for earlier content.
+		 *
+		 * @return string|false
+		 */
+		public static function get_injected_content_css( $content_state = null ) {
+			if ( $content_state === null ) {
+				$content_state = Stackable_Frontend_CSS_Page_Content::get_content_capture();
+			}
+
+			if ( $content_state === null ) {
+				return false;
+			}
+
+			$handles = self::get_handles_for_late_css( $content_state );
+			$css = self::get_combined_css( $handles, $content_state );
+
+			return $css === '' ? false : $css;
+		}
+
+		/**
 		 * For a block rendered after the <head> styles were printed, or
 		 * rendered over AJAX / REST: prints the extra CSS it needs (if any)
 		 * in a <style> before it.
@@ -338,6 +378,7 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 		public static function maybe_print_late_css( $block_content ) {
 			$is_late = did_action( 'wp_print_footer_scripts' );
 			$is_injected = Stackable_Frontend_CSS_Injected_Content::is_injected_request();
+
 			if ( ! $is_late && ! $is_injected ) {
 				return $block_content;
 			}
@@ -348,14 +389,31 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 				Stackable_Init::register_frontend_assets();
 			}
 
+			if ( $is_injected ) {
+				$css = self::get_injected_content_css();
+
+				if ( $css === false ) {
+					return $block_content;
+				}
+
+				$css = Stackable_Frontend_CSS_Injected_Content::scope_css( $css );
+
+				self::$injected_print_count++;
+
+				return sprintf(
+						"<style id='stk-frontend-css-%d-inline-css'>%s</style>",
+						self::$injected_print_count,
+						$css
+					) . $block_content;
+			}
+
 			self::$handles = self::get_handles_for_late_css();
 			$css = self::get_new_css( self::$handles );
+
 			if ( $css === false ) {
 				return $block_content;
 			}
-			if ( $is_injected ) {
-				$css = Stackable_Frontend_CSS_Injected_Content::scope_css( $css );
-			}
+
 			return sprintf( "<style id='stk-frontend-css-%d-inline-css'>%s</style>", self::$print_count, $css ) . $block_content;
 		}
 
@@ -364,7 +422,7 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 		 *
 		 * @return array
 		 */
-		private static function get_handles_for_late_css() {
+		private static function get_handles_for_late_css( $content_state = null ) {
 			global $wp_styles;
 			$handles = array( 'ugb-style-css', 'ugb-style-css-responsive' );
 
@@ -376,7 +434,11 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 			}
 
 			$registry = WP_Block_Type_Registry::get_instance();
-			foreach ( Stackable_Frontend_CSS_Page_Content::get_block_names() as $name ) {
+			$block_names = $content_state !== null
+				? array_keys( $content_state['blocks'] )
+				: Stackable_Frontend_CSS_Page_Content::get_block_names();
+
+			foreach ( $block_names as $name ) {
 				$block_type = $registry->get_registered( 'stackable/' . $name );
 				if ( $block_type && ! empty( $block_type->style_handles ) ) {
 					$handles = array_merge( $handles, $block_type->style_handles );
@@ -385,8 +447,12 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 				}
 			}
 
+			$handles_to_check = $content_state !== null
+				? $handles
+				: array_merge( self::$handles, $handles );
+
 			$our_handles = array();
-			foreach ( array_unique( array_merge( self::$handles, $handles ) ) as $handle ) {
+			foreach ( array_unique( $handles_to_check ) as $handle ) {
 				if ( Stackable_Frontend_CSS_Stylesheets::get_print_order( $handle ) !== false ) {
 					$our_handles[] = $handle;
 				}

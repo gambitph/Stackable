@@ -48,6 +48,13 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 		private static $max_columns = 0;
 
 		/**
+		 * Stack of content-specific state captures.
+		 *
+		 * @var array
+		 */
+		private static $content_captures = array();
+
+		/**
 		 * The classes of the printed <body> tag, null until it's printed.
 		 *
 		 * @var array|null
@@ -115,6 +122,56 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 		}
 
 		/**
+		 * Starts collecting the blocks, classes and columns of a content response.
+		 */
+		public static function begin_content_capture() {
+			self::$content_captures[] = array(
+				'blocks'      => array(),
+				'classes'     => array(),
+				'max_columns' => 0,
+			);
+		}
+
+		/**
+		 * Ends the current content capture.
+		 *
+		 * @return array|null The captured content state, or null if no capture exists.
+		 */
+		public static function end_content_capture() {
+			if ( ! count( self::$content_captures ) ) {
+				return null;
+			}
+
+			$content_state = array_pop( self::$content_captures );
+
+			if ( count( self::$content_captures ) ) {
+				$parent_index = count( self::$content_captures ) - 1;
+
+				self::$content_captures[ $parent_index ]['blocks'] += $content_state['blocks'];
+				self::$content_captures[ $parent_index ]['classes'] += $content_state['classes'];
+				self::$content_captures[ $parent_index ]['max_columns'] = max(
+					self::$content_captures[ $parent_index ]['max_columns'],
+					$content_state['max_columns']
+				);
+			}
+
+			return $content_state;
+		}
+
+		/**
+		 * The current content capture, if any.
+		 *
+		 * @return array|null
+		 */
+		public static function get_content_capture() {
+			if ( ! count( self::$content_captures ) ) {
+				return null;
+			}
+
+			return self::$content_captures[ count( self::$content_captures ) - 1 ];
+		}
+
+		/**
 		 * Content we know will be on the page before the <head> is printed
 		 * (the post content, and block widgets in classic themes). Its CSS
 		 * can then be printed in the <head> right away.
@@ -128,11 +185,25 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 			$block_names = Stackable_Init::get_block_names_in_content( $content );
 			if ( count( $block_names ) ) {
 				foreach ( $block_names as $block_name ) {
-					self::$blocks[ substr( $block_name, strlen( 'stackable/' ) ) ] = true;
+					$name = substr( $block_name, strlen( 'stackable/' ) );
+					self::$blocks[ $name ] = true;
+
+					$capture_index = count( self::$content_captures ) - 1;
+					if ( $capture_index >= 0 ) {
+						self::$content_captures[ $capture_index ]['blocks'][ $name ] = true;
+					}
 				}
 				// Nested columns are counted together, that only keeps more rules.
-				$columns = substr_count( $content, '<!-- wp:stackable/column ' ) + substr_count( $content, '<!-- wp:stackable/column -->' );
+				$columns = substr_count( $content, '<!-- wp:stackable/column ' );
 				self::$max_columns = max( self::$max_columns, $columns );
+
+				$capture_index = count( self::$content_captures ) - 1;
+				if ( $capture_index >= 0 ) {
+					self::$content_captures[ $capture_index ]['max_columns'] = max(
+						self::$content_captures[ $capture_index ]['max_columns'],
+						$columns
+					);
+				}
 			}
 			self::add_classes_from_html( $content );
 		}
@@ -160,6 +231,11 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 				$class_names = preg_split( '/\s+/', $class_attribute, -1, PREG_SPLIT_NO_EMPTY );
 				foreach ( $class_names as $class ) {
 					self::$classes[ $class ] = true;
+
+					$capture_index = count( self::$content_captures ) - 1;
+					if ( $capture_index >= 0 ) {
+						self::$content_captures[ $capture_index ]['classes'][ $class ] = true;
+					}
 				}
 				// For the color scheme selector .stk-container:not(.stk--no-background).
 				$is_container_with_background = strpos( $class_attribute, 'stk-container' ) !== false &&
@@ -167,6 +243,10 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 					! in_array( 'stk--no-background', $class_names, true );
 				if ( $is_container_with_background ) {
 					self::$classes[ Stackable_Frontend_CSS_Color_Schemes::CONTAINER_WITH_BACKGROUND ] = true;
+					$capture_index = count( self::$content_captures ) - 1;
+					if ( $capture_index >= 0 ) {
+						self::$content_captures[ $capture_index ]['classes'][ Stackable_Frontend_CSS_Color_Schemes::CONTAINER_WITH_BACKGROUND ] = true;
+					}
 				}
 			}
 		}
@@ -184,6 +264,23 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 			foreach ( self::get_body_classes() as $class ) {
 				$classes[ $class ] = true;
 			}
+			return Stackable_Frontend_CSS_Color_Schemes::add_flag( $classes );
+		}
+
+		/**
+		 * Gets the classes for a captured content response, including shared body
+		 * classes that can affect its CSS.
+		 *
+		 * @param array $content_state Captured content state.
+		 * @return array class => true
+		 */
+		public static function get_content_classes( $content_state ) {
+			$classes = $content_state['classes'];
+
+			foreach ( self::get_body_classes() as $class ) {
+				$classes[ $class ] = true;
+			}
+
 			return Stackable_Frontend_CSS_Color_Schemes::add_flag( $classes );
 		}
 
@@ -311,7 +408,13 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 		 * @param array $block
 		 */
 		private static function add_rendered_block( $block ) {
-			self::$blocks[ substr( $block['blockName'], strlen( 'stackable/' ) ) ] = true;
+			$name = substr( $block['blockName'], strlen( 'stackable/' ) );
+			self::$blocks[ $name ] = true;
+
+			$capture_index = count( self::$content_captures ) - 1;
+			if ( $capture_index >= 0 ) {
+				self::$content_captures[ $capture_index ]['blocks'][ $name ] = true;
+			}
 			if ( empty( $block['innerBlocks'] ) ) {
 				return;
 			}
@@ -322,6 +425,13 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 				}
 			}
 			self::$max_columns = max( self::$max_columns, $columns );
+			$capture_index = count( self::$content_captures ) - 1;
+			if ( $capture_index >= 0 ) {
+				self::$content_captures[ $capture_index ]['max_columns'] = max(
+					self::$content_captures[ $capture_index ]['max_columns'],
+					$columns
+				);
+			}
 		}
 	}
 }

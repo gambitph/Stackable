@@ -47,14 +47,6 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Injected_Content' ) ) {
 		 */
 		const CSS_CLASS = 'stk-injected-content';
 
-		/**
-		 * The CSS printed so far when each post content started rendering.
-		 * A list, since a post content can render another one inside it.
-		 *
-		 * @var array
-		 */
-		private static $printed_css_at_content_start = array();
-
 		public static function add_hooks() {
 			// One <style> per post content, before its blocks.
 			add_filter( 'the_content', array( __CLASS__, 'remember_printed_css' ), 0 );
@@ -128,7 +120,10 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Injected_Content' ) ) {
 		 * @return string The same content.
 		 */
 		public static function remember_printed_css( $content ) {
-			self::$printed_css_at_content_start[] = Stackable_Frontend_CSS_Printer::get_printed_css();
+			if ( self::is_injected_request() ) {
+				Stackable_Frontend_CSS_Page_Content::begin_content_capture();
+			}
+
 			return $content;
 		}
 
@@ -150,23 +145,29 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Injected_Content' ) ) {
 		 * @return string
 		 */
 		public static function merge_content_css( $content ) {
-			$printed_css_at_start = array_pop( self::$printed_css_at_content_start );
+			$is_injected = self::is_injected_request();
+			$content_state = $is_injected
+				? Stackable_Frontend_CSS_Page_Content::end_content_capture()
+				: null;
+
 			if ( ! is_string( $content ) || strpos( $content, 'stk-frontend-css-' ) === false ) {
 				return $content;
 			}
-			if ( ! wp_doing_ajax() && ! self::is_rest_request() ) {
+
+			if ( ! $is_injected ) {
 				return $content;
 			}
 
-			$printed_css = Stackable_Frontend_CSS_Printer::get_printed_css();
-			if ( $printed_css_at_start ) {
-				$css = Stackable_Frontend_CSS_Printer::get_css_from_first_change( $printed_css_at_start, $printed_css );
-			} else {
-				$css = $printed_css;
+			$css = Stackable_Frontend_CSS_Printer::get_injected_content_css( $content_state );
+
+			if ( $css === false ) {
+				return $content;
 			}
+
 			$css = self::scope_css( $css );
 
 			$merged_content = Stackable_Frontend_CSS_Printer::merge_style_tags( $content, $css );
+
 			return $merged_content === false ? $content : $merged_content;
 		}
 

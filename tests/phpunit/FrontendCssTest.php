@@ -17,6 +17,7 @@ class FrontendCssTest extends Stackable_TestCase {
 		Functions\when( 'is_admin' )->justReturn( false );
 		Functions\when( 'wp_doing_ajax' )->justReturn( false );
 		$this->require_plugin_file( 'src/frontend-css.php' );
+		$this->require_plugin_file( 'src/init.php' );
 		$this->dir = sys_get_temp_dir() . '/stk-frontend-css-' . uniqid();
 		mkdir( $this->dir );
 	}
@@ -240,5 +241,73 @@ class FrontendCssTest extends Stackable_TestCase {
 			. ':where(:root)' . $top . '{--c:3}body.stk--anim-init .stk-f' . $w . '{x:y}',
 			Stackable_Frontend_CSS_Injected_Content::scope_css( $css . '/* comment */:root{--c:3}body.stk--anim-init .stk-f{x:y}' )
 		);
+	}
+
+	public function test_content_capture_collects_blocks_classes_and_columns() {
+		Stackable_Frontend_CSS_Page_Content::begin_content_capture();
+
+		Stackable_Frontend_CSS_Page_Content::add_known_content(
+			'<!-- wp:stackable/heading --><div class="stk-block stk-heading"></div><!-- wp:stackable/column --><!-- wp:stackable/column -->'
+		);
+
+		$content_state = Stackable_Frontend_CSS_Page_Content::end_content_capture();
+
+		$this->assertArrayHasKey( 'heading', $content_state['blocks'] );
+		$this->assertArrayHasKey( 'column', $content_state['blocks'] );
+		$this->assertArrayHasKey( 'stk-block', $content_state['classes'] );
+		$this->assertArrayHasKey( 'stk-heading', $content_state['classes'] );
+		$this->assertSame( 2, $content_state['max_columns'] );
+		$this->assertNull( Stackable_Frontend_CSS_Page_Content::get_content_capture() );
+	}
+
+	public function test_nested_content_capture_propagates_state_to_parent() {
+		Stackable_Frontend_CSS_Page_Content::begin_content_capture();
+
+		Stackable_Frontend_CSS_Page_Content::add_known_content(
+			'<!-- wp:stackable/heading --><div class="stk-heading"></div>'
+		);
+
+		Stackable_Frontend_CSS_Page_Content::begin_content_capture();
+
+		Stackable_Frontend_CSS_Page_Content::add_known_content(
+			'<!-- wp:stackable/image --><div class="stk-image"></div><!-- wp:stackable/column -->'
+		);
+
+		$child_state = Stackable_Frontend_CSS_Page_Content::end_content_capture();
+
+		$this->assertArrayHasKey( 'image', $child_state['blocks'] );
+		$this->assertArrayNotHasKey( 'heading', $child_state['blocks'] );
+
+		$parent_state = Stackable_Frontend_CSS_Page_Content::end_content_capture();
+
+		$this->assertArrayHasKey( 'heading', $parent_state['blocks'] );
+		$this->assertArrayHasKey( 'image', $parent_state['blocks'] );
+		$this->assertArrayHasKey( 'stk-heading', $parent_state['classes'] );
+		$this->assertArrayHasKey( 'stk-image', $parent_state['classes'] );
+		$this->assertSame( 1, $parent_state['max_columns'] );
+	}
+
+	public function test_separate_content_captures_are_independent() {
+		Stackable_Frontend_CSS_Page_Content::begin_content_capture();
+
+		Stackable_Frontend_CSS_Page_Content::add_known_content(
+			'<!-- wp:stackable/heading --><div class="stk-heading"></div>'
+		);
+
+		$first_state = Stackable_Frontend_CSS_Page_Content::end_content_capture();
+
+		Stackable_Frontend_CSS_Page_Content::begin_content_capture();
+
+		Stackable_Frontend_CSS_Page_Content::add_known_content(
+			'<!-- wp:stackable/heading --><div class="stk-heading stk-second-post"></div>'
+		);
+
+		$second_state = Stackable_Frontend_CSS_Page_Content::end_content_capture();
+
+		$this->assertArrayHasKey( 'heading', $first_state['blocks'] );
+		$this->assertArrayNotHasKey( 'stk-second-post', $first_state['classes'] );
+
+		$this->assertArrayHasKey( 'heading', $second_state['blocks'] );
+		$this->assertArrayHasKey( 'stk-second-post', $second_state['classes'] );
 	}
 }
