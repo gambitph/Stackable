@@ -37,7 +37,8 @@ The injected-block loader loads the color scheme rules when markup that scripts 
    When Global Typography "apply to" includes native WordPress blocks, `Stackable_Init::maybe_enqueue_design_system_for_native()` loads the small inline `ugb-style-css-nodep` handle on every frontend page, even without a Stackable block.
    It does not load `ugb-style-css` or `ugb-style-css-design-system` (that file depends on the block stylesheet).
    WordPress prints that dummy handle itself.
-   The printer only combines styles when the shared block stylesheet is on the page, so native-only pages do not get the injected-block loader.
+   The printer only combines styles when the shared block stylesheet is on the page, or was already printed, so native-only pages do not get the injected-block loader.
+   Later prints of extra block styles (widgets, `enqueue_frontend_assets_for_content()`) are still combined.
 5. Content added after the page loads:
    - Content rendered over AJAX or the REST API brings its own CSS, limited to that content so it doesn't restyle the page (`Stackable_Frontend_CSS_Injected_Content`).
      Its `:root` custom properties go on the outermost injected elements, so the elements inside inherit them like they would from `:root`.

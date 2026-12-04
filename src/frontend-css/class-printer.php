@@ -138,7 +138,11 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 			// Native-only Design System CSS is ugb-style-css-nodep with no
 			// block stylesheet. Let WordPress print that dummy handle.
 			// Combining it would also print the injected-block loader.
-			if ( ! in_array( 'ugb-style-css', $our_handles, true ) ) {
+			// Later prints can be only extra block styles after ugb-style-css
+			// was already combined (it is then in $wp_styles->done, so it is
+			// not in this list). Those still need combining.
+			$block_css_already_combined = in_array( 'ugb-style-css', self::$handles, true );
+			if ( ! in_array( 'ugb-style-css', $our_handles, true ) && ! $block_css_already_combined ) {
 				return $handles;
 			}
 
