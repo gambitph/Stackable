@@ -21,10 +21,6 @@ const {
 	cfg, resetSite, createPage, get, metrics, stkStyles,
 } = require( '../lib/site' )
 
-// The e2e Premium mock reads 1 option of its own per request; that query
-// isn't Stackable's.
-const MOCK_QUERIES = cfg.isPremium && cfg.premiumMock ? 1 : 0
-
 // Limits for the 4-block page, a little above what this branch measures,
 // so a typo-sized change still fails but a tiny fluctuation does not.
 // The new loading must stay far below the old ~106 kB CSS bundle. Legacy
@@ -145,7 +141,7 @@ async function main() {
 		.filter( s => s.tag === 'style' )
 		.reduce( ( sum, s ) => sum + s.bytes, 0 )
 	const jsBytes = await stkScriptBytes( withStk.text )
-	const queryDelta = withMetrics.queries - withoutMetrics.queries - MOCK_QUERIES
+	const queryDelta = withMetrics.queries - withoutMetrics.queries
 	const domDelta = domCount( withStk.text ) - domCount( withoutStk.text )
 	const elapsedMs = Date.now() - started
 

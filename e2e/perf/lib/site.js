@@ -114,15 +114,23 @@ function createPage( slug, fixture, extra = [] ) {
 }
 
 async function get( p, headers = {} ) {
-	const r = await fetch( p.startsWith( 'http' ) ? p : cfg.url + p, { headers } )
+	const url = p.startsWith( 'http' ) ? p : cfg.url + p
+	const r = await fetch( url, { headers } )
+
+	if ( ! r.ok ) {
+		throw new Error( `GET ${ url } failed with HTTP ${ r.status } ${ r.statusText }` )
+	}
+
 	return {
-		status: r.status, text: await r.text(), headers: r.headers,
+		status: r.status,
+		text: await r.text(),
+		headers: r.headers,
 	}
 }
 
 async function metrics( p, headers = {} ) {
 	const r = await get( p, { 'X-Stk-Perf': '1', ...headers } )
-	const m = r.text.match( /<!-- stk-perf (\{.*?\}) -->/ )
+	const m = r.text.match( /<!-- stk-perf (\{.*?}) -->/ )
 	return m ? JSON.parse( m[ 1 ] ) : null
 }
 
