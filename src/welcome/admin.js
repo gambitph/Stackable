@@ -220,6 +220,7 @@ const SEARCH_TREE = [
 					__( 'Generate Global Colors for native blocks', i18n ),
 					__( 'Inherit Block Styles from theme.json', i18n ),
 					__( 'Use v3.16.0 Color Scheme Inheritance', i18n ),
+					__( 'Use Legacy Frontend CSS Loading', i18n ),
 					__( 'Block Defaults (Sunsetted)', i18n ),
 				],
 			},
@@ -254,6 +255,7 @@ const SEARCH_TREE = [
 	{
 		id: 'v2-settings',
 		label: __( 'V2 Settings', i18n ),
+		showSaveChanges: false,
 		groups: [
 			{
 				id: 'optimizations',
@@ -434,6 +436,7 @@ const Sidenav = ( {
 	isSaving,
 	isRecentlySaved,
 	hasV2Tab,
+	showSaveChanges,
 } ) => {
 	const saveButtonClasses = classnames( [
 		's-save-changes',
@@ -475,7 +478,7 @@ const Sidenav = ( {
 						)
 					} ) }
 					<div className="s-save-changes-wrapper">
-						{ currentTab !== 'v2-settings' &&
+						{ showSaveChanges &&
 							<>
 								<div className="s-save-changes-inner-wrapper">
 									{ hasUnsavedChanges && <span className="s-save-changes-note">{ __( 'There are unsaved changes', i18n ) }</span> }
@@ -521,9 +524,16 @@ const Searchbar = ( { currentSearch, handleSearchChange } ) => {
 
 // Main settings component
 const Settings = () => {
+	// Premium can prepend a tab with a React component while Free remains the
+	// source of truth for the settings navigation and panel layout.
+	const settingsTabs = useMemo( () => applyFilters( 'stackable.admin.settings.tabs', SEARCH_TREE ), [] )
 	const [ settings, setSettings ] = useState( {} )
 	const [ unsavedChanges, setUnsavedChanges ] = useState( {} )
-	const [ currentTab, setCurrentTab ] = useState( 'editor-settings' )
+	const [ currentTab, setCurrentTab ] = useState( () => {
+		// Allow links such as ?tab=license to open a settings tab directly.
+		const requestedTab = new URLSearchParams( window.location.search ).get( 'tab' )
+		return settingsTabs.some( tab => tab.id === requestedTab ) ? requestedTab : 'editor-settings'
+	} )
 	const [ currentSearch, setCurrentSearch ] = useState( '' )
 	const [ isSaving, setIsSaving ] = useState( false )
 	const [ isFetching, setIsFetching ] = useState( false )
@@ -598,7 +608,7 @@ const Settings = () => {
 	const filteredSearchTree = useMemo( () => {
 		const loweredSearch = currentSearch.toLowerCase()
 
-		return SEARCH_TREE.map( tabs => {
+		return settingsTabs.map( tabs => {
 			const filtedGroups = tabs.groups.map( group => {
 				if ( ! currentSearch ) {
 					return { ...group, children: null }
@@ -610,7 +620,10 @@ const Settings = () => {
 			} )
 			return { ...tabs, groups: filtedGroups }
 		} )
-	}, [ currentSearch ] )
+	}, [ currentSearch, settingsTabs ] )
+
+	const activeTab = settingsTabs.find( tab => tab.id === currentTab )
+	const CustomTabContent = activeTab?.Content
 
 	const props = {
 		settings,
@@ -632,9 +645,13 @@ const Settings = () => {
 			isSaving={ isSaving }
 			isRecentlySaved={ isRecentlySaved }
 			hasV2Tab={ hasV2Tab }
+			showSaveChanges={ activeTab?.showSaveChanges !== false }
 		/>
 		<article className="s-box" id={ currentTab }>
-			<Searchbar currentSearch={ currentSearch } handleSearchChange={ setCurrentSearch } />
+			{ activeTab?.showSearch !== false &&
+				<Searchbar currentSearch={ currentSearch } handleSearchChange={ setCurrentSearch } />
+			}
+			{ CustomTabContent && <CustomTabContent { ...props } /> }
 			{ currentTab === 'editor-settings' && <EditorSettings { ...props } /> }
 			{ currentTab === 'responsiveness' && <Responsiveness { ...props } /> }
 			{ currentTab === 'blocks' && <Blocks { ...props } /> }
@@ -1564,6 +1581,16 @@ const AdditionalOptions = props => {
 										stackable_use_v3_16_0_color_scheme_inheritance: checked,
 										stackable_global_color_scheme_generated_css: '', // eslint-disable-line camelcase
 									 } )
+								} }
+								__nextHasNoMarginBottom
+							/>
+							<CheckboxControl
+								label={ __( 'Use Legacy Frontend CSS Loading', i18n ) }
+								className={ searchClassname( __( 'Use Legacy Frontend CSS Loading', i18n ), miscellaneous ) }
+								help={ __( `Since v3.21.0, only the styles of the blocks used in a page are loaded, making pages lighter. Sites that were updated from an older version have this option turned on to load the styles the same way as before. You can turn this off to use the lighter loading.`, i18n ) }
+								checked={ !! settings.stackable_use_legacy_frontend_css }
+								onChange={ checked => {
+									handleSettingsChange( { stackable_use_legacy_frontend_css: checked } ) // eslint-disable-line camelcase
 								} }
 								__nextHasNoMarginBottom
 							/>

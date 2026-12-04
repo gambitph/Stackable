@@ -51,7 +51,9 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			add_action( 'admin_init', array( $this, 'register_global_settings' ) );
 			add_action( 'rest_api_init', array( $this, 'register_global_settings' ) );
 
-			if ( is_frontend() ) {
+			// Also over AJAX, blocks rendered there carry their CSS (see
+			// Stackable_Frontend_CSS_Printer), which needs the global styles too.
+			if ( is_frontend() || wp_doing_ajax() ) {
 
 				/**
 				 * Color hooks
@@ -76,7 +78,9 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 
 					// For some native blocks, add a note that they're core blocks.
 					// Only do this when we need to style native blocks.
-					if ( in_array( $this->get_apply_typography_to(), array( 'blocks-stackable-native', 'blocks-all' ), true ) ) {
+					// is_frontend() so AJAX/REST renders (the outer condition
+					// also covers wp_doing_ajax) do not add the native-block class.
+					if ( is_frontend() && in_array( self::get_apply_typography_to(), array( 'blocks-stackable-native', 'blocks-all' ), true ) ) {
 						add_filter( 'render_block', array( $this, 'typography_detect_native_blocks' ), 10, 2 );
 					}
 				}
@@ -685,7 +689,7 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			// Include Stackable blocks.
 			$selectors[] = '.stk-block ' . $tag;
 
-			$apply_to = $this->get_apply_typography_to();
+			$apply_to = self::get_apply_typography_to();
 
 			// Include native blocks.
 			if ( $apply_to !== 'blocks-stackable' ) {
@@ -979,7 +983,7 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			return $block_content;
 		}
 
-		public function get_apply_typography_to() {
+		public static function get_apply_typography_to() {
 			$apply_global_typography_to = get_option( 'stackable_global_typography_apply_to' );
 			return ! $apply_global_typography_to ? 'blocks-stackable-native' : $apply_global_typography_to;
 		}
