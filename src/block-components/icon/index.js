@@ -12,6 +12,7 @@ import {
 import { kebabCase } from 'lodash'
 import classnames from 'classnames'
 import { IconSearchPopover, SvgIcon } from '~stackable/components'
+import { getPageIconId } from '~stackable/plugins/page-icons/util'
 
 /**
  * Internal dependencies
@@ -24,7 +25,7 @@ import { addStyles } from './style'
  * WordPress dependencies
  */
 import { useBlockEditContext } from '@wordpress/block-editor'
-import { dispatch, select } from '@wordpress/data'
+import { dispatch } from '@wordpress/data'
 import {
 	useMemo, useState, useRef, useEffect, renderToString,
 } from '@wordpress/element'
@@ -71,10 +72,6 @@ const getSvgDef = ( href, viewBox = '0 0 24 24' ) => {
 		: viewBox
 
 	return `<svg viewBox="${ normalizedViewBox }"><use href="${ href }" xlink:href="${ href }"></use></svg>`
-}
-
-const generateIconId = () => {
-	return Math.floor( Math.random() * new Date().getTime() ) % 100000
 }
 
 /**
@@ -207,10 +204,6 @@ export const Icon = props => {
 	const lastIconValueRef = useRef( null )
 	const [ icon, setIcon ] = useState( _icon )
 
-	const addPageIconCount = ( svg, id ) => {
-		dispatch( 'stackable/page-icons' ).addPageIcon( svg, id )
-	}
-
 	useEffect( () => {
 		currentIconRef.current = _icon
 
@@ -232,55 +225,21 @@ export const Icon = props => {
 			return
 		}
 
-		// Check if icon exists in pageIcons Map
-		// The Map structure is: [SVG string (key), { id: iconId, count: number } (value)]
 		if ( _icon ) {
 			const iconStr = String( _icon )
-			let originalSvg = null
-			let iconId = null
 
-			// Get the current state of the store
-			const pageIcons = select( 'stackable/page-icons' ).getPageIcons()
+			if ( iconStr.trim().startsWith( '<svg' ) && ! iconStr.includes( '<use' ) ) {
+				// Register the icon in the page icons sprite and show a
+				// lightweight `<use>` that points to its symbol instead.
+				dispatch( 'stackable/page-icons' ).addPageIcon( iconStr )
 
-			// First, check if icon already exists in the store
-			if ( pageIcons.has( iconStr ) ) {
-				// Icon exists, use the existing ID and increment count
-				const iconData = pageIcons.get( iconStr )
-				iconId = iconData?.id || iconData
-				originalSvg = iconStr
-				addPageIconCount( iconStr, iconId )
-
-				// Re-check after dispatch to get the actual ID (handles race conditions)
-				const updatedPageIcons = select( 'stackable/page-icons' ).getPageIcons()
-				if ( updatedPageIcons.has( iconStr ) ) {
-					const iconData = updatedPageIcons.get( iconStr )
-					iconId = iconData?.id || iconData || iconId
-				}
-			} else if ( iconStr && iconStr.trim().startsWith( '<svg' ) && ! iconStr.includes( '<use' ) ) {
-				// Icon doesn't exist, generate new ID and add it
-				originalSvg = iconStr
-				iconId = generateIconId()
-				addPageIconCount( iconStr, iconId )
-
-				// After dispatch, immediately check the store again to get the actual ID
-				// This handles the race condition where another component might have added
-				// the same icon with a different ID
-				const updatedPageIcons = select( 'stackable/page-icons' ).getPageIcons()
-				if ( updatedPageIcons.has( iconStr ) ) {
-					const iconData = updatedPageIcons.get( iconStr )
-					// Use the ID from the store
-					iconId = iconData?.id || iconData || iconId
-				}
-			}
-
-			if ( originalSvg && iconId ) {
 				let viewBox = '0 0 24 24' // Default viewBox
 				// Extract viewBox from the original SVG for proper dimensions
 				const {
 					viewBox: vb,
 					width,
 					height,
-				} = extractSVGDimensions( originalSvg )
+				} = extractSVGDimensions( iconStr )
 				if ( vb ) {
 					viewBox = vb
 				} else {
@@ -289,7 +248,7 @@ export const Icon = props => {
 					const finalHeight = height || 24
 					viewBox = `0 0 ${ finalWidth } ${ finalHeight }`
 				}
-				const newIcon = getSvgDef( `#stk-page-icons__${ iconId }`, viewBox )
+				const newIcon = getSvgDef( `#${ getPageIconId( iconStr ) }`, viewBox )
 
 				// Only update state if the icon actually changed
 				if ( newIcon !== lastIconValueRef.current ) {
@@ -303,13 +262,6 @@ export const Icon = props => {
 					lastIconValueRef.current = iconStr
 				}
 				processedIconRef.current = _icon
-			} else if ( ! _icon ) {
-				// Clear processed ref when icon is removed
-				processedIconRef.current = null
-				if ( lastIconValueRef.current !== null ) {
-					setIcon( null )
-					lastIconValueRef.current = null
-				}
 			}
 		} else {
 			processedIconRef.current = null
