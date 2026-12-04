@@ -241,4 +241,23 @@ class FrontendCssTest extends Stackable_TestCase {
 			Stackable_Frontend_CSS_Injected_Content::scope_css( $css . '/* comment */:root{--c:3}body.stk--anim-init .stk-f{x:y}' )
 		);
 	}
+
+	/**
+	 * Native-only Design System CSS is the dummy ugb-style-css-nodep handle.
+	 * WordPress should print that style itself. Combining it would also print
+	 * the injected-block loader, which is only for pages with Stackable CSS.
+	 */
+	public function test_combine_styles_leaves_design_system_nodep_for_wordpress_on_native_only_pages() {
+		global $wp_styles;
+		$wp_styles = new class() {
+			public $done = array();
+			public function get_data() {
+				return false;
+			}
+		};
+
+		$handles = array( 'theme-style', 'ugb-style-css-nodep' );
+		$this->assertSame( $handles, Stackable_Frontend_CSS_Printer::combine_styles( $handles ) );
+		$this->assertSame( array(), $wp_styles->done );
+	}
 }

@@ -122,6 +122,20 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 				if ( $first_position === null ) {
 					$first_position = $position;
 				}
+			}
+
+			if ( ! count( $our_handles ) ) {
+				return $handles;
+			}
+
+			// Native-only Design System CSS is ugb-style-css-nodep with no
+			// block stylesheet. Let WordPress print that dummy handle.
+			// Combining it would also print the injected-block loader.
+			if ( ! in_array( 'ugb-style-css', $our_handles, true ) ) {
+				return $handles;
+			}
+
+			foreach ( $our_handles as $handle ) {
 				// We print it, so WordPress shouldn't.
 				if ( ! in_array( $handle, $wp_styles->done, true ) ) {
 					$wp_styles->done[] = $handle;
@@ -130,9 +144,6 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 
 			$handles = array_values( array_diff( $handles, $our_handles ) );
 			self::$handles = array_unique( array_merge( self::$handles, $our_handles ) );
-			if ( ! count( self::$handles ) ) {
-				return $handles;
-			}
 
 			$combined_handle = self::register_combined_style( self::$handles );
 			if ( $combined_handle ) {
