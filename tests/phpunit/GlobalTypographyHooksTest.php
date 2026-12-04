@@ -23,6 +23,8 @@ class GlobalTypographyHooksTest extends Stackable_TestCase {
 		Functions\when( 'get_option' )->alias( function( $name, $default = false ) {
 			return array_key_exists( $name, $this->options ) ? $this->options[ $name ] : $default;
 		} );
+		// Constructor also runs on AJAX so reprinted blocks keep global styles.
+		Functions\when( 'wp_doing_ajax' )->justReturn( false );
 		$this->require_plugin_file( 'src/global-settings.php' );
 	}
 
