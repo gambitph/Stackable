@@ -11,7 +11,9 @@ import DynamicContentControl, { useDynamicContentControlProps } from '../dynamic
  * WordPress dependencies
  */
 import { TextControl, TextareaControl } from '@wordpress/components'
-import { memo } from '@wordpress/element'
+import {
+	memo, useCallback, useLayoutEffect, useState,
+} from '@wordpress/element'
 
 /**
  * External dependencies
@@ -29,6 +31,7 @@ const AdvancedTextControl = memo( incomingProps => {
 		isMultiline,
 		changeDynamicContent: _changeDynamicContent,
 		isFormatType,
+		value: _value, // The input gets its value below.
 		...inputProps
 	} = propsToPass
 
@@ -53,6 +56,27 @@ const AdvancedTextControl = memo( incomingProps => {
 
 	const TextInput = isMultiline ? TextareaControl : TextControl
 
+	// A controlled <textarea> makes React also rewrite the text inside the
+	// element on every change (it keeps its default value in sync). In the
+	// sidebar, that DOM change makes the browser restyle hundreds of elements
+	// on every key typed in the block. So the textarea is left uncontrolled,
+	// and only its value is updated here, before it's painted. It looks and
+	// works the same, and typing inside it doesn't move the cursor.
+
+	const [ textarea, setTextarea ] = useState( null )
+	const textareaRef = useCallback( node => {
+		setTextarea( node )
+	}, [] )
+
+	useLayoutEffect( () => {
+		const text = internalValue ?? ''
+		if ( isMultiline && textarea && textarea.value !== text ) {
+			textarea.value = text
+		}
+	}, [ isMultiline, internalValue, textarea ] )
+
+	const valueProps = isMultiline ? { ref: textareaRef } : { value: internalValue }
+
 	return (
 		<AdvancedControl
 			className={ props.className }
@@ -65,7 +89,7 @@ const AdvancedTextControl = memo( incomingProps => {
 			>
 				<TextInput
 					{ ...inputProps }
-					value={ internalValue }
+					{ ...valueProps }
 					onChange={ internalOnChange }
 					className={ classnames( propsToPass.className, 'ugb-advanced-text-control' ) }
 					__nextHasNoMarginBottom

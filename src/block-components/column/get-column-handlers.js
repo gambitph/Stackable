@@ -3,7 +3,7 @@
  */
 import { dispatch } from '@wordpress/data'
 import classnames from 'classnames'
-import { getRowsFromColumns } from './util'
+import { getDesktopWidthAttributes, getRowsFromColumns } from './util'
 
 export const getColumnHandlers = ( clientId, parentBlock ) => {
 	// console.log( 'testing' )
@@ -15,11 +15,7 @@ export const getColumnHandlers = ( clientId, parentBlock ) => {
 			const [ clientIds, attributes ] = widths.reduce( ( results, width, i ) => {
 				const clientId = adjacentBlocks[ i ].clientId
 				results[ 0 ].push( clientId ),
-				results[ 1 ][ clientId ] = {
-					columnWidth: width,
-					columnAdjacentCount: widths.length,
-					columnWrapDesktop: false,
-				}
+				results[ 1 ][ clientId ] = getDesktopWidthAttributes( width, widths )
 				return results
 			}, [ [], {} ] )
 

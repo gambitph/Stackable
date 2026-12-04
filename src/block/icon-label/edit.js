@@ -10,6 +10,7 @@ import { version as VERSION, i18n } from 'stackable'
 import classnames from 'classnames'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorStyleControls,
 	PanelAdvancedSettings,
 	AdvancedRangeControl,
@@ -21,6 +22,7 @@ import {
 	MarginBottom,
 	getRowClasses,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Advanced,
 	CustomCSS,
 	Responsive,
@@ -59,6 +61,7 @@ const Edit = props => {
 
 	const rowClass = getRowClasses( attributes )
 	const blockAlignmentClass = getAlignmentClasses( attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 
 	const blockClassNames = classnames( [
 		className,
@@ -69,6 +72,7 @@ const Edit = props => {
 	const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 	] )
 
@@ -85,7 +89,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-icon-label" />

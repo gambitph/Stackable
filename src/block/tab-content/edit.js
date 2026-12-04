@@ -10,10 +10,8 @@ import { version as VERSION } from 'stackable'
 import classnames from 'classnames'
 import {
 	ColumnInnerBlocks,
-	GroupPlaceholder,
 	InspectorTabs,
-	AdvancedToggleControl,
-	InspectorLayoutControls,
+	InspectorGate,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -21,6 +19,7 @@ import {
 	getRowClasses,
 	Alignment,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Advanced,
 	CustomCSS,
 	Responsive,
@@ -46,10 +45,7 @@ import { compose } from '@wordpress/compose'
 import { __ } from '@wordpress/i18n'
 import { memo } from '@wordpress/element'
 import { useSetActiveTabContext } from '../tabs/with-active-tab'
-import {
-	useSelect,
-} from '@wordpress/data'
-
+import { useSelect } from '@wordpress/data'
 
 const ALLOWED_INNER_BLOCKS = [ 'stackable/column' ]
 
@@ -72,22 +68,19 @@ const Edit = props => {
 		context,
 	} = props
 
-	const [ activeTab, , templateLock ] = useSetActiveTabContext()
+	const [ activeTab ] = useSetActiveTabContext()
 
 	const rowClass = getRowClasses( props.attributes )
 	const separatorClass = getSeparatorClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const [ columnProviderValue, columnTooltipClass ] = ColumnInnerBlocks.useContext()
-    const { innerBlocks, hasInnerBlocks } = useSelect(
-        select => {
-            const innerBlocks = select( 'core/block-editor' ).getBlock( clientId ).innerBlocks
-            return {
-                innerBlocks: innerBlocks,
-                hasInnerBlocks: innerBlocks.length > 0,
-            }
-        },
-        [ clientId ]
-    )
+	// Only the tab client IDs are needed. These don't change when typing
+	// inside a tab, unlike the inner block objects.
+	const tabClientIds = useSelect(
+		select => select( 'core/block-editor' ).getBlockOrder( clientId ),
+		[ clientId ]
+	)
 
 	const blockClassNames = classnames( [
 		className,
@@ -100,6 +93,7 @@ const Edit = props => {
 	const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 	], getContentAlignmentClasses( props.attributes ) )
 
@@ -116,7 +110,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }
@@ -127,7 +123,7 @@ const Edit = props => {
 				{ blockCss && <style key="block-css">{ blockCss }</style> }
 				<CustomCSS mainBlockClass="stk-block-tab-content" />
 
-				{/* { ! hasInnerBlocks && <GroupPlaceholder attributes={ TEMPLATE[0][1] } /> } */}
+				{ /* { ! hasInnerBlocks && <GroupPlaceholder attributes={ TEMPLATE[0][1] } /> } */ }
 				<Separator>
 					<div
 						className={ contentClassNames }
@@ -146,7 +142,7 @@ const Edit = props => {
 					</div>
 				</Separator>
 				<style>
-					{ innerBlocks?.map( ( { clientId }, index ) => {
+					{ tabClientIds.map( ( clientId, index ) => {
 						if ( context[ 'stackable/tabPanelEffect' ] === 'immediate' ) {
 							if ( index !== activeTab - 1 ) {
 								return `.stk-block-tabs [data-block="${ clientId }"] {
@@ -189,7 +185,7 @@ const InspectorControls = memo( () => {
 			<ConditionalDisplay.InspectorControls />
 		</>
 	)
-})
+} )
 
 export default compose(
 	withBlockWrapper,

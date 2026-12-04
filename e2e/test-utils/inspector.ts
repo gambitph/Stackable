@@ -98,6 +98,14 @@ export const fillInspectorRange = async ( page: Page, label: string | RegExp, va
 	await numberInput.first().fill( value )
 }
 
+// Sets a color in the first color control of the open sidebar tab.
+export const pickFirstColor = async ( page: Page, hex: string ) => {
+	await page.locator( '.stk-color-palette-control .stk-control-content > .components-dropdown > .components-button' ).first().click()
+	await page.getByLabel( 'Hex color' ).fill( hex )
+	// Close the color picker. (Clicking the canvas could select another block.)
+	await page.keyboard.press( 'Escape' )
+}
+
 export const copyOrPasteStyles = async (
 	editor: { page: Page, showBlockToolbar?: () => Promise<void> },
 	action: 'copy' | 'paste'

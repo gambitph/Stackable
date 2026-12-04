@@ -8,12 +8,12 @@ import variations from './variations'
  * External dependencies
  */
 import { version as VERSION } from 'stackable'
-import { last } from 'lodash'
 import classnames from 'classnames'
 import {
 	InspectorBottomTip,
 	InspectorStyleControls,
 	InspectorTabs,
+	InspectorGate,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -22,6 +22,7 @@ import {
 	ConditionalDisplay,
 	Alignment,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	EffectsAnimations,
 	CustomAttributes,
 	CustomCSS,
@@ -39,6 +40,7 @@ import {
 	withBlockAttributeContext, withBlockStyleContext,
 	withBlockWrapperIsHovered, withQueryLoopContext,
 } from '~stackable/higher-order'
+import { useInnerBlocksInfo } from '~stackable/hooks'
 
 /**
  * WordPress dependencies
@@ -47,7 +49,6 @@ import { InnerBlocks } from '@wordpress/block-editor'
 import { compose } from '@wordpress/compose'
 import { __ } from '@wordpress/i18n'
 import { memo } from '@wordpress/element'
-import { useSelect } from '@wordpress/data'
 
 const TEMPLATE = variations[ 0 ].innerBlocks
 
@@ -56,15 +57,9 @@ const Edit = props => {
 		className,
 	} = props
 
-	const { hasInnerBlocks, innerBlocks } = useSelect( select => {
-		const { getBlock } = select( 'core/block-editor' )
-		const innerBlocks = getBlock( props.clientId ).innerBlocks
-		return {
-			hasInnerBlocks: innerBlocks.length > 0,
-			innerBlocks,
-		}
-	}, [ props.clientId ] )
+	const { hasInnerBlocks, lastBlockName } = useInnerBlocksInfo( props.clientId )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const separatorClass = getSeparatorClasses( props.attributes )
 
 	const blockClassNames = classnames( [
@@ -77,11 +72,11 @@ const Edit = props => {
 		'stk-block-content',
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-call-to-action__content',
 		`stk-${ props.attributes.uniqueId }-inner-blocks`,
 	], getContentAlignmentClasses( props.attributes ) )
 
-	const lastBlockName = last( innerBlocks )?.name
 	const renderAppender = hasInnerBlocks ? ( [ 'stackable/text', 'core/paragraph' ].includes( lastBlockName ) ? () => <></> : InnerBlocks.DefaultBlockAppender ) : InnerBlocks.ButtonBlockAppender
 
 	// Generate the CSS styles for the block.
@@ -97,7 +92,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }
 				clientId={ props.clientId }

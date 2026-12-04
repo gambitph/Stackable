@@ -10,12 +10,13 @@ import variations from './variations'
 import classnames from 'classnames'
 import { version as VERSION } from 'stackable'
 import {
-	ColumnInnerBlocks, ControlSeparator, InspectorBottomTip, InspectorLayoutControls, InspectorStyleControls, InspectorTabs,
+	ColumnInnerBlocks, ControlSeparator, InspectorBottomTip, InspectorLayoutControls, InspectorStyleControls, InspectorGate, InspectorTabs,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
 	BlockDiv,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Alignment,
 	Advanced,
 	CustomCSS,
@@ -62,6 +63,7 @@ const Edit = props => {
 	const rowClass = getRowClasses( props.attributes )
 	const separatorClass = getSeparatorClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const [ columnProviderValue, columnTooltipClass ] = ColumnInnerBlocks.useContext()
 
 	const blockClassNames = classnames( [
@@ -78,6 +80,7 @@ const Edit = props => {
 	const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 	], {
 		'stk--column-wrap-desktop': props.attributes.columnWrapDesktop,
@@ -96,7 +99,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-feature-grid" />

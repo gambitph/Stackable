@@ -35,7 +35,10 @@
 
 // Block spacing when horizontally oriented. This has been replaced by .stk--block-horizontal-flex.
 // We still need to keep this just in case someone is using the old block in the frontend.
-.stk--block-orientation-horizontal > * + * {
+// Same elements as `> * + *` (every child except the first) and the same specificity,
+// but without `* + *`: that selector makes the browser re-check the styles of almost every
+// element on the page whenever a block is inserted above others.
+.stk--block-orientation-horizontal > :where(:not(:first-child)) {
 	margin-left: cssvar(block-margin-bottom);
 }
 

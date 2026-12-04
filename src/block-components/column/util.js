@@ -26,3 +26,36 @@ export const getRowsFromColumns = widths => {
 
 	return columnRows
 }
+
+/**
+ * The width attributes that are saved in each column when the columns don't
+ * wrap on desktop (see `onChangeDesktop`).
+ *
+ * @param {number} width The width of the column, e.g. 33.33
+ * @param {Array} widths The widths of all the columns, e.g. [ 33.33, 33.33, 33.33 ]
+ * @return {Object} The attributes to save in the column
+ */
+export const getDesktopWidthAttributes = ( width, widths ) => ( {
+	columnWidth: width,
+	columnAdjacentCount: widths.length,
+	columnWrapDesktop: false,
+} )
+
+/**
+ * Checks if the columns already have these desktop widths saved, so we can
+ * skip saving the same values again. (Saving makes the editor update even
+ * when nothing changed.)
+ *
+ * @param {Array} columns The column blocks, e.g. the innerBlocks of a Columns block
+ * @param {Array} widths The widths of all the columns, e.g. [ 33.33, 33.33, 33.33 ]
+ * @return {boolean} True if every column already has the width attributes
+ */
+export const hasDesktopWidths = ( columns, widths ) => {
+	if ( columns.length !== widths.length ) {
+		return false
+	}
+	return widths.every( ( width, i ) => {
+		const attributes = getDesktopWidthAttributes( width, widths )
+		return Object.keys( attributes ).every( name => columns[ i ].attributes[ name ] === attributes[ name ] )
+	} )
+}

@@ -20,7 +20,7 @@ import {
 } from '~stackable/block-components'
 import { useDeviceType } from '~stackable/hooks'
 import {
-	InspectorTabs, InspectorStyleControls, PanelAdvancedSettings, AdvancedRangeControl, ResizerTooltip,
+	InspectorGate, InspectorTabs, InspectorStyleControls, PanelAdvancedSettings, AdvancedRangeControl, ResizerTooltip,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import { getAttributeName } from '~stackable/util'
@@ -100,7 +100,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls defaultMinHeight={ defaultMinHeight } />
+			<InspectorGate>
+				<InspectorControls defaultMinHeight={ defaultMinHeight } />
+			</InspectorGate>
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-spacer" />
 			<BlockDiv

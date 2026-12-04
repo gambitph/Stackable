@@ -10,7 +10,7 @@ import Image_ from './image'
 /**
  * External dependencies
  */
-import { useBlockAttributesContext } from '~stackable/hooks'
+import { useBlockAttributesContext, useParentBlock } from '~stackable/hooks'
 import { pickBy } from 'lodash'
 
 /**
@@ -18,7 +18,6 @@ import { pickBy } from 'lodash'
  */
 import { useBlockEditContext } from '@wordpress/block-editor'
 import { applyFilters } from '@wordpress/hooks'
-import { useSelect } from '@wordpress/data'
 import { getPropsWithDefaults } from '../../util/props'
 
 export { deprecationImageOverlayOpacity, deprecateImageBorderRadius } from './deprecated'
@@ -68,13 +67,7 @@ export const Image = incomingProps => {
 			figcaptionShow: attributes.figcaptionShow,
 		}
 	} )
-	const { parentBlock } = useSelect( select => {
-		const { getBlockRootClientId, getBlock } = select( 'core/block-editor' )
-		const parentClientId = getBlockRootClientId( clientId )
-		return {
-			parentBlock: getBlock( parentClientId ),
-		}
-	}, [ clientId ] )
+	const parentBlock = useParentBlock( clientId )
 
 	const { setImage } = useImage()
 
