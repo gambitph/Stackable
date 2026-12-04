@@ -248,16 +248,77 @@ class FrontendCssTest extends Stackable_TestCase {
 	 * the injected-block loader, which is only for pages with Stackable CSS.
 	 */
 	public function test_combine_styles_leaves_design_system_nodep_for_wordpress_on_native_only_pages() {
+		$this->reset_printer();
 		global $wp_styles;
-		$wp_styles = new class() {
-			public $done = array();
-			public function get_data() {
-				return false;
-			}
-		};
+		$wp_styles = $this->mock_styles();
 
 		$handles = array( 'theme-style', 'ugb-style-css-nodep' );
 		$this->assertSame( $handles, Stackable_Frontend_CSS_Printer::combine_styles( $handles ) );
 		$this->assertSame( array(), $wp_styles->done );
+	}
+
+	/**
+	 * After the shared stylesheet was already printed, a later print can be
+	 * only extra block styles (ugb-style-css is already in $wp_styles->done).
+	 * Those still have to be combined. Treating "no ugb-style-css in this
+	 * print" as native-only would leave them as separate links, and
+	 * enqueue_frontend_assets_for_content() would miss styles.
+	 */
+	public function test_combine_styles_still_combines_late_block_styles_after_the_block_stylesheet_was_printed() {
+		$this->reset_printer();
+		$this->stub_combine_styles_wordpress();
+		global $wp_styles;
+		$wp_styles = $this->mock_styles();
+
+		$handles_prop = new ReflectionProperty( 'Stackable_Frontend_CSS_Printer', 'handles' );
+		$handles_prop->setAccessible( true );
+		$handles_prop->setValue( null, array( 'ugb-style-css', 'ugb-style-css-nodep' ) );
+
+		$result = Stackable_Frontend_CSS_Printer::combine_styles( array( 'theme-style', 'stk-block-tabs' ) );
+		$this->assertContains( 'theme-style', $result );
+		$this->assertNotContains( 'stk-block-tabs', $result );
+		$this->assertContains( 'stk-block-tabs', $wp_styles->done );
+	}
+
+	private function reset_printer() {
+		$ref = new ReflectionClass( 'Stackable_Frontend_CSS_Printer' );
+		foreach ( array(
+			'handles' => array(),
+			'printed_css' => '',
+			'last_state' => '',
+			'print_count' => 0,
+			'first_print_in_head' => false,
+		) as $name => $value ) {
+			$prop = $ref->getProperty( $name );
+			$prop->setAccessible( true );
+			$prop->setValue( null, $value );
+		}
+	}
+
+	private function mock_styles() {
+		return new class() {
+			public $done = array();
+			public function get_data( $handle = '', $key = '' ) {
+				if ( $key === Stackable_Frontend_CSS_Stylesheets::PRINT_ORDER_KEY && strpos( $handle, 'stk-block-' ) === 0 ) {
+					return 100;
+				}
+				return false;
+			}
+		};
+	}
+
+	private function stub_combine_styles_wordpress() {
+		Functions\when( 'plugin_dir_path' )->alias( function( $file ) {
+			return rtrim( dirname( $file ), '/' ) . '/';
+		} );
+		Functions\when( 'wp_parse_args' )->alias( function( $args, $defaults = array() ) {
+			return array_merge( $defaults, (array) $args );
+		} );
+		Functions\when( 'doing_action' )->justReturn( false );
+		Functions\when( 'wp_register_style' )->justReturn( true );
+		Functions\when( 'wp_add_inline_style' )->justReturn( true );
+		if ( ! class_exists( 'Stackable_Init' ) ) {
+			$this->require_plugin_file( 'src/init.php' );
+		}
 	}
 }
