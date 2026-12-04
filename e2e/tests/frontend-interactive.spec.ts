@@ -107,7 +107,7 @@ test.describe( 'Interactive frontend', () => {
 		await expect( accordion.getByText( 'E2E accordion panel content' ) ).toBeVisible()
 	} )
 
-	test( 'Tabs switch panels', async ( {
+	test( 'Tabs switch panels', { tag: '@free-only' }, async ( {
 		page, editor, requestUtils, admin,
 	} ) => {
 		await editor.insertBlock( { name: 'stackable/tabs' } )
@@ -121,7 +121,7 @@ test.describe( 'Interactive frontend', () => {
 		await expect( tabButtons.nth( 1 ) ).toHaveAttribute( 'aria-selected', 'true' )
 	} )
 
-	test( 'Nested tabs with labels below switch their own panels', async ( {
+	test( 'Nested tabs with labels below switch their own panels', { tag: '@free-only' }, async ( {
 		page, editor, requestUtils, admin,
 	} ) => {
 		const tabPanel = { customAttributes: [ [ 'role', 'tabpanel' ] ] }
@@ -221,7 +221,7 @@ test.describe( 'Interactive frontend', () => {
 		await expect( outerPanel2 ).toBeVisible()
 	} )
 
-	test( 'Carousel next control changes the slide', async ( {
+	test( 'Carousel next control changes the slide', { tag: '@free-only' }, async ( {
 		page, editor, requestUtils, admin,
 	} ) => {
 		await editor.insertBlock( {
@@ -264,7 +264,7 @@ test.describe( 'Interactive frontend', () => {
 		await expect( carousel.getByText( 'E2E Carousel Slide 2' ) ).toBeVisible()
 	} )
 
-	test( 'Expand reveals more content', async ( {
+	test( 'Expand reveals more content', { tag: '@free-only' }, async ( {
 		page, editor, requestUtils, admin,
 	} ) => {
 		await editor.insertBlock( { name: 'stackable/expand' } )
@@ -276,7 +276,7 @@ test.describe( 'Interactive frontend', () => {
 		await expect( expand.locator( '.stk-block-expand__more-text' ) ).toHaveAttribute( 'aria-hidden', 'false' )
 	} )
 
-	test( 'Video Popup opens a dialog', async ( {
+	test( 'Video Popup opens a dialog', { tag: '@free-only' }, async ( {
 		page, editor, requestUtils, admin,
 	} ) => {
 		await editor.insertBlock( {
@@ -349,7 +349,7 @@ test.describe( 'Interactive frontend', () => {
 		await expect( notification ).toBeHidden()
 	} )
 
-	test( 'Horizontal scroller is in the DOM', async ( {
+	test( 'Horizontal scroller is in the DOM', { tag: '@free-only' }, async ( {
 		page, editor, requestUtils, admin,
 	} ) => {
 		await editor.insertBlock( { name: 'stackable/horizontal-scroller' } )
@@ -357,7 +357,7 @@ test.describe( 'Interactive frontend', () => {
 		await expect( page.locator( '.stk-block-horizontal-scroller' ).first() ).toBeVisible()
 	} )
 
-	test( 'Countdown renders on the frontend', async ( {
+	test( 'Countdown renders on the frontend', { tag: '@free-only' }, async ( {
 		page, editor, requestUtils, admin,
 	} ) => {
 		await editor.insertBlock( { name: 'stackable/countdown' } )
@@ -368,7 +368,7 @@ test.describe( 'Interactive frontend', () => {
 		await expect( page.locator( '.stk-block-countdown' ).first() ).toBeVisible()
 	} )
 
-	test( 'Count Up animates when it enters the viewport', async ( {
+	test( 'Count Up animates when it enters the viewport', { tag: '@free-only' }, async ( {
 		page, editor, requestUtils, admin,
 	} ) => {
 		await insertViewportSpacer( editor )
@@ -392,7 +392,7 @@ test.describe( 'Interactive frontend', () => {
 		await expect( countUpText ).toHaveText( '100 days', { timeout: 5_000 } )
 	} )
 
-	test( 'Progress Bar shows the configured value', async ( {
+	test( 'Progress Bar shows the configured value', { tag: '@free-only' }, async ( {
 		page, editor, requestUtils, admin,
 	} ) => {
 		await editor.insertBlock( {
@@ -422,7 +422,7 @@ test.describe( 'Interactive frontend', () => {
 		await expect( page.locator( '.stk-block-posts' ).first() ).toBeVisible()
 	} )
 
-	test( 'Table of Contents lists headings and jumps to them', async ( {
+	test( 'Table of Contents lists headings and jumps to them', { tag: '@free-only' }, async ( {
 		page, editor, requestUtils, admin,
 	} ) => {
 		const headings = [

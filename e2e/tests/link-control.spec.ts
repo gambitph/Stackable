@@ -92,13 +92,6 @@ test.describe( 'Link control URL input', () => {
 		} ).toBe( '[my_shortcode]' )
 		await expect( linkControl ).not.toContainText( 'Please enter a valid URL.' )
 
-		await setLinkValue( '!#stk_dynamic/current-page/url!#' )
-		await expect.poll( async () => {
-			const attributes = await editor.getBlockAttributes( clientId )
-			return attributes.linkUrl
-		} ).toBe( '!#stk_dynamic/current-page/url!#' )
-		await expect( linkControl ).not.toContainText( 'Please enter a valid URL.' )
-
 		await setLinkValue( '{{permalink}}' )
 		await expect.poll( async () => {
 			const attributes = await editor.getBlockAttributes( clientId )
@@ -135,6 +128,16 @@ test.describe( 'Link control URL input', () => {
 			const attributes = await editor.getBlockAttributes( clientId )
 			return attributes.linkUrl
 		} ).toBe( '' )
+
+		// Check the dynamic-content token last. After a short debounce, Premium
+		// (and Free, once it sees `!#stk_dynamic`) replaces the URL field with a
+		// disabled preview, so later typed values would not have a combobox to fill.
+		await setLinkValue( '!#stk_dynamic/current-page/url!#' )
+		await expect.poll( async () => {
+			const attributes = await editor.getBlockAttributes( clientId )
+			return attributes.linkUrl
+		} ).toBe( '!#stk_dynamic/current-page/url!#' )
+		await expect( linkControl ).not.toContainText( 'Please enter a valid URL.' )
 
 		const legacyContent = safeContent.replace(
 			'href="https://example.com"',
