@@ -71,6 +71,10 @@ if ( ! class_exists( 'Stackable_Init' ) ) {
 
 			// Allow users to force load the Stackable CSS
 			add_action( 'wp_enqueue_scripts', array( $this, 'maybe_force_css_load' ) );
+
+			// Design System CSS is attached to ugb-style-css-nodep, which is
+			// otherwise loaded only when a Stackable block is present.
+			add_action( 'wp_enqueue_scripts', array( $this, 'maybe_enqueue_design_system_for_native' ) );
 		}
 
 		/**
@@ -84,6 +88,81 @@ if ( ! class_exists( 'Stackable_Init' ) ) {
 			if ( ! self::$is_main_script_loaded && apply_filters( 'stackable_force_css_load', false ) ) {
 				self::block_enqueue_frontend_assets();
 				self::$is_main_script_loaded = true;
+			}
+		}
+
+		/**
+		 * Load Design System CSS when typography "apply to" includes native
+		 * WordPress blocks, even on pages with no Stackable block.
+		 *
+		 * Native blocks can live in templates, widgets, and theme parts, so
+		 * detecting them in the post content is incomplete. This loads the
+		 * small inline `ugb-style-css-nodep` handle on all frontend pages in
+		 * that case, not the Stackable block stylesheet and not
+		 * `ugb-style-css-design-system` (that file depends on the block
+		 * stylesheet). Stackable-only apply-to keeps the existing
+		 * load-on-Stackable-blocks behavior.
+		 *
+		 * @return void
+		 */
+		public function maybe_enqueue_design_system_for_native() {
+			if ( self::$is_main_script_loaded || wp_style_is( 'ugb-style-css-nodep', 'enqueued' ) ) {
+				return;
+			}
+
+			if ( ! self::design_system_applies_to_native_blocks() ) {
+				return;
+			}
+
+			self::enqueue_design_system_styles();
+		}
+
+		/**
+		 * Whether Global Typography "apply to" includes native WordPress blocks.
+		 *
+		 * @return boolean
+		 */
+		public static function design_system_applies_to_native_blocks() {
+			if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
+				return false;
+			}
+
+			return Stackable_Global_Settings::get_apply_typography_to() !== 'blocks-stackable';
+		}
+
+		/**
+		 * Register the Design System inline stylesheet. Safe to call more than
+		 * once so a native-only page can load it, then a later Stackable block
+		 * can still load the rest of the frontend assets.
+		 *
+		 * @return void
+		 */
+		public static function register_design_system_styles() {
+			if ( wp_style_is( 'ugb-style-css-nodep', 'registered' ) ) {
+				return;
+			}
+
+			wp_register_style( 'ugb-style-css-nodep', false );
+			$inline_css = apply_filters( 'stackable_inline_styles_nodep', '' );
+			if ( ! empty( $inline_css ) ) {
+				wp_add_inline_style( 'ugb-style-css-nodep', trim( $inline_css ) );
+			}
+		}
+
+		/**
+		 * Enqueue Design System CSS without the Stackable block stylesheet.
+		 *
+		 * @return void
+		 */
+		public static function enqueue_design_system_styles() {
+			self::register_design_system_styles();
+			wp_enqueue_style( 'ugb-style-css-nodep' );
+
+			// Spacing & Borders / Buttons & Icons enqueue this from the nodep
+			// filter. It depends on ugb-style-css, so native-only pages must
+			// not keep it.
+			if ( ! wp_style_is( 'ugb-style-css', 'enqueued' ) ) {
+				wp_dequeue_style( 'ugb-style-css-design-system' );
 			}
 		}
 
@@ -129,13 +208,7 @@ if ( ! class_exists( 'Stackable_Init' ) ) {
 				wp_register_script( 'ugb-block-frontend-js', null, [], STACKABLE_VERSION );
 			}
 
-			// Register inline frontend styles, these are always loaded.
-			// Register via a dummy style.
-			wp_register_style( 'ugb-style-css-nodep', false );
-			$inline_css = apply_filters( 'stackable_inline_styles_nodep', '' );
-			if ( ! empty( $inline_css ) ) {
-				wp_add_inline_style( 'ugb-style-css-nodep', trim( $inline_css ) );
-			}
+			self::register_design_system_styles();
 
 			// Register inline frontend styles for theme.json block style inheritance
 			wp_register_style( 'ugb-block-style-inheritance-nodep', false );
