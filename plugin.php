@@ -176,23 +176,39 @@ if ( ! function_exists( 'stackable_prime_option_caches' ) ) {
 		// literal underscore (LIKE treats `_` as "any one character").
 		$stackable_like = $wpdb->esc_like( 'stackable_' ) . '%';
 		$transient_like = $wpdb->esc_like( '_transient_stackable_block_style_inheritance_' ) . '%';
-		$timeout_like = $wpdb->esc_like( '_transient_timeout_stackable_block_style_inheritance_' ) . '%';
+		$timeout_like   = $wpdb->esc_like( '_transient_timeout_stackable_block_style_inheritance_' ) . '%';
+
+		// 100 KB. Larger than color-scheme CSS and typography settings we
+		// always want primed; smaller than a full custom icon library.
+		$max_bytes = 100000;
 
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT option_name, option_value FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
+				"SELECT option_name, CASE WHEN OCTET_LENGTH(option_value) <= %d THEN option_value ELSE NULL END AS option_value FROM {$wpdb->options} WHERE option_name LIKE %s OR option_name LIKE %s OR option_name LIKE %s",
+				$max_bytes,
 				$stackable_like,
 				$transient_like,
 				$timeout_like
 			)
 		);
+
+		// Do not rebuild the map or enable negative caching if the query failed.
+		// A successful query with no matching rows has an empty last_error.
+		if ( ! empty( $wpdb->last_error ) ) {
+			return;
+		}
+
+		// Disable the filter while the primed-option map is being rebuilt.
+		if ( function_exists( 'remove_filter' ) ) {
+			remove_filter( 'pre_option', 'stackable_mark_unsaved_option', 10 );
+		}
+
+		// Always start with a clean map for the active blog.
+		$GLOBALS['stackable_primed_option_names'] = array();
+
 		if ( ! is_array( $rows ) ) {
 			$rows = array();
 		}
-
-		// 100 KB. Larger than color-scheme CSS and typography settings we
-		// always want primed; smaller than a full custom icon library.
-		$max_bytes = 100000;
 
 		$alloptions = wp_load_alloptions();
 		if ( ! is_array( $alloptions ) ) {
@@ -204,30 +220,36 @@ if ( ! function_exists( 'stackable_prime_option_caches' ) ) {
 		}
 
 		$to_cache = array();
+
 		foreach ( $rows as $row ) {
-			$name = $row->option_name;
+			$name  = $row->option_name;
 			$value = $row->option_value;
+
 			$GLOBALS['stackable_primed_option_names'][ $name ] = true;
 
 			if ( isset( $alloptions[ $name ] ) ) {
 				continue;
 			}
+
 			if ( isset( $notoptions[ $name ] ) ) {
 				// The row exists, so a stale notoptions entry would hide it.
 				unset( $notoptions[ $name ] );
 				wp_cache_set( 'notoptions', $notoptions, 'options' );
 			}
-			if ( strlen( $value ) > $max_bytes ) {
-				// Leave it for get_option() if this request actually needs it.
-				unset( $GLOBALS['stackable_primed_option_names'][ $name ] );
+
+			if ( null === $value ) {
+				// The option exists, but its value is too large to prime.
+				// Keep its name in the map so get_option() can load it on demand.
 				continue;
 			}
+
 			// Already in the individual options cache (same as
 			// wp_prime_option_caches() skipping a cache hit).
 			$cached = wp_cache_get( $name, 'options' );
 			if ( false !== $cached ) {
 				continue;
 			}
+
 			// Store the raw value. get_option() unserializes it later.
 			$to_cache[ $name ] = $value;
 		}
@@ -248,6 +270,12 @@ if ( ! function_exists( 'stackable_prime_option_caches' ) ) {
 			add_filter( 'pre_option', 'stackable_mark_unsaved_option', 10, 3 );
 		}
 	}
+
+	function stackable_refresh_option_caches_on_blog_switch( $new_blog_id, $prev_blog_id, $context ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter
+		stackable_prime_option_caches();
+	}
+	add_action( 'switch_blog', 'stackable_refresh_option_caches_on_blog_switch', 10, 3 );
+
 	stackable_prime_option_caches();
 }
 

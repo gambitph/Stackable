@@ -74,3 +74,65 @@ add_filter( 'pre_http_request', function( $preempt, $args, $url ) {
 		'filename' => null,
 	);
 }, 10, 3 );
+
+/**
+ * Verify oversized Stackable options remain retrievable after cache priming.
+ */
+add_action('rest_api_init', function() {
+	register_rest_route(
+		'stackable-test/v1',
+		'/oversized-option',
+		array(
+			'methods'             => 'GET',
+			'permission_callback' => function() {
+				return current_user_can( 'manage_options' );
+			},
+			'callback'            => function() {
+				$option_name  = 'stackable_test_oversized_option';
+				$option_value = str_repeat( 'x', 100001 );
+
+				try {
+					// Remove leftovers from a previously interrupted test.
+					delete_option( $option_name );
+
+					if ( ! add_option( $option_name, $option_value, '', false ) ) {
+						return new WP_Error(
+							'stackable_option_test_failed',
+							'Could not create the oversized test option.',
+							array( 'status' => 500 )
+						);
+					}
+
+					// Ensure retrieval cannot succeed from an existing cache entry.
+					wp_cache_delete( $option_name, 'options' );
+
+					stackable_prime_option_caches();
+
+					$primed_map_contains_option = isset(
+						$GLOBALS['stackable_primed_option_names'][ $option_name ]
+					);
+
+					$payload_was_cached = false !== wp_cache_get(
+							$option_name,
+							'options'
+						);
+
+					$retrieved_value = get_option( $option_name );
+
+					return array(
+						'primed_map_contains_option' => $primed_map_contains_option,
+						'payload_was_cached'         => $payload_was_cached,
+						'retrieval_matches'          => $retrieved_value === $option_value,
+						'retrieved_type'             => gettype( $retrieved_value ),
+						'retrieved_length'           => is_string( $retrieved_value )
+							? strlen( $retrieved_value )
+							: null,
+					);
+				} finally {
+					// Do not leave test data in the WordPress database.
+					delete_option( $option_name );
+				}
+			},
+		)
+	);
+});

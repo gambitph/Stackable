@@ -65,6 +65,16 @@ class OptionCachesTest extends Stackable_TestCase {
 			return in_array( $fn, $that->captured_filters[ $tag ], true );
 		} );
 
+		Functions\when( 'remove_filter' )->alias( function( $tag, $callback, $priority = 10 ) use ( $that ) {
+			if ( ! empty( $that->captured_filters[ $tag ] ) ) {
+				$that->captured_filters[ $tag ] = array_values(
+					array_diff( $that->captured_filters[ $tag ], array( $callback ) )
+				);
+			}
+
+			return true;
+		} );
+
 		$this->wpdb = new OptionCachesTest_Wpdb();
 		$GLOBALS['wpdb'] = $this->wpdb;
 
@@ -105,6 +115,7 @@ class OptionCachesTest extends Stackable_TestCase {
 		$this->assertStringContainsString( 'LIKE %s', $sql );
 		$this->assertSame(
 			array(
+				100000,
 				$this->wpdb->esc_like( 'stackable_' ) . '%',
 				$this->wpdb->esc_like( '_transient_stackable_block_style_inheritance_' ) . '%',
 				$this->wpdb->esc_like( '_transient_timeout_stackable_block_style_inheritance_' ) . '%',
@@ -117,7 +128,17 @@ class OptionCachesTest extends Stackable_TestCase {
 		$this->assertSame( 'yes', $this->cache['stackable_new_setting'] );
 		$this->assertSame( 'body{}', $this->cache['_transient_stackable_block_style_inheritance_css'] );
 		$this->assertArrayNotHasKey( '_transient_stackable_get_design_abc', $this->cache, 'design-library transients are not primed' );
-		$this->assertArrayNotHasKey( 'stackable_icon_library', $this->cache, 'oversized option is not primed' );
+		$this->assertArrayHasKey(
+			'stackable_icon_library',
+			$GLOBALS['stackable_primed_option_names'],
+			'oversized option remains known so it can be loaded on demand'
+		);
+
+		$this->assertArrayNotHasKey(
+			'stackable_icon_library',
+			$this->cache,
+			'oversized option payload is not primed'
+		);
 	}
 
 	/**
@@ -165,6 +186,160 @@ class OptionCachesTest extends Stackable_TestCase {
 		stackable_prime_option_caches();
 		$this->assertSame( array(), $this->wpdb->queries );
 	}
+
+	public function test_primed_option_map_is_refreshed_when_switching_and_restoring_blogs() {
+		// Blog 1 does not have the option that will exist on blog 2.
+		$this->wpdb->rows = array();
+
+		stackable_prime_option_caches();
+
+		$this->assertArrayNotHasKey(
+			'stackable_blog_two_setting',
+			$GLOBALS['stackable_primed_option_names']
+		);
+
+		// Simulate switching to blog 2 with a saved, non-autoloaded option.
+		$this->cache = array();
+		$this->alloptions = array();
+		$this->wpdb->rows = array(
+			(object) array(
+				'option_name'  => 'stackable_blog_two_setting',
+				'option_value' => 'blog-2-value',
+			),
+		);
+
+		stackable_refresh_option_caches_on_blog_switch( 2, 1, 'switch' );
+
+		$this->assertArrayHasKey(
+			'stackable_blog_two_setting',
+			$GLOBALS['stackable_primed_option_names']
+		);
+		$this->assertSame(
+			'blog-2-value',
+			$this->cache['stackable_blog_two_setting']
+		);
+
+		// The option must not be incorrectly marked as missing.
+		apply_filters( 'pre_option', false, 'stackable_blog_two_setting', false );
+
+		$notoptions = isset( $this->cache['notoptions'] ) ? $this->cache['notoptions'] : array();
+
+		$this->assertArrayNotHasKey( 'stackable_blog_two_setting', $notoptions );
+
+		// Simulate restoring blog 1.
+		$this->cache = array();
+		$this->alloptions = array();
+		$this->wpdb->rows = array(
+			(object) array(
+				'option_name'  => 'stackable_blog_one_setting',
+				'option_value' => 'blog-1-value',
+			),
+		);
+
+		stackable_refresh_option_caches_on_blog_switch( 1, 2, 'restore' );
+
+		$this->assertArrayHasKey(
+			'stackable_blog_one_setting',
+			$GLOBALS['stackable_primed_option_names']
+		);
+		$this->assertArrayNotHasKey(
+			'stackable_blog_two_setting',
+			$GLOBALS['stackable_primed_option_names']
+		);
+		$this->assertContains(
+			'stackable_mark_unsaved_option',
+			$this->captured_filters['pre_option']
+		);
+	}
+
+	/**
+	 * A failed bulk query must preserve the existing primed-option map
+	 * and must not remove the negative-cache filter.
+	 */
+	public function test_failed_query_preserves_primed_options_and_negative_cache_filter() {
+		// Simulate an existing valid primed-option map.
+		$GLOBALS['stackable_primed_option_names'] = array(
+			'stackable_existing_setting' => true,
+		);
+
+		// Register the negative-cache filter.
+		add_filter( 'pre_option', 'stackable_mark_unsaved_option', 10, 3 );
+
+		$this->assertContains(
+			'stackable_mark_unsaved_option',
+			$this->captured_filters['pre_option']
+		);
+
+		// Simulate a database query failure.
+		$this->wpdb->last_error = 'Database query failed';
+
+		stackable_prime_option_caches();
+
+		// The existing map must not be cleared after a failed query.
+		$this->assertSame(
+			array(
+				'stackable_existing_setting' => true,
+			),
+			$GLOBALS['stackable_primed_option_names']
+		);
+
+		// The negative-cache filter must remain registered.
+		$this->assertContains(
+			'stackable_mark_unsaved_option',
+			$this->captured_filters['pre_option']
+		);
+
+		// No option values should have been primed.
+		$this->assertSame( array(), $this->cache );
+	}
+
+	/**
+	 * Oversized options must remain eligible for database retrieval after priming.
+	 */
+	public function test_oversized_option_is_not_marked_missing_after_priming() {
+		$option_value = str_repeat( 'x', 100001 );
+
+		$this->wpdb->rows = array(
+			(object) array(
+				'option_name'  => 'stackable_icon_library',
+				'option_value' => $option_value,
+			),
+		);
+
+		stackable_prime_option_caches();
+
+		// The option name must remain in the existence map.
+		$this->assertArrayHasKey(
+			'stackable_icon_library',
+			$GLOBALS['stackable_primed_option_names']
+		);
+
+		// Its oversized value must not be loaded into the options cache.
+		$this->assertArrayNotHasKey(
+			'stackable_icon_library',
+			$this->cache
+		);
+
+		// The pre_option filter must not mark this existing option as missing.
+		$result = apply_filters(
+			'pre_option',
+			false,
+			'stackable_icon_library',
+			false
+		);
+
+		$this->assertFalse( $result );
+
+		$notoptions = isset( $this->cache['notoptions'] )
+			? $this->cache['notoptions']
+			: array();
+
+		$this->assertArrayNotHasKey(
+			'stackable_icon_library',
+			$notoptions,
+			'An existing oversized option must not be added to notoptions'
+		);
+	}
 }
 
 /**
@@ -174,6 +349,7 @@ class OptionCachesTest_Wpdb {
 	public $options = 'wp_options';
 	public $rows = array();
 	public $queries = array();
+	public $last_error = '';
 
 	public function esc_like( $text ) {
 		return addcslashes( $text, '_%\\' );
@@ -191,19 +367,30 @@ class OptionCachesTest_Wpdb {
 		if ( empty( $this->queries ) ) {
 			return $this->rows;
 		}
-		// Honor the LIKE prefixes from the last prepare(), so a
-		// design-library transient is not returned as a stackable_* row.
-		$likes = $this->queries[ count( $this->queries ) - 1 ][1];
-		$matched = array();
+
+		$args      = $this->queries[ count( $this->queries ) - 1 ][1];
+		$max_bytes = $args[0];
+		$likes     = array_slice( $args, 1 );
+		$matched   = array();
+
 		foreach ( $this->rows as $row ) {
 			foreach ( $likes as $like ) {
 				$prefix = str_replace( '\_', '_', substr( $like, 0, -1 ) );
+
 				if ( strpos( $row->option_name, $prefix ) === 0 ) {
-					$matched[] = $row;
+					$matched_row = clone $row;
+
+					// Simulate the SQL CASE expression that excludes oversized payloads.
+					if ( strlen( $matched_row->option_value ) > $max_bytes ) {
+						$matched_row->option_value = null;
+					}
+
+					$matched[] = $matched_row;
 					break;
 				}
 			}
 		}
+
 		return $matched;
 	}
 }
