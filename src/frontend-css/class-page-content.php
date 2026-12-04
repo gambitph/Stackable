@@ -172,6 +172,21 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 		}
 
 		/**
+		 * The blocks, classes and columns found so far, as a content-state
+		 * array. AJAX that renders blocks with do_blocks() never runs
+		 * the_content, so no capture was started. Injected CSS then uses this.
+		 *
+		 * @return array
+		 */
+		public static function get_state_snapshot() {
+			return array(
+				'blocks' => self::$blocks,
+				'classes' => self::$classes,
+				'max_columns' => self::$max_columns,
+			);
+		}
+
+		/**
 		 * Content we know will be on the page before the <head> is printed
 		 * (the post content, and block widgets in classic themes). Its CSS
 		 * can then be printed in the <head> right away.

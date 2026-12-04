@@ -289,6 +289,7 @@ class FrontendCssTest extends Stackable_TestCase {
 			'last_state' => '',
 			'print_count' => 0,
 			'first_print_in_head' => false,
+			'injected_print_count' => 0,
 		) as $name => $value ) {
 			$prop = $ref->getProperty( $name );
 			$prop->setAccessible( true );
@@ -308,6 +309,23 @@ class FrontendCssTest extends Stackable_TestCase {
 		};
 	}
 
+	private function reset_page_content() {
+		$ref = new ReflectionClass( 'Stackable_Frontend_CSS_Page_Content' );
+		foreach ( array(
+			'blocks' => array(),
+			'classes' => array(),
+			'max_columns' => 0,
+			'content_captures' => array(),
+			'printed_body_classes' => null,
+			'body_classes' => null,
+			'block_depth' => 0,
+		) as $name => $value ) {
+			$prop = $ref->getProperty( $name );
+			$prop->setAccessible( true );
+			$prop->setValue( null, $value );
+		}
+	}
+
 	private function stub_combine_styles_wordpress() {
 		Functions\when( 'plugin_dir_path' )->alias( function( $file ) {
 			return rtrim( dirname( $file ), '/' ) . '/';
@@ -321,6 +339,24 @@ class FrontendCssTest extends Stackable_TestCase {
 		if ( ! class_exists( 'Stackable_Init' ) ) {
 			$this->require_plugin_file( 'src/init.php' );
 		}
+	}
+
+	/**
+	 * AJAX that renders blocks with do_blocks() never runs the_content, so
+	 * no content capture is started. The blocks found while rendering are
+	 * still the state injected CSS should use.
+	 */
+	public function test_blocks_found_without_a_content_capture_are_available_as_injected_css_state() {
+		$this->reset_page_content();
+		$this->assertNull( Stackable_Frontend_CSS_Page_Content::get_content_capture() );
+
+		Stackable_Frontend_CSS_Page_Content::add_known_content(
+			'<!-- wp:stackable/accordion --><div class="stk-block stk-block-accordion"></div>'
+		);
+
+		$state = Stackable_Frontend_CSS_Page_Content::get_state_snapshot();
+		$this->assertArrayHasKey( 'accordion', $state['blocks'] );
+		$this->assertArrayHasKey( 'stk-block-accordion', $state['classes'] );
 	}
 
 	public function test_content_capture_collects_blocks_classes_and_columns() {

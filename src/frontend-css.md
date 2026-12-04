@@ -41,6 +41,7 @@ The injected-block loader loads the color scheme rules when markup that scripts 
    Later prints of extra block styles (widgets, `enqueue_frontend_assets_for_content()`) are still combined.
 5. Content added after the page loads:
    - Content rendered over AJAX or the REST API brings its own CSS, limited to that content so it doesn't restyle the page (`Stackable_Frontend_CSS_Injected_Content`).
+     AJAX that renders blocks with `do_blocks()` (no `the_content`) still gets that CSS from the blocks found while rendering.
      Its `:root` custom properties go on the outermost injected elements, so the elements inside inherit them like they would from `:root`.
    - A small script, the injected-block loader, loads the stylesheets of Stackable blocks that scripts add to the page, e.g. HTML copied from another page (`src/frontend-css/injected-loader.js`, printed by `Stackable_Frontend_CSS_Injected_Loader`).
 
