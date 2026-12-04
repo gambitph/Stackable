@@ -979,7 +979,7 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			return $block_content;
 		}
 
-		public function get_apply_typography_to() {
+		public static function get_apply_typography_to() {
 			$apply_global_typography_to = get_option( 'stackable_global_typography_apply_to' );
 			return ! $apply_global_typography_to ? 'blocks-stackable-native' : $apply_global_typography_to;
 		}
