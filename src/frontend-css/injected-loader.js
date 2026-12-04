@@ -58,20 +58,10 @@ const loadFile = ( file, isPremium = false ) => {
 	ourStyle.parentNode.insertBefore( link, insertBefore )
 }
 
-// A copy of a block already on the page (e.g. carousel slides cloned by its
-// script) is already styled: two elements have its unique stk-1234abc class.
-const isCopyOfBlockOnPage = element => {
-	const uniqueClass = getClasses( element ).match( /\bstk-[\da-f]{7}\b/ )
-	if ( ! uniqueClass ) {
-		return false
-	}
-	return document.getElementsByClassName( uniqueClass[ 0 ] ).length > 1
-}
-
 const loadBlockFiles = element => {
 	// e.g. "wp-block-stackable-heading" => "heading"
 	const blockClass = getClasses( element ).match( /wp-block-stackable-([\w-]+)/ )
-	if ( ! blockClass || isCopyOfBlockOnPage( element ) ) {
+	if ( ! blockClass ) {
 		return
 	}
 	const blockName = blockClass[ 1 ]
