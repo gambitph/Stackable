@@ -372,8 +372,13 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Printer' ) ) {
 				$content_state = Stackable_Frontend_CSS_Page_Content::get_content_capture();
 			}
 
+			// admin-ajax often calls do_blocks() and never the_content, so no
+			// capture was started. Use the blocks found while rendering.
 			if ( $content_state === null ) {
-				return false;
+				$content_state = Stackable_Frontend_CSS_Page_Content::get_state_snapshot();
+				if ( ! count( $content_state['blocks'] ) ) {
+					return false;
+				}
 			}
 
 			$handles = self::get_handles_for_late_css( $content_state );
