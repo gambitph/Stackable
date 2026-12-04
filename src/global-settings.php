@@ -72,16 +72,17 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 				 * @since 2.17.1
 				 */
 				// Don't do anything if we don't have any global typography.
-				$typography = get_option( 'stackable_global_typography' );
-				if ( ! empty( $typography ) && is_array( $typography ) ) {
+				if ( $this->has_global_typography() ) {
 					$this->force_typography = get_option( 'stackable_global_force_typography' );
 					add_action( 'after_setup_theme', array( $this, 'typography_parse_global_styles' ) );
-				}
 
-				// For some native blocks, add a note that they're core blocks.
-				// Only do this when we need to style native blocks.
-				if ( is_frontend() && in_array( $this->get_apply_typography_to(), array( 'blocks-stackable-native', 'blocks-all' ) ) ) {
-					add_filter( 'render_block', array( $this, 'typography_detect_native_blocks' ), 10, 2 );
+					// For some native blocks, add a note that they're core blocks.
+					// Only do this when we need to style native blocks.
+					// is_frontend() so AJAX/REST renders (the outer condition
+					// also covers wp_doing_ajax) do not add the native-block class.
+					if ( is_frontend() && in_array( $this->get_apply_typography_to(), array( 'blocks-stackable-native', 'blocks-all' ), true ) ) {
+						add_filter( 'render_block', array( $this, 'typography_detect_native_blocks' ), 10, 2 );
+					}
 				}
 
 				// Fixes columns issue with Native Posts block.
@@ -564,6 +565,25 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 		/**-----------------------------------------------------------------------------
 		 * Typography functions
 		 *-----------------------------------------------------------------------------*/
+
+		/**
+		 * Whether any typography styles are actually configured.
+		 *
+		 * @return boolean
+		 */
+		public function has_global_typography() {
+			$typography = get_option( 'stackable_global_typography' );
+			if ( empty( $typography ) || ! is_array( $typography ) ) {
+				return false;
+			}
+
+			$active = isset( $typography[0] ) ? $typography[0] : null;
+			if ( empty( $active ) || ! is_array( $active ) ) {
+				return false;
+			}
+
+			return ! empty( array_filter( $active ) );
+		}
 
 		/**
 		 * Add our global typography styles in the frontend.

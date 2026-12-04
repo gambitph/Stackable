@@ -1,0 +1,83 @@
+name: E2E Shards
+
+# Runs the Free Playwright suite for one PHP/WP pair, split across parallel
+# shards. Called by e2e-tests.yml, which builds the plugin once and shares it.
+on:
+  workflow_call:
+    inputs:
+      php_version:
+        required: true
+        type: string
+      wp_version:
+        required: true
+        type: string
+
+jobs:
+  shard:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each shard boots its own Playground server, so shards can't affect
+        # each other. The shard count comes from this list (strategy.job-total).
+        shard: [ 1, 2, 3, 4 ]
+    name: Shard ${{ matrix.shard }}/${{ strategy.job-total }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Restore plugin build
+        uses: actions/download-artifact@v4
+        with:
+          name: stackable-e2e-build
+      - name: Extract plugin build
+        run: tar -xzf stackable-e2e-build.tar.gz
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps
+      - name: Set the version suffix for the output
+        run: echo VERSION_SUFFIX=${GITHUB_REF_NAME//\//-} >> $GITHUB_ENV
+      - name: Cache Playwright Browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-playwright-
+      - name: Install Playwright Browsers
+        timeout-minutes: 15
+        run: |
+          for attempt in 1 2 3; do
+            npx playwright install chromium --with-deps && exit 0
+            echo "Playwright install failed on attempt $attempt"
+            sleep $((attempt * 30))
+          done
+          exit 1
+      - name: Run free Playwright e2e suite
+        id: run-playwright-tests
+        env:
+          WP_PHP_VERSION: ${{ inputs.php_version }}
+          WP_VERSION: ${{ inputs.wp_version }}
+        # --max-failures stops a broken build early instead of retrying every test.
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/${{ strategy.job-total }} --max-failures=5
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && steps.run-playwright-tests.outcome == 'failure' }}
+        id: artifact-upload-step
+        with:
+          name: playwright-report-php_${{ inputs.php_version }}-wp_${{ inputs.wp_version }}-shard_${{ matrix.shard }}-${{ env.VERSION_SUFFIX }}
+          path: playwright-report/
+          overwrite: true
+          retention-days: 30
+      - uses: markpatterson27/markdown-to-output@v1
+        id: mto
+        if: ${{ !cancelled() && steps.run-playwright-tests.outcome == 'failure' }}
+        with:
+          filepath: ./playwright-stk/errors.md
+      - name: Add test results to summary
+        if: ${{ !cancelled() && steps.run-playwright-tests.outcome == 'failure' }}
+        run: |
+          echo "${{ steps.mto.outputs.body }}" >> $GITHUB_STEP_SUMMARY
+          echo "Report: [playwright-report-php_${{ inputs.php_version }}-wp_${{ inputs.wp_version }}-shard_${{ matrix.shard }}-${{ env.VERSION_SUFFIX }}.zip](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts/${{ steps.artifact-upload-step.outputs.artifact-id }})" >> $GITHUB_STEP_SUMMARY

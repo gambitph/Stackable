@@ -3,10 +3,26 @@ name: E2E Tests
 on:
   push:
     branches: [ master, develop ]
+    # Docs-only changes can't break the plugin, so skip the slow E2E run.
+    # (`paths-ignore` leaves the check "pending" forever if it is ever made a
+    # required status check. `develop` has none today.)
+    paths-ignore:
+      - '**.md'
+      - '**.MD'
+      - '.cursor/**'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
   pull_request:
     branches: [ master, develop ]
+    paths-ignore:
+      - '**.md'
+      - '**.MD'
+      - '.cursor/**'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
 
-# One run per PR or branch. A new push cancels the previous run.
+# A newer run on the same PR or branch (including develop/master) cancels the
+# older in-progress run, so only the latest commit gets tested.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -33,10 +49,12 @@ jobs:
           path: /tmp/stackable-e2e-build.tar.gz
           retention-days: 1
 
+  # Each PHP/WP pair runs in its own reusable workflow, which splits the suite
+  # into parallel shards. The pairs live here, between the markers, because
+  # tools/playwright-test-matrix.js rewrites them on release (a second matrix
+  # axis next to them would be overwritten by the later pair).
   test:
     needs: build
-    timeout-minutes: 60
-    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -48,63 +66,10 @@ jobs:
             wp_version: '6.9'
           # stackable-playwright-matrix-end
     name: Free e2e PHP ${{ matrix.php_version }} WP ${{ matrix.wp_version }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: lts/*
-          cache: npm
-          cache-dependency-path: package-lock.json
-      - name: Restore plugin build
-        uses: actions/download-artifact@v4
-        with:
-          name: stackable-e2e-build
-      - name: Extract plugin build
-        run: tar -xzf stackable-e2e-build.tar.gz
-      - name: Install dependencies
-        run: npm ci --legacy-peer-deps
-      - name: Set the version suffix for the output
-        run: echo VERSION_SUFFIX=${GITHUB_REF_NAME//\//-} >> $GITHUB_ENV
-      - name: Cache Playwright Browsers
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/ms-playwright
-          key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-playwright-
-      - name: Install Playwright Browsers
-        timeout-minutes: 15
-        run: |
-          for attempt in 1 2 3; do
-            npx playwright install chromium --with-deps && exit 0
-            echo "Playwright install failed on attempt $attempt"
-            sleep $((attempt * 30))
-          done
-          exit 1
-      - name: Run free Playwright e2e suite
-        id: run-playwright-tests
-        env:
-          WP_PHP_VERSION: ${{ matrix.php_version }}
-          WP_VERSION: ${{ matrix.wp_version }}
-        run: npm run test:e2e
-      - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && steps.run-playwright-tests.outcome == 'failure' }}
-        id: artifact-upload-step
-        with:
-          name: playwright-report-php_${{ matrix.php_version }}-wp_${{ matrix.wp_version }}-${{ env.VERSION_SUFFIX }}
-          path: playwright-report/
-          overwrite: true
-          retention-days: 30
-      - uses: markpatterson27/markdown-to-output@v1
-        id: mto
-        if: ${{ !cancelled() && steps.run-playwright-tests.outcome == 'failure' }}
-        with:
-          filepath: ./playwright-stk/errors.md
-      - name: Add test results to summary
-        if: ${{ !cancelled() && steps.run-playwright-tests.outcome == 'failure' }}
-        run: |
-          echo "${{ steps.mto.outputs.body }}" >> $GITHUB_STEP_SUMMARY
-          echo "Report: [playwright-report-php_${{ matrix.php_version }}-wp_${{ matrix.wp_version }}-${{ env.VERSION_SUFFIX }}.zip](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts/${{ steps.artifact-upload-step.outputs.artifact-id }})" >> $GITHUB_STEP_SUMMARY
+    uses: ./.github/workflows/e2e-shards.yml
+    with:
+      php_version: ${{ matrix.php_version }}
+      wp_version: ${{ matrix.wp_version }}
 
   # Frontend CSS loading: block stylesheets only style their own block,
   # block detection, the legacy flag, the stackable_force_css_load filter

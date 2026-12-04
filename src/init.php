@@ -165,6 +165,32 @@ if ( ! class_exists( 'Stackable_Init' ) ) {
 		}
 
 		/**
+		 * Register styles before WordPress collects assets for the editor iframe.
+		 * The Site Editor collects iframe assets before it fires
+		 * `enqueue_block_editor_assets`, unlike the normal post editor.
+		 *
+		 * @return void
+		 */
+		public function register_block_editor_styles() {
+			// Preserve any inline CSS already attached when this is called a second time.
+			if ( wp_style_is( 'ugb-block-editor-css', 'registered' ) ) {
+				return;
+			}
+
+			wp_register_style(
+				'ugb-block-editor-css',
+				plugins_url( 'dist/editor_blocks.css', STACKABLE_FILE ),
+				apply_filters( 'stackable_editor_css_dependencies', array( 'wp-edit-blocks' ) ),
+				STACKABLE_VERSION
+			);
+
+			$inline_css = apply_filters( 'stackable_inline_editor_styles', '' );
+			if ( ! empty( $inline_css ) ) {
+				wp_add_inline_style( 'ugb-block-editor-css', $inline_css );
+			}
+		}
+
+		/**
 		 * This is an earlier conditional css loader in the frontend so that we
 		 * can load the frontend styles in the head. This is to prevent CLS.
 		 *
@@ -419,19 +445,8 @@ if ( ! class_exists( 'Stackable_Init' ) ) {
 			wp_set_script_translations( 'ugb-stk', STACKABLE_I18N );
 			wp_set_script_translations( 'ugb-block-js', STACKABLE_I18N );
 
-			// Backend editor only styles.
-			wp_register_style(
-				'ugb-block-editor-css',
-				plugins_url( 'dist/editor_blocks.css', STACKABLE_FILE ),
-				apply_filters( 'stackable_editor_css_dependencies', array( 'wp-edit-blocks' ) ),
-				STACKABLE_VERSION
-			);
-
-			// Backend editor only inline styles.
-			$inline_css = apply_filters( 'stackable_inline_editor_styles', '' );
-			if ( ! empty( $inline_css ) ) {
-				wp_add_inline_style( 'ugb-block-editor-css', $inline_css );
-			}
+			// Keep the normal post editor on the same CSS registration path.
+			$this->register_block_editor_styles();
 
 			$version_parts = explode( '-', STACKABLE_VERSION );
 
@@ -479,6 +494,12 @@ if ( ! class_exists( 'Stackable_Init' ) ) {
 
 		// Ensure that block style inheritance styles comes after the editor block styles.
 		function enqueue_style_in_editor() {
+			// The Site Editor reaches this hook while WordPress is collecting iframe assets,
+			// before `enqueue_block_editor_assets` has registered Stackable's styles.
+			// This also enqueues the responsive stylesheet, which depends on the base stylesheet.
+			self::register_frontend_assets();
+			$this->register_block_editor_styles();
+
 			wp_enqueue_style( 'ugb-block-editor-css' );
 			wp_enqueue_style( 'ugb-block-style-inheritance-nodep' );
 		}

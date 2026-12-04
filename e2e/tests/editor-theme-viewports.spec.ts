@@ -93,7 +93,7 @@ test.describe( 'Editor theme viewports', () => {
 		}
 	} )
 
-	test( 'tablet preview uses theme viewport settings for Stackable styles', async ( {
+	test( 'tablet preview uses theme viewport settings for Stackable styles', { tag: '@free-only' }, async ( {
 		page,
 		editor,
 	} ) => {

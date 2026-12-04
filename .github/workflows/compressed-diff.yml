@@ -3,14 +3,26 @@ name: Compressed Size
 on:
   pull_request:
     branches: [ master, develop ]
+    # Docs-only changes don't change the bundle size, so skip the two builds.
+    paths-ignore:
+      - '**.md'
+      - '**.MD'
+      - '.cursor/**'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+
+# A new push to a PR cancels that PR's older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v2
-    - uses: actions/checkout@v2 # Checkout the Stackable Premium repo.
+    - uses: actions/checkout@v4
+    - uses: actions/checkout@v4 # Checkout the Stackable Premium repo.
       with:
         repository: 'bfintal/Stackable-Premium'
         ref: 'develop'
@@ -23,6 +35,8 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: lts/*
+        cache: npm
+        cache-dependency-path: package-lock.json
     - uses: preactjs/compressed-size-action@v2
       with:
         repo-token: "${{ secrets.GITHUB_TOKEN }}"
