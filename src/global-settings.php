@@ -51,9 +51,9 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			add_action( 'admin_init', array( $this, 'register_global_settings' ) );
 			add_action( 'rest_api_init', array( $this, 'register_global_settings' ) );
 
-			// Also over AJAX, blocks rendered there carry their CSS (see
-			// Stackable_Frontend_CSS_Printer), which needs the global styles too.
-			if ( is_frontend() || wp_doing_ajax() ) {
+			// Also over AJAX and frontend REST requests, blocks rendered there carry
+			// their CSS (see Stackable_Frontend_CSS_Printer), which needs the global styles too.
+			if ( is_frontend() || Stackable_Frontend_CSS_Injected_Content::is_injected_request() ) {
 
 				/**
 				 * Color hooks
@@ -144,10 +144,9 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 					'left' => array( 'type' => 'number', 'default' => '' ),
 				)
 			);
-
 			return Stackable_Global_Settings::create_global_schema( $four_range_type );
 		}
-		
+
 		/**
 		 * This function defines a schema for a string four-range type and utilizes the
 		 * `create_global_schema` function to generate the complete schema.
@@ -712,13 +711,13 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 				$this->form_tag_selector( 'li' ), // Core lists
 				$this->form_tag_selector( 'td' )  // Core table cells
 			);
-		
+
 			// Add 'html' only if is_apply_body_to_html is true
 			$is_apply_body_to_html = get_option( 'stackable_is_apply_body_to_html' );
 			if ( $is_apply_body_to_html ) {
 				$selectors[] = 'html';
 			}
-		
+
 			return $selectors;
 		}
 

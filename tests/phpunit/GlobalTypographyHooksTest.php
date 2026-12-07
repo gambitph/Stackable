@@ -16,19 +16,35 @@ class GlobalTypographyHooksTest extends Stackable_TestCase {
 	 */
 	protected $options = array();
 
+	/**
+	 * Original GET request parameters.
+	 *
+	 * @var array
+	 */
+	private $original_get;
+
 	protected function set_up() {
 		parent::set_up();
+
 		$this->options = array();
+		$this->original_get = $_GET;
+
 		$GLOBALS['stackable_phpunit_is_frontend'] = false;
+
 		Functions\when( 'get_option' )->alias( function( $name, $default = false ) {
 			return array_key_exists( $name, $this->options ) ? $this->options[ $name ] : $default;
 		} );
-		// Constructor also runs on AJAX so reprinted blocks keep global styles.
+
 		Functions\when( 'wp_doing_ajax' )->justReturn( false );
+		Functions\when( 'wp_is_json_request' )->justReturn( false );
+
+		// Load the injected-request predicate before global settings.
+		$this->require_plugin_file( 'src/frontend-css.php' );
 		$this->require_plugin_file( 'src/global-settings.php' );
 	}
 
 	protected function tear_down() {
+		$_GET = $this->original_get;
 		unset( $GLOBALS['stackable_phpunit_is_frontend'] );
 		parent::tear_down();
 	}
@@ -91,5 +107,31 @@ class GlobalTypographyHooksTest extends Stackable_TestCase {
 		$this->options['stackable_global_typography_apply_to'] = 'blocks-stackable';
 		new Stackable_Global_Settings();
 		$this->assertArrayNotHasKey( 'render_block', $this->captured_filters );
+	}
+
+	public function test_global_color_and_typography_styles_are_registered_for_frontend_rest_requests() {
+		Functions\when( 'wp_is_json_request' )->justReturn( true );
+
+		$settings = new Stackable_Global_Settings();
+
+		$this->assertContains(
+			array( $settings, 'color_add_global_styles' ),
+			$this->captured_filters['stackable_inline_styles_nodep']
+		);
+
+		$this->assertContains(
+			array( $settings, 'typography_add_global_styles' ),
+			$this->captured_filters['stackable_inline_styles_nodep']
+		);
+	}
+
+	public function test_global_color_and_typography_styles_are_not_registered_for_editor_rest_previews() {
+		Functions\when( 'wp_is_json_request' )->justReturn( true );
+
+		$_GET['context'] = 'edit';
+
+		new Stackable_Global_Settings();
+
+		$this->assertArrayNotHasKey( 'stackable_inline_styles_nodep', $this->captured_filters );
 	}
 }
