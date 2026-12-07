@@ -1,22 +1,9 @@
-import { getCleanAttributes, STACKABLE_FILTERS } from './blocks'
+import { getCleanAttributes } from './blocks'
+import { getBlockStyleAttributesFilter } from './block-style-attributes'
 
 import { select } from '@wordpress/data'
 
-const BLOCK_STYLES_FILTER = {
-	'stackable/column': [ 'columnWidth', 'columnAdjacentCount' ],
-	'stackable/table-of-contents': [ 'text', 'headings' ],
-	'stackable/icon-list-item': [ 'parentUniqueId' ],
-}
-
-export const getBlockStyleAttributesFilter = ( blockName, additionalFilters = [] ) => {
-	return [
-		'uniqueId',
-		'anchor',
-		...( STACKABLE_FILTERS[ blockName ] || [] ),
-		...( BLOCK_STYLES_FILTER[ blockName ] || [] ),
-		...additionalFilters,
-	]
-}
+export { getBlockStyleAttributesFilter }
 
 export const isBlockStyleAttributesModified = ( blockName, styleSlug, _blockAttrs ) => {
 	const blockStyleAttrs = select( 'stackable/global-block-styles' ).getBlockStyles( blockName )?.find( item => item.slug === styleSlug )?.nonCssAttributes || {}
