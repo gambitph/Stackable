@@ -11,9 +11,13 @@ use Brain\Monkey\Functions;
 class FrontendCssTest extends Stackable_TestCase {
 
 	private $dir;
+	private $original_wp_styles;
+	private $had_wp_styles;
 
 	protected function set_up() {
 		parent::set_up();
+		$this->had_wp_styles = array_key_exists( 'wp_styles', $GLOBALS );
+		$this->original_wp_styles = $this->had_wp_styles ? $GLOBALS['wp_styles'] : null;
 		Functions\when( 'is_admin' )->justReturn( false );
 		Functions\when( 'wp_doing_ajax' )->justReturn( false );
 		$this->require_plugin_file( 'src/frontend-css.php' );
@@ -25,6 +29,11 @@ class FrontendCssTest extends Stackable_TestCase {
 	protected function tear_down() {
 		array_map( 'unlink', glob( $this->dir . '/*' ) );
 		rmdir( $this->dir );
+		if ( $this->had_wp_styles ) {
+			$GLOBALS['wp_styles'] = $this->original_wp_styles;
+		} else {
+			unset( $GLOBALS['wp_styles'] );
+		}
 		parent::tear_down();
 	}
 
@@ -425,5 +434,77 @@ class FrontendCssTest extends Stackable_TestCase {
 
 		$this->assertArrayHasKey( 'heading', $second_state['blocks'] );
 		$this->assertArrayHasKey( 'stk-second-post', $second_state['classes'] );
+	}
+
+	public function test_combined_css_is_scoped_to_each_content_capture() {
+		$this->reset_printer();
+		$this->reset_page_content();
+
+		$css_path = $this->write(
+			'.stk-heading{color:red}.stk-first-post{color:blue}.stk-second-post{color:green}',
+			array(
+				"r\t\tstk-heading\t.stk-heading\tcolor:red",
+				"r\t\tstk-first-post\t.stk-first-post\tcolor:blue",
+				"r\t\tstk-second-post\t.stk-second-post\tcolor:green",
+			)
+		);
+
+		global $wp_styles;
+		$wp_styles = new class( $css_path ) {
+			public $done = array();
+			public $registered = array();
+			private $css_path;
+
+			public function __construct( $css_path ) {
+				$this->css_path = $css_path;
+			}
+
+			public function get_data( $handle = '', $key = '' ) {
+				if ( $handle === 'stk-block-heading' && $key === Stackable_Frontend_CSS_Stylesheets::FILE_PATH_KEY ) {
+					return $this->css_path;
+				}
+
+				if ( strpos( $handle, 'stk-block-' ) === 0 && $key === Stackable_Frontend_CSS_Stylesheets::PRINT_ORDER_KEY ) {
+					return 100;
+				}
+
+				return false;
+			}
+		};
+
+		// First post.
+		Stackable_Frontend_CSS_Page_Content::begin_content_capture();
+		Stackable_Frontend_CSS_Page_Content::add_known_content(
+			'<!-- wp:stackable/heading --><div class="stk-heading stk-first-post"></div>'
+		);
+		$first_state = Stackable_Frontend_CSS_Page_Content::end_content_capture();
+
+		$first_css = Stackable_Frontend_CSS_Printer::get_combined_css(
+			array( 'stk-block-heading' ),
+			$first_state
+		);
+
+		// Second post uses the same block, but has different classes.
+		Stackable_Frontend_CSS_Page_Content::begin_content_capture();
+		Stackable_Frontend_CSS_Page_Content::add_known_content(
+			'<!-- wp:stackable/heading --><div class="stk-heading stk-second-post"></div>'
+		);
+		$second_state = Stackable_Frontend_CSS_Page_Content::end_content_capture();
+
+		$second_css = Stackable_Frontend_CSS_Printer::get_combined_css(
+			array( 'stk-block-heading' ),
+			$second_state
+		);
+
+		// Both posts must receive the shared Heading rule.
+		$this->assertStringContainsString( '.stk-heading{color:red}', $first_css );
+		$this->assertStringContainsString( '.stk-heading{color:red}', $second_css );
+
+		// Each post must only receive rules matching its own classes.
+		$this->assertStringContainsString( '.stk-first-post{color:blue}', $first_css );
+		$this->assertStringNotContainsString( '.stk-first-post{color:blue}', $second_css );
+
+		$this->assertStringContainsString( '.stk-second-post{color:green}', $second_css );
+		$this->assertStringNotContainsString( '.stk-second-post{color:green}', $first_css );
 	}
 }
