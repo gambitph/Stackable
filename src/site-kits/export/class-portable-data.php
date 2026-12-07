@@ -13,6 +13,39 @@ if ( ! class_exists( 'Stackable_Site_Kit_Portable_Data' ) ) {
 	class Stackable_Site_Kit_Portable_Data {
 
 		/**
+		 * Convert current-site block links to root-relative paths.
+		 *
+		 * @param string $content Serialized block markup.
+		 * @return string
+		 */
+		public static function localize_site_links( $content ) {
+			if ( ! is_string( $content ) || '' === $content || ! function_exists( 'home_url' ) ) {
+				return $content;
+			}
+
+			$site = parse_url( home_url( '/' ) );
+			if ( empty( $site['host'] ) ) {
+				return $content;
+			}
+
+			$content = preg_replace_callback(
+				'~(\\bhref\\s*=\\s*)(["\'])(https?://[^"\']+)\\2~i',
+				function( $matches ) use ( $site ) {
+					return $matches[1] . $matches[2] . self::relative_site_url( $matches[3], $site ) . $matches[2];
+				},
+				$content
+			);
+
+			return preg_replace_callback(
+				'~("(?:url|href|[^"\\s]*(?:link|button)[^"\\s]*url)"\\s*:\\s*")(https?://[^"]+)(")~i',
+				function( $matches ) use ( $site ) {
+					return $matches[1] . self::relative_site_url( $matches[2], $site ) . $matches[3];
+				},
+				$content
+			);
+		}
+
+		/**
 		 * Normalize a WordPress identifier to the package slug grammar.
 		 *
 		 * @param mixed  $value Source identifier.
@@ -90,6 +123,24 @@ if ( ! class_exists( 'Stackable_Site_Kit_Portable_Data' ) ) {
 				}
 			}
 			unset( $block );
+		}
+
+		private static function relative_site_url( $url, $site ) {
+			$parts = parse_url( $url );
+			$site_port = isset( $site['port'] ) ? (int) $site['port'] : null;
+			$url_port = isset( $parts['port'] ) ? (int) $parts['port'] : null;
+			if ( empty( $parts['host'] ) || strtolower( $parts['host'] ) !== strtolower( $site['host'] ) || $url_port !== $site_port ) {
+				return $url;
+			}
+
+			$path = isset( $parts['path'] ) && '' !== $parts['path'] ? $parts['path'] : '/';
+			if ( preg_match( '/\\.(?:avif|gif|jpe?g|png|svg|webp|mp4|webm|mp3|wav|ogg|pdf|woff2?|ttf|otf)$/i', $path ) ) {
+				return $url;
+			}
+
+			return $path
+				. ( isset( $parts['query'] ) ? '?' . $parts['query'] : '' )
+				. ( isset( $parts['fragment'] ) ? '#' . $parts['fragment'] : '' );
 		}
 
 		/**

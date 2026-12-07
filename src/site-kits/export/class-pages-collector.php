@@ -40,7 +40,7 @@ if ( ! class_exists( 'Stackable_Site_Kit_Pages_Collector' ) ) {
 					'title' => (string) $post->post_title,
 					'status' => $this->normalize_status( $post->post_status ),
 					'template' => $this->normalize_template( get_page_template_slug( $post->ID ), $post->ID ),
-					'content' => Stackable_Site_Kit_Portable_Data::localize_pattern_references( $this->media->localize_content( $post->post_content ), $this->warnings, '/pages/content' ),
+					'content' => Stackable_Site_Kit_Portable_Data::localize_pattern_references( Stackable_Site_Kit_Portable_Data::localize_site_links( $this->media->localize_content( $post->post_content ) ), $this->warnings, '/pages/content' ),
 					'meta' => Stackable_Site_Kit_Portable_Data::as_object( $this->media->localize_value( $this->collect_meta( $post->ID ) ) ),
 				);
 

@@ -16,6 +16,14 @@ class SiteKitPluginImporterTest extends Stackable_TestCase {
 		Functions\when( 'current_user_can' )->justReturn( true );
 	}
 
+	public function test_preflight_loads_wordpress_filesystem_api() {
+		Functions\when( 'get_plugins' )->justReturn( array() );
+		$importer = new Stackable_Site_Kit_Plugin_Importer( new class() {} );
+
+		$this->assertTrue( $importer->preflight( array( 'plugins' => array() ), $this->plan() ) );
+		$this->assertTrue( function_exists( 'request_filesystem_credentials' ) );
+	}
+
 	public function test_adapter_registered_after_preflight_cannot_import_unsnapshotted_settings() {
 		Functions\when( 'get_plugins' )->justReturn( array() );
 		Functions\when( 'is_plugin_active' )->justReturn( false );

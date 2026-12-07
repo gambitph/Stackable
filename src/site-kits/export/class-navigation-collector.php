@@ -173,7 +173,7 @@ if ( ! class_exists( 'Stackable_Site_Kit_Navigation_Collector' ) ) {
 					'slug' => Stackable_Site_Kit_Portable_Data::slug( $post->post_name, 'navigation-' . $post->ID ),
 					'title' => (string) $post->post_title,
 					'status' => $post->post_status,
-					'content' => $this->portable_navigation_content( $this->media->localize_content( $post->post_content ) ),
+					'content' => $this->portable_navigation_content( Stackable_Site_Kit_Portable_Data::localize_site_links( $this->media->localize_content( $post->post_content ) ) ),
 				);
 			}
 

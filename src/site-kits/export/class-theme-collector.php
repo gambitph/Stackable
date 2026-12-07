@@ -81,7 +81,7 @@ if ( ! class_exists( 'Stackable_Site_Kit_Theme_Collector' ) ) {
 					'type' => $post_type,
 					'title' => isset( $template->title ) ? (string) $template->title : '',
 					'status' => isset( $template->status ) ? $template->status : 'publish',
-					'content' => $this->portable_template_content( $this->media->localize_content( isset( $template->content ) ? $template->content : '' ) ),
+					'content' => $this->portable_template_content( Stackable_Site_Kit_Portable_Data::localize_site_links( $this->media->localize_content( isset( $template->content ) ? $template->content : '' ) ) ),
 				);
 
 				if ( 'wp_template' === $post_type ) {

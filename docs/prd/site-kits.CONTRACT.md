@@ -267,6 +267,7 @@ This lets a Site Kit author extract the archive directly into `library/src/site-
 The writer uses `ZipArchive` when available and WordPress's bundled PclZip implementation as the fallback.
 
 Local attachment URLs are rewritten to `assets/...` paths and copied into the archive.
+Absolute links to the current site's non-media URLs are rewritten to root-relative paths in exported block content, while external links remain unchanged.
 Navigation blocks that reference pages replace source-site post IDs and URLs with the `stkSiteKitPage` page-slug token.
 The importer resolves that token after package pages have been upserted.
 Template navigation blocks replace source `ref` IDs with `stkSiteKitNavigation` navigation-slug tokens.

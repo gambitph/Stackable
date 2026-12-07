@@ -45,6 +45,7 @@ class SiteKitExporterTest extends Stackable_TestCase {
 	protected function set_up() {
 		parent::set_up();
 		$this->require_plugin_file( 'src/site-kits/export/index.php' );
+		Functions\when( 'home_url' )->justReturn( 'https://localhost' );
 	}
 
 	public function test_exports_canonical_package_and_media_archive() {
@@ -155,6 +156,18 @@ class SiteKitExporterTest extends Stackable_TestCase {
 		$this->assertIsArray( $data->list );
 		$this->assertObjectNotHasProperty( 'handle', $data );
 		$this->assertSame( 'non_portable_value', $warnings[0]['code'] );
+	}
+
+	public function test_localizes_current_site_block_links_only() {
+		$content = '<!-- wp:stackable/button {"buttonUrl":"https://localhost/contact-us?source=home#form"} --><a href="https://localhost/contact-us">Contact</a><a href="https://example.com/contact-us">External</a><a href="https://localhost/download.pdf">Download</a><img src="https://localhost/wp-content/uploads/image.jpg"><!-- /wp:stackable/button -->';
+
+		$localized = Stackable_Site_Kit_Portable_Data::localize_site_links( $content );
+
+		$this->assertStringContainsString( '"buttonUrl":"/contact-us?source=home#form"', $localized );
+		$this->assertStringContainsString( 'href="/contact-us"', $localized );
+		$this->assertStringContainsString( 'href="https://example.com/contact-us"', $localized );
+		$this->assertStringContainsString( 'href="https://localhost/download.pdf"', $localized );
+		$this->assertStringContainsString( 'src="https://localhost/wp-content/uploads/image.jpg"', $localized );
 	}
 
 	public function test_navigation_rewrite_does_not_change_non_page_link_with_matching_id() {

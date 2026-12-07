@@ -39,7 +39,7 @@ if ( ! class_exists( 'Stackable_Site_Kit_Patterns_Collector' ) ) {
 					'slug' => Stackable_Site_Kit_Portable_Data::slug( $post->post_name ? $post->post_name : $post->post_title, 'pattern-' . $post->ID ),
 					'title' => (string) $post->post_title,
 					'status' => $post->post_status,
-					'content' => Stackable_Site_Kit_Portable_Data::localize_pattern_references( $this->media->localize_content( $post->post_content ), $this->warnings, '/patterns/content' ),
+					'content' => Stackable_Site_Kit_Portable_Data::localize_pattern_references( Stackable_Site_Kit_Portable_Data::localize_site_links( $this->media->localize_content( $post->post_content ) ), $this->warnings, '/patterns/content' ),
 				);
 			}
 

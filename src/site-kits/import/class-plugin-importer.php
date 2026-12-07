@@ -166,7 +166,7 @@ if ( ! class_exists( 'Stackable_Site_Kit_Plugin_Importer' ) ) {
 		}
 
 		private function load_plugin_api() {
-			foreach ( array( 'plugin.php', 'plugin-install.php', 'class-wp-upgrader.php' ) as $file ) {
+			foreach ( array( 'file.php', 'plugin.php', 'plugin-install.php', 'class-wp-upgrader.php' ) as $file ) {
 				$path = ABSPATH . 'wp-admin/includes/' . $file;
 				if ( file_exists( $path ) ) {
 					require_once $path;

@@ -24,6 +24,7 @@ class SiteKitNavigationPortabilityTest extends Stackable_TestCase {
 		$this->require_plugin_file( 'src/site-kits/export/class-portable-data.php' );
 		$this->require_plugin_file( 'src/site-kits/export/class-theme-collector.php' );
 		$this->require_plugin_file( 'src/site-kits/export/class-navigation-collector.php' );
+		Functions\when( 'home_url' )->justReturn( 'https://localhost' );
 		Functions\when( 'wp_list_pluck' )->alias( function( $items, $field ) {
 			return array_map( function( $item ) use ( $field ) {
 				return $item->{$field};
