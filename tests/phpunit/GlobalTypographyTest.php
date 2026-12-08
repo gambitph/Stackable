@@ -57,4 +57,45 @@ class GlobalTypographyTest extends Stackable_TestCase {
 			$settings->get_font_family( 'Georgia, serif' )
 		);
 	}
+
+	public function test_get_font_family_preserves_commas_inside_quoted_font_names() {
+		$settings = new Stackable_Global_Settings();
+
+		$this->assertSame(
+			'"Acme, Inc Co", serif',
+			$settings->get_font_family( '"Acme, Inc Co", serif' )
+		);
+	}
+
+	public function test_get_font_family_preserves_escaped_quotes_and_commas() {
+		$settings = new Stackable_Global_Settings();
+
+		$this->assertSame(
+			'"Font \"One, Two\"", serif',
+			$settings->get_font_family( '"Font \"One, Two\"", serif' )
+		);
+
+		$this->assertSame(
+			'"Font\, Name", serif',
+			$settings->get_font_family( 'Font\, Name, serif' )
+		);
+	}
+
+	public function test_generate_typography_styles_does_not_duplicate_default_font_size_unit() {
+		$settings = new Stackable_Global_Settings();
+
+		$css = $settings->generate_typography_styles(
+			'.test-typography',
+			array(
+				'fontSize' => '33px',
+			)
+		);
+
+		$this->assertStringContainsString(
+			'.test-typography { font-size: 33px; }',
+			$css
+		);
+
+		$this->assertStringNotContainsString( '33pxpx', $css );
+	}
 }

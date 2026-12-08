@@ -106,10 +106,56 @@ export const getGoogleFontURL = fontName => {
 	return `https://fonts.googleapis.com/css?family=${ family }:100,100italic,200,200italic,300,300italic,400,400italic,500,500italic,600,600italic,700,700italic,800,800italic,900,900italic${ subset }`
 }
 
-const normalizeFontStack = fontStack => {
-	return fontStack.split( ',' ).map( family => {
-		family = family.trim()
+const splitFontStack = fontStack => {
+	const families = []
+	let currentFamily = ''
+	let quote = ''
+	let escaped = false
 
+	for ( const char of fontStack ) {
+		if ( escaped ) {
+			currentFamily += char
+			escaped = false
+			continue
+		}
+
+		if ( char === '\\' ) {
+			currentFamily += char
+			escaped = true
+			continue
+		}
+
+		if ( quote ) {
+			if ( char === quote ) {
+				quote = ''
+			}
+
+			currentFamily += char
+			continue
+		}
+
+		if ( char === '"' || char === "'" ) {
+			quote = char
+			currentFamily += char
+			continue
+		}
+
+		if ( char === ',' ) {
+			families.push( currentFamily.trim() )
+			currentFamily = ''
+			continue
+		}
+
+		currentFamily += char
+	}
+
+	families.push( currentFamily.trim() )
+
+	return families
+}
+
+const normalizeFontStack = fontStack => {
+	return splitFontStack( fontStack ).map( family => {
 		// Preserve already quoted family names.
 		if ( family.startsWith( '"' ) || family.startsWith( "'" ) ) {
 			return family

@@ -24,4 +24,13 @@ describe( 'getFontFamily', () => {
 	it( 'should preserve already quoted font families', () => {
 		expect( getFontFamily( '"Times New Roman", serif' ) ).toBe( '"Times New Roman", serif' )
 	} )
+
+	it( 'should preserve commas inside quoted font names', () => {
+		expect( getFontFamily( '"Acme, Inc Co", serif' ) ).toBe( '"Acme, Inc Co", serif' )
+	} )
+
+	it( 'should preserve escaped quotes and commas in font names', () => {
+		expect( getFontFamily( '"Font \\"One, Two\\"", serif' ) ).toBe( '"Font \\"One, Two\\"", serif' )
+		expect( getFontFamily( 'Font\\, Name, serif' ) ).toBe( '"Font\\, Name", serif' )
+	} )
 } )
