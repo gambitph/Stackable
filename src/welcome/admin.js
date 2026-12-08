@@ -595,10 +595,14 @@ const Settings = () => {
 		}
 	}, [ hasUnsavedChanges ] )
 
+	// Premium can add its own tabs here (for example "AI"), each with an id,
+	// a label and search groups like the ones in SEARCH_TREE.
+	const searchTree = useMemo( () => applyFilters( 'stackable.admin.settings.tabs', SEARCH_TREE ), [] )
+
 	const filteredSearchTree = useMemo( () => {
 		const loweredSearch = currentSearch.toLowerCase()
 
-		return SEARCH_TREE.map( tabs => {
+		return searchTree.map( tabs => {
 			const filtedGroups = tabs.groups.map( group => {
 				if ( ! currentSearch ) {
 					return { ...group, children: null }
@@ -610,7 +614,7 @@ const Settings = () => {
 			} )
 			return { ...tabs, groups: filtedGroups }
 		} )
-	}, [ currentSearch ] )
+	}, [ currentSearch, searchTree ] )
 
 	const props = {
 		settings,
@@ -645,6 +649,8 @@ const Settings = () => {
 			{ currentTab === 'integrations' && <Integrations { ...props } /> }
 			{ currentTab === 'other-settings' && <AdditionalOptions { ...props } /> }
 			{ currentTab === 'import-export' && <ImportExportSettings { ...props } /> }
+			{ /* The content of a tab added with stackable.admin.settings.tabs. */ }
+			{ applyFilters( 'stackable.admin.settings.tabContent', null, currentTab, props ) }
 			{ /* Render the V2 settings and show/hide via CSS */ }
 			<V2Settings { ...props } />
 		</article>

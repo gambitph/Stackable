@@ -1,5 +1,7 @@
 /* eslint-disable no-console */
-import DEFAULT from './design-library-list/default.json'
+import {
+	DEFAULT_CONTENT, replacePlaceholders, getCategorySlug,
+} from './replace-placeholders'
 
 import {
 	settings, isPro, cdnUrl,
@@ -9,7 +11,10 @@ import { META_SEPARATORS } from '~stackable/util'
 import { parse, serialize } from '@wordpress/blocks'
 import { select } from '@wordpress/data'
 
-export const DEFAULT_CONTENT = { ...DEFAULT }
+// Kept in their own file so the AI editor build can use them without this file's imports.
+export {
+	DEFAULT_CONTENT, replacePlaceholders, getCategorySlug,
+}
 const PARSER = new DOMParser()
 
 export const cleanParse = content => {
@@ -180,22 +185,6 @@ export const adjustPatternSpacing = ( attributes, category, spacingSize, isDesig
 	}
 }
 
-export const replacePlaceholders = ( designContent, designCategory, isDesignLibraryDevMode, type ) => {
-	if ( type === 'saved' ) {
-		return designContent
-	}
-
-	const defaultValues = DEFAULT_CONTENT[ designCategory ]
-
-	if ( defaultValues && ! isDesignLibraryDevMode ) {
-		Object.keys( defaultValues ).forEach( key => {
-			designContent = designContent.replaceAll( key, defaultValues[ key ] )
-		} )
-	}
-
-	return designContent
-}
-
 const retrieveAttributes = ( blockName, hasNoInnerBlocks, content ) => {
 	const attrs = content.match( /{.*}/ )
 	let parsedAttrs = {}
@@ -324,18 +313,6 @@ export const replaceImages = content => {
 			return NEW_IMAGE_STORAGE + filenameWithExt
 		}
 	)
-}
-
-export const getCategorySlug = id => {
-	if ( typeof id !== 'string' ) {
-		return ''
-	}
-	if ( id.startsWith( 'section-' ) ) {
-		// Remove 'section-' prefix and trailing dash + number
-		return id.replace( /^section-/, '' ).replace( /-\d+$/, '' )
-	}
-	// Remove trailing dash + number for other ids
-	return id.replace( /-\d+$/, '' )
 }
 
 // Additional styles for blocks to render properly in the preview

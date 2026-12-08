@@ -6,7 +6,6 @@ import {
 	i18n,
 	srcUrl,
 	settings,
-	cdnUrl,
 	devMode,
 } from 'stackable'
 import {
@@ -17,6 +16,7 @@ import { SVGStackableIcon } from '~stackable/icons'
 import { substituteCoreIfDisabled, BLOCK_STATE } from '~stackable/util'
 import { usePresetControls } from '~stackable/hooks'
 import { substitutionRules } from '../../blocks'
+import { checkIfImageUrl } from './check-if-image-url'
 
 /**
  * WordPress dependencies
@@ -36,52 +36,10 @@ import {
 	Spinner,
 } from '@wordpress/components'
 import { useBlockProps } from '@wordpress/block-editor'
-import apiFetch from '@wordpress/api-fetch'
 
 const convertBlocksToArray = block => {
 	const innerBlocks = block.innerBlocks.map( innerBlock => convertBlocksToArray( innerBlock ) )
 	return [ block.name, block.attributes, innerBlocks ]
-}
-
-const checkIfImageUrl = async value => {
-	if ( typeof value !== 'string' ) {
-		return value
-	}
-
-	let attributeUrl, libraryUrl
-
-	try {
-		attributeUrl = new URL( value )
-		libraryUrl = new URL( cdnUrl )
-	} catch ( error ) {
-		return value
-	}
-
-	if ( attributeUrl.origin !== libraryUrl.origin || ! attributeUrl.pathname.startsWith( libraryUrl.pathname ) ) {
-		return value
-	}
-
-	const matches = attributeUrl.pathname.match( /\/([^/]+\.(jpe?g|gif|png|mp4|webp))$/i )
-
-	if ( matches ) {
-		try {
-			const result = await apiFetch( {
-				path: '/stackable/v3/design_library_image',
-				method: 'POST',
-				// eslint-disable-next-line camelcase
-				data: { image_url: attributeUrl.href },
-			} )
-			if ( result.success ) {
-				return result.new_url
-			}
-			console.error( 'Stackable Design Library:', result.message ) // eslint-disable-line no-console
-			return value
-		} catch ( error ) {
-			console.error( 'Stackable Design Library:', error.message ) // eslint-disable-line no-console
-			return value
-		}
-	}
-	return value
 }
 
 const DIALOG_OPTIONS = {

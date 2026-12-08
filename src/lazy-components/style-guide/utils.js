@@ -1,16 +1,10 @@
 import heroBg from './images/hero-bg.webp'
 import profile from './images/profile.webp'
-import { blockStyleGenerators } from './block-style-generators'
+import { getGeneratedCss } from './generated-css'
 
-import {
-	i18n, srcUrl, version as VERSION,
-} from 'stackable'
+import { i18n, srcUrl } from 'stackable'
 
-import { CssSaveCompiler } from '../../components/block-css'
-import {
-	cleanSerializedBlock,
-	createUniqueClass,
-} from '~stackable/util'
+import { cleanSerializedBlock } from '~stackable/util'
 import { PLACEHOLDER_INNER_BLOCKS } from './block-templates'
 
 import { __, sprintf } from '@wordpress/i18n'
@@ -201,37 +195,6 @@ export const DefaultOutlineButton = ( {
 		</div>
 
 	</>
-}
-
-const getGeneratedCss = ( blocks, generateForInnerBlocks = false ) => {
-	const list = Array.isArray( blocks ) ? blocks : []
-	return list.map( block => {
-		if ( ! block.attributes.uniqueId ) {
-			block.attributes.uniqueId = createUniqueClass( block.clientId )
-		}
-
-		const blockStyleGenerator = blockStyleGenerators[ block.name ]
-		const attrNamesWithValues = blockStyleGenerator.getAttributesWithValues( block.attributes )
-		const blockStyleDefs = blockStyleGenerator.getBlockStyles( attrNamesWithValues )
-
-		const cssCompiler = new CssSaveCompiler()
-		const saveCss = blockStyleGenerator.generateBlockStylesForSave(
-			cssCompiler,
-			block.attributes,
-			blockStyleDefs,
-			{
-				version: VERSION,
-			}
-		)
-
-		block.attributes.generatedCss = saveCss
-
-		if ( generateForInnerBlocks && Array.isArray( block.innerBlocks ) ) {
-			block.innerBlocks = getGeneratedCss( block.innerBlocks, generateForInnerBlocks )
-		}
-
-		return block
-	} )
 }
 
 const getSerializedBlock = props => {
