@@ -1,4 +1,3 @@
-
 <?php
 /**
  * Global colors sanitization and frontend CSS tests.
@@ -53,6 +52,15 @@ class GlobalColorsTest extends Stackable_TestCase {
 			'var(--primary-color)',
 			'red',
 			'transparent',
+			'var(--stk-global-color-1, #16a34a)',
+			'var(--wp--preset--color--primary, #333)',
+			'var(--x, red)',
+			'var(--x, rgba(0, 0, 0, 0.5))',
+			'rgb(100%, 0%, 0%)',
+			'rgba(100%, 0%, 0%, 0.5)',
+			'hsl(0 0 100 / 0.1)',
+			'hsl(120 50 50)',
+			'hsla(240 100 50 / 0.5)',
 		);
 
 		foreach ( $valid_colors as $color ) {
@@ -79,6 +87,17 @@ class GlobalColorsTest extends Stackable_TestCase {
 			array( 'red' ),
 			null,
 			123,
+			'var(--x, #fff; } body{display:none} /*)',
+			'var(--x, url(https://example.com/image.png))',
+			'var(--x, linear-gradient(red, blue))',
+			'var(--x, not-a-color)',
+			'var(--x,)',
+			'var(--x, #fff), red',
+			'rgb(255, 0%, 0)',
+			'rgb(100%, 128, 0%)',
+			'rgba(255, 0%, 0, 0.5)',
+			'hsl(0 0 100 /)',
+			'hsl(0 0)',
 		);
 
 		foreach ( $invalid_colors as $color ) {

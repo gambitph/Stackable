@@ -537,8 +537,6 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 						continue;
 					}
 
-					// Preserve the original color value without normalization.
-					$color['color'] = $color['color'];
 
 					// Keep the RGB representation only when it contains valid RGB components.
 					if (
@@ -580,9 +578,9 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 				return true;
 			}
 
-			// CSS custom properties.
-			if ( preg_match( '/^var\(--[a-zA-Z_][a-zA-Z0-9_-]*\)$/', $color ) ) {
-				return true;
+			// CSS custom properties with optional color fallbacks.
+			if ( preg_match( '/^var\(\s*--[a-zA-Z_][a-zA-Z0-9_-]*\s*(?:,\s*(.+?)\s*)?\)$/', $color, $matches ) ) {
+				return empty( $matches[1] ) || $this->is_valid_css_color( $matches[1] );
 			}
 
 			// RGB/RGBA/HSL/HSLA functions.
@@ -592,10 +590,11 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			$hsl    = '(?:' . $number . ')(?:deg|grad|rad|turn)?';
 
 			$functions = array(
-				'/^rgba?\(\s*' . $rgb . '\s*,\s*' . $rgb . '\s*,\s*' . $rgb . '(?:\s*,\s*' . $alpha . ')?\s*\)$/i',
+				'/^rgba?\(\s*' . $number . '%\s*,\s*' . $number . '%\s*,\s*' . $number . '%(?:\s*,\s*' . $alpha . ')?\s*\)$/i',
+				'/^rgba?\(\s*' . $number . '\s*,\s*' . $number . '\s*,\s*' . $number . '(?:\s*,\s*' . $alpha . ')?\s*\)$/i',
 			    '/^rgba?\(\s*' . $rgb . '\s+' . $rgb . '\s+' . $rgb . '(?:\s*\/\s*' . $alpha . ')?\s*\)$/i',
 			    '/^hsla?\(\s*' . $hsl . '\s*,\s*\d+(?:\.\d+)?%\s*,\s*\d+(?:\.\d+)?%(?:\s*,\s*' . $alpha . ')?\s*\)$/i',
-			    '/^hsla?\(\s*' . $hsl . '\s+\d+(?:\.\d+)?%\s+\d+(?:\.\d+)?%(?:\s*\/\s*' . $alpha . ')?\s*\)$/i',
+				'/^hsla?\(\s*' . $hsl . '\s+\d+(?:\.\d+)?%?\s+\d+(?:\.\d+)?%?(?:\s*\/\s*' . $alpha . ')?\s*\)$/i',
 			);
 
 			foreach ( $functions as $pattern ) {
