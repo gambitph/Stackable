@@ -22,12 +22,15 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    # Fork PRs do not get repo secrets, so skip premium. Free build:no-translate
+    # still measures ./build/stackable/** without pro__premium_only.
     - uses: actions/checkout@v4 # Checkout the Stackable Premium repo.
+      if: ${{ secrets.ACCESS_KEY != '' }}
       with:
         repository: 'bfintal/Stackable-Premium'
         ref: 'develop'
         path: 'pro__premium_only'
-        token: '${{ secrets.ACCESS_KEY }}'
+        token: ${{ secrets.ACCESS_KEY }}
     - name: Install Composer Dependencies
       run: |
         composer install --prefer-dist --no-progress --ignore-platform-reqs
