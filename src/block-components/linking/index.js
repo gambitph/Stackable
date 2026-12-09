@@ -22,10 +22,10 @@ export const _Linking = () => {
 
 	const { clientId } = useBlockEditContext()
 	const { isOnlyBlock } = useSelect( select => {
-		const { getBlockRootClientId, getBlock } = select( 'core/block-editor' )
+		const { getBlockRootClientId, getBlockCount } = select( 'core/block-editor' )
 		const parentClientId = getBlockRootClientId( clientId )
 		return {
-			isOnlyBlock: getBlock( parentClientId ).innerBlocks.length === 1,
+			isOnlyBlock: getBlockCount( parentClientId ) === 1,
 		}
 	}, [ clientId ] )
 

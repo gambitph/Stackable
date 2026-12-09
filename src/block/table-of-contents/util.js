@@ -2,6 +2,7 @@
  * External dependencies
  */
 import striptags from 'striptags'
+import { isEqual } from 'lodash'
 
 /**
  * WordPress dependencies
@@ -209,4 +210,18 @@ export const linearToNestedHeadingList = ( headings, internalData = { index: 0 }
 	}
 
 	return newHeadings
+}
+
+/**
+ * Checks if the headings found in the editor are already shown in the Table of
+ * Contents and saved in the block. This is true after most changes in the
+ * editor, e.g. typing in a paragraph, since they don't change any heading.
+ *
+ * @param {Array} editorHeadings The headings found in the editor
+ * @param {Array} headings The headings the block shows (its state)
+ * @param {Array} savedHeadings The headings saved in the block's attributes
+ * @return {boolean} True if there is nothing to update
+ */
+export const areHeadingsUpToDate = ( editorHeadings, headings, savedHeadings ) => {
+	return isEqual( editorHeadings, headings ) && isEqual( editorHeadings, savedHeadings )
 }

@@ -222,6 +222,24 @@ export const useQueryLoopContext = () => {
 }
 
 /**
+ * The block details given to the dynamic content store: only the block's
+ * clientId and name.
+ *
+ * We don't pass the whole block object here. It changes on every keystroke, and
+ * the data store would have to compare and cache a new copy of it each time,
+ * which made typing slow. The block's attributes are read only when the content
+ * is actually fetched from the server.
+ *
+ * @param {string} clientId The block's clientId
+ * @param {Function} _select The `select` function to use (pass the one from `useSelect`)
+ * @return {Object} `{ clientId, name }`
+ */
+export const getBlockDetails = ( clientId, _select = select ) => ( {
+	clientId,
+	name: _select( 'core/block-editor' ).getBlockName( clientId ),
+} )
+
+/**
  * Custom hook for parsing the dynamic content field data
  * in a string.
  *
@@ -234,7 +252,6 @@ export const useQueryLoopContext = () => {
  */
 export const useDynamicContent = ( value = '' ) => {
 	const { clientId } = useBlockEditContext()
-	const blockDetails = select( 'core/block-editor' ).getBlock( clientId )
 	const queryLoopContext = useContext( QueryLoopContext )
 
 	return useSelect( select => {
@@ -303,7 +320,7 @@ export const useDynamicContent = ( value = '' ) => {
 		}
 
 		// Get the correct value for the dynamic content.
-		let parsedContent = select( 'stackable/dynamic-content' ).parseDynamicContents( tempValue, blockDetails )
+		let parsedContent = select( 'stackable/dynamic-content' ).parseDynamicContents( tempValue, getBlockDetails( clientId, select ) )
 
 		/**
 		 * If we are using the current-page, then we need to remove the post ID from the data-stk-dynamic.
@@ -404,8 +421,7 @@ export const getDynamicContentEdit = ( value, clientId, context ) => {
 	}
 
 	// Get the correct value for the dynamic content.
-	const blockDetails = select( 'core/block-editor' ).getBlock( clientId )
-	let parsedContent = select( 'stackable/dynamic-content' ).parseDynamicContents( tempValue, blockDetails )
+	let parsedContent = select( 'stackable/dynamic-content' ).parseDynamicContents( tempValue, getBlockDetails( clientId ) )
 
 	/**
 	 * If we are using the current-page, then we need to remove the post ID from the data-stk-dynamic.

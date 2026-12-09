@@ -8,12 +8,15 @@ import blockStyles from './style'
  */
 import classnames from 'classnames'
 import { i18n, version as VERSION } from 'stackable'
-import { useBlockLayoutDefaults, usePresetControls } from '~stackable/hooks'
+import {
+	useBlockLayoutDefaults, useParentBlock, usePresetControls,
+} from '~stackable/hooks'
 import {
 	AdvancedToggleControl,
 	FourRangeControl,
 	InspectorLayoutControls,
 	InspectorTabs,
+	InspectorGate,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -27,6 +30,7 @@ import {
 	getColumnClasses,
 	BlockDiv,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Alignment,
 	Advanced,
 	CustomCSS,
@@ -63,31 +67,31 @@ const Edit = props => {
 	} = props
 
 	const {
-		hasInnerBlocks, isOnlyBlock, useZeroColumnSpacing, parentBlock,
+		hasInnerBlocks, isOnlyBlock,
 	} = useSelect(
 		select => {
 			const {
-				getBlockOrder, getBlockRootClientId, getBlock,
+				getBlockOrder, getBlockRootClientId,
 			} =
 				select( 'core/block-editor' )
 
 			const rootClientId = getBlockRootClientId( clientId )
-			const parentBlock = getBlock( rootClientId )
 
 			return {
 				hasInnerBlocks: getBlockOrder( clientId ).length > 0,
 				rootClientId,
 				isOnlyBlock: getBlockOrder( rootClientId ).length === 1,
-				parentBlock,
-				useZeroColumnSpacing: ! [ 'stackable/timeline' ].includes( parentBlock.name ),
 			}
 		},
 		[ clientId ]
 	)
+	const parentBlock = useParentBlock( clientId )
+	const useZeroColumnSpacing = ! [ 'stackable/timeline' ].includes( parentBlock.name )
 
 	const blockOrientation = getBlockOrientation( props.attributes )
 	const [ columnClass, columnWrapperClass ] = getColumnClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 
 	const ALLOWED_INNER_BLOCKS = applyFilters( 'stackable.block.column.allowed-inner-blocks', undefined, props )
 
@@ -102,6 +106,7 @@ const Edit = props => {
 		'stk-inner-blocks',
 		columnWrapperClass,
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-column__content',
 		`stk-${ props.attributes.uniqueId }-inner-blocks`,
 		{ 'stk--align-last-block-to-bottom': props.attributes.alignLastBlockToBottom },
@@ -120,12 +125,14 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				isOnlyBlock={ isOnlyBlock }
-				useZeroColumnSpacing={ useZeroColumnSpacing }
-				alignLastBlockToBottom={ props.attributes.alignLastBlockToBottom }
-				setAttributes={ props.setAttributes }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					isOnlyBlock={ isOnlyBlock }
+					useZeroColumnSpacing={ useZeroColumnSpacing }
+					alignLastBlockToBottom={ props.attributes.alignLastBlockToBottom }
+					setAttributes={ props.setAttributes }
+				/>
+			</InspectorGate>
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-column" />
 

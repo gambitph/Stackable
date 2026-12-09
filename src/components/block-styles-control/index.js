@@ -64,7 +64,13 @@ export const BlockStylesControl = props => {
 
 	// Attributes used to detect divergence from the active saved block style.
 	// Excludes keys that should not trigger modified detection or UI updates.
+	// The check below only runs while a block style is applied and not yet
+	// modified. Other times this stays null, so editing the block (like
+	// typing text) doesn't re-render this control.
 	const styleCheckAttributes = useBlockAttributesContext( attributes => {
+		if ( ! attributes.blockStyle || attributes.modifiedBlockStyle ) {
+			return null
+		}
 		const {
 			blockStyle: _blockStyle,
 			modifiedBlockStyle: _modifiedBlockStyle,

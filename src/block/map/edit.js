@@ -20,6 +20,7 @@ import {
 	AdvancedToggleControl,
 	InspectorStyleControls,
 	InspectorTabs,
+	InspectorGate,
 	PanelAdvancedSettings,
 	ResizerTooltip,
 	StyleControl,
@@ -270,16 +271,18 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				apiKey={ apiKey }
-				userCanManageApiKey={ userCanManageApiKey }
-				setAttributes={ setAttributes }
-				geocodeAddress={ geocodeAddress }
-				address={ address }
-				mapStyle={ mapStyle }
-				showMarker={ showMarker }
-				icon={ icon }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					apiKey={ apiKey }
+					userCanManageApiKey={ userCanManageApiKey }
+					setAttributes={ setAttributes }
+					geocodeAddress={ geocodeAddress }
+					address={ address }
+					mapStyle={ mapStyle }
+					showMarker={ showMarker }
+					icon={ icon }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-map" />

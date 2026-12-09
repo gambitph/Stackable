@@ -22,6 +22,7 @@ import {
 	ConditionalDisplay,
 	Transform,
 } from '~stackable/block-components'
+import { useParentBlock } from '~stackable/hooks'
 import {
 	version as VERSION,
 	i18n,
@@ -30,6 +31,7 @@ import {
 import classnames from 'classnames'
 import {
 	InspectorTabs,
+	InspectorGate,
 	AdvancedRangeControl,
 	InspectorLayoutControls,
 	useBlockCssGenerator,
@@ -75,12 +77,13 @@ const Edit = props => {
 	const textClasses = getTypographyClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
 
+	const parentBlock = useParentBlock( clientId )
 	const {
-		parentBlock, isFirstBlock, isLastBlock,
+		isFirstBlock, isLastBlock,
 	} = useSelect(
 		select => {
 			const {
-				getBlockOrder, getBlockRootClientId, getBlock,
+				getBlockOrder, getBlockRootClientId,
 			} =
 				select( 'core/block-editor' )
 
@@ -88,7 +91,6 @@ const Edit = props => {
 			const parentInnerBlocks = getBlockOrder( rootClientId )
 
 			return {
-				parentBlock: getBlock( rootClientId ),
 				isFirstBlock: parentInnerBlocks.indexOf( clientId ) === 0,
 				isLastBlock: parentInnerBlocks.indexOf( clientId ) === parentInnerBlocks.length - 1,
 			}
@@ -128,10 +130,12 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				enableColumns={ enableColumns }
-				blockState={ props.blockState }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					enableColumns={ enableColumns }
+					blockState={ props.blockState }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-text" />

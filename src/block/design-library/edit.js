@@ -16,6 +16,7 @@ import {
 import { SVGStackableIcon } from '~stackable/icons'
 import { substituteCoreIfDisabled, BLOCK_STATE } from '~stackable/util'
 import { usePresetControls } from '~stackable/hooks'
+import { sideloadImages } from '~stackable/design-library'
 import { substitutionRules } from '../../blocks'
 
 /**
@@ -164,7 +165,10 @@ const Edit = props => {
 			innerBlocks = block.innerBlocks
 		}
 
-		const cleanBlockAttributes = async blocks => {
+		// Image attributes found while cleaning, sideloaded together afterwards.
+		const attributesToSideload = []
+
+		const cleanBlockAttributes = blocks => {
 			for ( const block of blocks ) {
 				const blockName = block.name
 
@@ -187,20 +191,21 @@ const Edit = props => {
 
 				for ( const attributeName in block.attributes ) {
 					if ( typeof block.attributes[ attributeName ] === 'string' ) {
-						const value = String( block.attributes[ attributeName ] )
-						block.attributes[ attributeName ] = await checkIfImageUrl( value )
+						attributesToSideload.push( [ block.attributes, attributeName ] )
 					}
 				}
 
-				block.innerBlocks = await cleanBlockAttributes( block.innerBlocks )
+				block.innerBlocks = cleanBlockAttributes( block.innerBlocks )
 			}
 
 			return blocks
 		}
 
-		const block = await cleanBlockAttributes( [ {
+		const block = cleanBlockAttributes( [ {
 			name: blockName, attributes, innerBlocks,
 		} ] )
+
+		await sideloadImages( attributesToSideload, checkIfImageUrl )
 
 		blockName = block[ 0 ].name
 		attributes = block[ 0 ].attributes

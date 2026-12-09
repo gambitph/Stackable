@@ -4,6 +4,7 @@
 import classnames from 'classnames'
 import VideoBackground from './video-background'
 import { getPropsWithDefaults } from '../../util/props'
+import { urlIsVideo } from '~stackable/util'
 
 const Div = incomingProps => {
 	const props = getPropsWithDefaults( incomingProps, DIV_DEFAULT_PROPS )
@@ -27,17 +28,23 @@ const Div = incomingProps => {
 		'stk--has-background-overlay': hasBackground && ( backgroundColorType === 'gradient' || backgroundUrl || backgroundUrlTablet || backgroundUrlMobile ),
 	} )
 
+	// Most blocks don't have a video background, only mount it when there's a
+	// video for any device.
+	const hasVideo = [ backgroundUrl, backgroundUrlTablet, backgroundUrlMobile ].some( urlIsVideo )
+
 	return (
 		<BlockTag className={ classNames } { ...propsToPass }>
 			{ props.children }
-			<VideoBackground
-				videoUrl={ backgroundUrl }
-				videoUrlTablet={ backgroundUrlTablet }
-				videoUrlMobile={ backgroundUrlMobile }
-				videoThumbnailUrl={ backgroundThumbnailUrl }
-				videoThumbnailUrlTablet={ backgroundThumbnailUrlTablet }
-				videoThumbnailUrlMobile={ backgroundThumbnailUrlMobile }
-			/>
+			{ hasVideo && (
+				<VideoBackground
+					videoUrl={ backgroundUrl }
+					videoUrlTablet={ backgroundUrlTablet }
+					videoUrlMobile={ backgroundUrlMobile }
+					videoThumbnailUrl={ backgroundThumbnailUrl }
+					videoThumbnailUrlTablet={ backgroundThumbnailUrlTablet }
+					videoThumbnailUrlMobile={ backgroundThumbnailUrlMobile }
+				/>
+			) }
 		</BlockTag>
 	)
 }

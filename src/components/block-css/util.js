@@ -71,6 +71,39 @@ export const getViewportMediaQuery = ( devices = 'desktop', viewports = {} ) => 
 }
 
 /**
+ * The screen sizes (media query names, see getMediaQuery) whose styles can show
+ * up in each editor preview device.
+ *
+ * In the editor, the Tablet and Mobile previews make the canvas as narrow as
+ * those screens, so the browser only ever uses these media queries there:
+ * - Desktop: the base styles, plus desktop-only and desktop-and-tablet ones.
+ * - Tablet: the base styles, plus the tablet ones (and desktop-and-tablet).
+ * - Mobile: the base styles, plus both the tablet and the mobile ones, because
+ *   tablet styles also apply to smaller screens.
+ */
+const MEDIA_QUERIES_PER_PREVIEW_DEVICE = {
+	Desktop: [ 'desktop', 'desktopOnly', 'desktopTablet' ],
+	Tablet: [ 'desktop', 'desktopTablet', 'tablet', 'tabletOnly' ],
+	Mobile: [ 'desktop', 'tablet', 'mobile' ],
+}
+
+/**
+ * Checks whether styles for a screen size can show in the current editor
+ * preview. The editor uses this to skip CSS the preview can't show anyway.
+ *
+ * @param {string} mediaQuery The media query name, e.g. desktop, tablet, mobile
+ * or desktopOnly (see getMediaQuery)
+ * @param {string} previewDevice The editor preview device: Desktop, Tablet or
+ * Mobile. Anything else (e.g. an empty string) means "show all styles".
+ *
+ * @return {boolean} True if the styles should be generated
+ */
+export const isMediaQueryInPreview = ( mediaQuery, previewDevice ) => {
+	const mediaQueries = MEDIA_QUERIES_PER_PREVIEW_DEVICE[ previewDevice ]
+	return ! mediaQueries || mediaQueries.includes( mediaQuery )
+}
+
+/**
  * Gets the unique class name for the block, e.g. stk-123abc
  *
  * @param {string} uniqueId The uniqueId attribute of the block

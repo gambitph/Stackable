@@ -5,7 +5,9 @@ import { addAttributes } from './attributes'
 import { addStyles } from './style'
 import { ResizableBottomMargin } from '~stackable/components'
 import { getUniqueBlockClass } from '~stackable/util'
-import { useBlockAttributesContext, useBlockContextContext } from '~stackable/hooks'
+import {
+	useBlockAttributesContext, useBlockContextContext, useParentBlock,
+} from '~stackable/hooks'
 
 /**
  * WordPress dependencies
@@ -32,34 +34,24 @@ export const MarginBottom = memo( props => {
 
 	const {
 		isLastBlock,
-		parentBlock,
-		isGroupBlock,
-		isRowLayout,
 	} = useSelect(
 		select => {
 			const {
-				getBlockOrder, getBlockRootClientId, getBlock,
+				getBlockOrder, getBlockRootClientId,
 			} = select( 'core/block-editor' )
 
 			const rootClientId = getBlockRootClientId( clientId )
-			const parentBlock = getBlock( rootClientId )
 			const parentInnerBlocks = getBlockOrder( rootClientId )
 
-			const isGroupBlock = parentBlock?.name === 'core/group'
-			let isRowLayout = false
-			if ( isGroupBlock ) {
-				isRowLayout = parentBlock.attributes.layout?.type === 'flex' && parentBlock.attributes.layout?.flexWrap === 'nowrap'
-			}
-
 			return {
-				parentBlock,
 				isLastBlock: parentInnerBlocks[ parentInnerBlocks.length - 1 ] === clientId,
-				isGroupBlock,
-				isRowLayout,
 			}
 		},
 		[ clientId ]
 	)
+	const parentBlock = useParentBlock( clientId )
+	const isGroupBlock = parentBlock?.name === 'core/group'
+	const isRowLayout = isGroupBlock && parentBlock.attributes.layout?.type === 'flex' && parentBlock.attributes.layout?.flexWrap === 'nowrap'
 
 	// Check if the parent block (like a Column block) is displaying blocks
 	// horizontally, we don't want to show the margin bottom draggable
