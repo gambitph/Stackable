@@ -256,7 +256,7 @@ Add animations that will bring your site to life and make it more visually engag
 
 = Minimum Requirements =
 
-You'll need WordPress version 6.9.5 or higher for this to work.
+You'll need WordPress version 7.0 or higher for this to work.
 
 == Frequently Asked Questions ==
 
