@@ -61,9 +61,9 @@ jobs:
         include:
           # stackable-playwright-matrix-start
           - php_version: '8.5'
-            wp_version: '7.1'
+            wp_version: '7.2'
           - php_version: '7.4'
-            wp_version: '6.9'
+            wp_version: '7.0'
           # stackable-playwright-matrix-end
     name: Free e2e PHP ${{ matrix.php_version }} WP ${{ matrix.wp_version }}
     uses: ./.github/workflows/e2e-shards.yml
