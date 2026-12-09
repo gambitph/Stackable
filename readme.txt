@@ -4,7 +4,7 @@ Tags: blocks, gutenberg blocks, page builder, block patterns, design library
 Requires at least: 6.9.5
 Tested up to: 7.1.5
 Requires PHP: 7.4
-Stable tag: 3.20.4
+Stable tag: 3.20.5
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -309,6 +309,11 @@ Yes! Stackable blocks play well with other Gutenberg block plugins like Kadence,
 == Upgrade Notice ==
 
 == Changelog ==
+
+= 3.20.5 =
+
+* Fixed: Site Editor - blocks keep their theme styles, including the Button block #3814
+* Fixed: Editor - selecting text across paragraphs no longer crashes in WordPress 7.2 #3852
 
 = 3.20.4 =
 
