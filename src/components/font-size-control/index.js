@@ -9,39 +9,22 @@ import { AdvancedRangeControl } from '~stackable/components'
 import { __ } from '@wordpress/i18n'
 import { i18n } from 'stackable'
 import { getPropsWithDefaults } from '../../util/props'
+import { convertFontSize } from './convert'
 
 const FontSizeControl = incomingProps => {
 	const props = getPropsWithDefaults( incomingProps, FONT_SIZE_CONTROL_DEFAULT_PROPS )
 	const passedPlaceholder = props.placeholder
-
-	const pxToEm = ( value = '', baseValue = 21 ) => {
-		if ( value === '' ) {
-			return 1
-		}
-
-		return Math.round( ( parseFloat( value ) / parseFloat( baseValue ) ) * 10 ) / 10
-	}
-
-	const emToPx = ( value = '', baseValue = 21 ) => {
-		if ( value === '' ) {
-			return 21
-		}
-
-		return Math.round( parseFloat( value ) * baseValue )
-	}
 
 	return (
 		<AdvancedRangeControl
 			{ ...props }
 			placeholder={ passedPlaceholder }
 			onChangeUnit={ value => {
-				// Change font-size so as not to surprise the user.
-				if ( props.value !== '' && ! isNaN( Number( props.value ) ) ) {
-					if ( value === 'em' || value === 'rem' ) {
-						props.onChange( String( pxToEm( props.value ) ) )
-					} else if ( value === 'px' ) {
-						props.onChange( String( emToPx( props.value ) ) )
-					}
+				// Change font-size so as not to surprise the user, but only when
+				// the unit really changes between px and em/rem.
+				const newValue = convertFontSize( props.value, props.unit, value )
+				if ( newValue !== props.value ) {
+					props.onChange( newValue )
 				}
 
 				props.onChangeUnit( value )
