@@ -63,8 +63,10 @@ jobs:
       with:
         args: zip -qq -r stackable-${{ env.VERSION_SUFFIX }}.zip stackable-${{ env.VERSION_SUFFIX }}
 
+    # Fork PRs cannot push the artifacts branch or comment with write perms.
+    # Still build/zip so CI proves the free package packs; skip publish steps.
     - name: Upload PR build zip artifact
-      if: ${{ github.event_name == 'pull_request' }}
+      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
       uses: gavv/pull-request-artifacts@v1.0.0
       with:
         commit: ${{ github.event.pull_request.head.sha }}
@@ -73,7 +75,7 @@ jobs:
         artifacts-branch: artifacts
 
     - name: Comment WordPress playground link
-      if: ${{ github.event_name == 'pull_request' }}
+      if: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
       uses: dannyskoog/pull-request-comment@v1.0.1
       with:
         message: 'Try this Pull Request in the WordPress playground: https://playground.wordpress.net/?mode=seamless#{"landingPage":"/wp-admin/post-new.php?post_type=page","preferredVersions":{"php":"latest","wp":"latest"},"steps":[{"step":"login","username":"admin","password":"password"},{"step":"installPlugin","pluginZipFile":{"resource":"url","url":"https://raw.githubusercontent.com/gambitph/Stackable/artifacts/pr${{ github.event.number }}-stackable-${{ github.event.number }}-merge.zip"}}]}'
