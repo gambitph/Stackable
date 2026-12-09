@@ -22,10 +22,10 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
-    # Fork PRs do not get repo secrets, so skip premium. Free build:no-translate
-    # still measures ./build/stackable/** without pro__premium_only.
+    # Fork PRs cannot use secrets in `if` (GitHub rejects the workflow file).
+    # Same-repo PRs still check out premium; forks measure free build only.
     - uses: actions/checkout@v4 # Checkout the Stackable Premium repo.
-      if: ${{ secrets.ACCESS_KEY != '' }}
+      if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
       with:
         repository: 'bfintal/Stackable-Premium'
         ref: 'develop'
