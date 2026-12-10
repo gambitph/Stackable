@@ -1,4 +1,3 @@
-import { Page } from '@playwright/test'
 import { test, expect } from 'e2e/test-utils'
 
 test.describe( 'Block Editor', () => {
@@ -124,21 +123,40 @@ test.describe( 'Block Editor', () => {
 
 		await editor.saveDraft()
 
-		let preview : Page
+		// Open the saved post preview.
+		const previewLink = page.getByRole( 'link', {
+			name: /view preview/i,
+		} )
 
-		// openPreviewPage() from WordPress may fail as it relies on a button with a attribute name of 'view'
-		// https://github.com/WordPress/gutenberg/blob/trunk/packages/e2e-test-utils-playwright/src/editor/preview.ts
-		// Older versions of WordPress uses 'Preview' as the label for the Preview Button
-		if ( await page.getByLabel( 'View', { exact: true } ).isVisible() ) {
-			preview = await editor.openPreviewPage()
-		} else {
+		const previewPage = await ( async () => {
+			if ( await previewLink.isVisible() ) {
+				// Newer WordPress versions.
+				const [ popup ] = await Promise.all( [
+					page.waitForEvent( 'popup' ),
+					previewLink.click(),
+				] )
+
+				return popup
+			}
+
+			if ( await page.getByLabel( 'View', { exact: true } ).isVisible() ) {
+				// WordPress versions supported by the Gutenberg preview helper.
+				return editor.openPreviewPage()
+			}
+
+			// Older WordPress versions.
 			await page.getByLabel( 'Preview' ).click()
-			const previewPromise = page.waitForEvent( 'popup' )
-			await page.getByRole( 'menuitem', { name: 'Preview in new tab' } ).click()
-			preview = await previewPromise
-		}
 
-		const previewBlock = preview.locator( `[data-block-id="${ uniqueId }"]` )
+			const [ popup ] = await Promise.all( [
+				page.waitForEvent( 'popup' ),
+				page.getByRole( 'menuitem', { name: 'Preview in new tab' } ).click(),
+			] )
+
+			return popup
+		} )()
+
+		const previewBlock = previewPage.locator( `[data-block-id="${ uniqueId }"]` )
+
 		await expect( previewBlock ).toBeVisible( { timeout: 60_000 } )
 		await expect( previewBlock ).toContainText( 'test' )
 		await expect( previewBlock.locator( 'p' ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )

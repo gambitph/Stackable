@@ -22,12 +22,15 @@ jobs:
 
     steps:
     - uses: actions/checkout@v4
+    # Fork PRs cannot use secrets in `if` (GitHub rejects the workflow file).
+    # Same-repo PRs still check out premium; forks measure free build only.
     - uses: actions/checkout@v4 # Checkout the Stackable Premium repo.
+      if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
       with:
         repository: 'bfintal/Stackable-Premium'
         ref: 'develop'
         path: 'pro__premium_only'
-        token: '${{ secrets.ACCESS_KEY }}'
+        token: ${{ secrets.ACCESS_KEY }}
     - name: Install Composer Dependencies
       run: |
         composer install --prefer-dist --no-progress --ignore-platform-reqs
