@@ -143,7 +143,7 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 
 			return Stackable_Global_Settings::create_global_schema( $four_range_type );
 		}
-		
+
 		/**
 		 * This function defines a schema for a string four-range type and utilizes the
 		 * `create_global_schema` function to generate the complete schema.
@@ -202,7 +202,7 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 				array(
 					'type' => 'array',
 					'description' => __( 'Stackable global color palette', STACKABLE_I18N ),
-					'sanitize_callback' => array( $this, 'sanitize_array_setting' ),
+					'sanitize_callback' => array( $this, 'sanitize_global_colors' ),
 					'show_in_rest' => array(
 						'schema' => array(
 							'items' => array(
@@ -507,6 +507,161 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			return ! is_array( $input ) ? array( array() ) : $input;
 		}
 
+		/**
+		 * Sanitize global colors, dropping entries with invalid color values.
+		 *
+		 * @param mixed $input Global color palettes.
+		 *
+		 * @return array
+		 */
+		public function sanitize_global_colors( $input ) {
+			if ( ! is_array( $input ) ) {
+				return array();
+			}
+
+			$sanitized = array();
+
+			foreach ( $input as $palette ) {
+				if ( ! is_array( $palette ) ) {
+					continue;
+				}
+
+				$sanitized_palette = array();
+
+				foreach ( $palette as $color ) {
+					if (
+						! is_array( $color ) ||
+						! isset( $color['color'] ) ||
+						! $this->is_valid_css_color( $color['color'] )
+					) {
+						continue;
+					}
+
+
+					// Keep the RGB representation only when it contains valid RGB components.
+					if (
+						! isset( $color['rgb'] ) ||
+						! $this->is_valid_rgb_components( $color['rgb'] )
+					) {
+						$color['rgb'] = '';
+					}
+
+					$sanitized_palette[] = $color;
+				}
+
+				$sanitized[] = $sanitized_palette;
+			}
+
+			return $sanitized;
+		}
+
+		/**
+		 * Validate supported CSS color values.
+		 *
+		 * @param mixed $color CSS color value.
+		 *
+		 * @return bool
+		 */
+		public function is_valid_css_color( $color ) {
+			if ( ! is_string( $color ) ) {
+				return false;
+			}
+
+			$color = trim( $color );
+
+			if ( '' === $color ) {
+				return false;
+			}
+
+			// Hex colors.
+			if ( preg_match( '/^#(?:[0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i', $color ) ) {
+				return true;
+			}
+
+			// CSS custom properties with optional color fallbacks.
+			if ( preg_match( '/^var\(\s*--[a-zA-Z_][a-zA-Z0-9_-]*\s*(?:,\s*(.+?)\s*)?\)$/', $color, $matches ) ) {
+				return empty( $matches[1] ) || $this->is_valid_css_color( $matches[1] );
+			}
+
+			// RGB/RGBA/HSL/HSLA functions.
+			$number = '[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?';
+			$alpha  = '(?:' . $number . '%?)';
+			$rgb    = '(?:' . $number . '%?)';
+			$hsl    = '(?:' . $number . ')(?:deg|grad|rad|turn)?';
+
+			$functions = array(
+				'/^rgba?\(\s*' . $number . '%\s*,\s*' . $number . '%\s*,\s*' . $number . '%(?:\s*,\s*' . $alpha . ')?\s*\)$/i',
+				'/^rgba?\(\s*' . $number . '\s*,\s*' . $number . '\s*,\s*' . $number . '(?:\s*,\s*' . $alpha . ')?\s*\)$/i',
+			    '/^rgba?\(\s*' . $rgb . '\s+' . $rgb . '\s+' . $rgb . '(?:\s*\/\s*' . $alpha . ')?\s*\)$/i',
+			    '/^hsla?\(\s*' . $hsl . '\s*,\s*\d+(?:\.\d+)?%\s*,\s*\d+(?:\.\d+)?%(?:\s*,\s*' . $alpha . ')?\s*\)$/i',
+				'/^hsla?\(\s*' . $hsl . '\s+\d+(?:\.\d+)?%?\s+\d+(?:\.\d+)?%?(?:\s*\/\s*' . $alpha . ')?\s*\)$/i',
+			);
+
+			foreach ( $functions as $pattern ) {
+				if ( preg_match( $pattern, $color ) ) {
+					return true;
+				}
+			}
+
+			// CSS named colors.
+			$named_colors = array(
+				'aliceblue', 'antiquewhite', 'aqua', 'aquamarine', 'azure',
+			    'beige', 'bisque', 'black', 'blanchedalmond', 'blue',
+			    'blueviolet', 'brown', 'burlywood', 'cadetblue', 'chartreuse',
+			    'chocolate', 'coral', 'cornflowerblue', 'cornsilk', 'crimson',
+			    'cyan', 'darkblue', 'darkcyan', 'darkgoldenrod', 'darkgray',
+			    'darkgreen', 'darkgrey', 'darkkhaki', 'darkmagenta',
+			    'darkolivegreen', 'darkorange', 'darkorchid', 'darkred',
+			    'darksalmon', 'darkseagreen', 'darkslateblue', 'darkslategray',
+			    'darkslategrey', 'darkturquoise', 'darkviolet', 'deeppink',
+			    'deepskyblue', 'dimgray', 'dimgrey', 'dodgerblue', 'firebrick',
+			    'floralwhite', 'forestgreen', 'fuchsia', 'gainsboro',
+			    'ghostwhite', 'gold', 'goldenrod', 'gray', 'green',
+			    'greenyellow', 'grey', 'honeydew', 'hotpink', 'indianred',
+			    'indigo', 'ivory', 'khaki', 'lavender', 'lavenderblush',
+			    'lawngreen', 'lemonchiffon', 'lightblue', 'lightcoral',
+			    'lightcyan', 'lightgoldenrodyellow', 'lightgray', 'lightgreen',
+			    'lightgrey', 'lightpink', 'lightsalmon', 'lightseagreen',
+			    'lightskyblue', 'lightslategray', 'lightslategrey',
+			    'lightsteelblue', 'lightyellow', 'lime', 'limegreen', 'linen',
+			    'magenta', 'maroon', 'mediumaquamarine', 'mediumblue',
+			    'mediumorchid', 'mediumpurple', 'mediumseagreen',
+			    'mediumslateblue', 'mediumspringgreen', 'mediumturquoise',
+			    'mediumvioletred', 'midnightblue', 'mintcream', 'mistyrose',
+			    'moccasin', 'navajowhite', 'navy', 'oldlace', 'olive',
+			    'olivedrab', 'orange', 'orangered', 'orchid', 'palegoldenrod',
+			    'palegreen', 'paleturquoise', 'palevioletred', 'papayawhip',
+			    'peachpuff', 'peru', 'pink', 'plum', 'powderblue', 'purple',
+			    'rebeccapurple', 'red', 'rosybrown', 'royalblue', 'saddlebrown',
+			    'salmon', 'sandybrown', 'seagreen', 'seashell', 'sienna',
+			    'silver', 'skyblue', 'slateblue', 'slategray', 'slategrey',
+			    'snow', 'springgreen', 'steelblue', 'tan', 'teal', 'thistle',
+			    'tomato', 'transparent', 'turquoise', 'violet', 'wheat',
+			    'white', 'whitesmoke', 'yellow', 'yellowgreen',
+			);
+
+			return in_array( strtolower( $color ), $named_colors, true );
+		}
+
+		/**
+		 * Validate RGB components used by the -rgba custom property.
+		 *
+		 * @param mixed $rgb RGB component string.
+		 *
+		 * @return bool
+		 */
+		public function is_valid_rgb_components( $rgb ) {
+			if ( ! is_string( $rgb ) ) {
+				return false;
+			}
+
+			$component = '(?:25[0-5]|2[0-4]\d|1?\d?\d)';
+
+			return (bool) preg_match(
+				'/^\s*' . $component . '\s*,\s*' . $component . '\s*,\s*' . $component . '\s*$/',
+				$rgb
+			);
+		}
 
 		/**-----------------------------------------------------------------------------
 		 * Color functions
@@ -519,9 +674,9 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 		 * @return String
 		 */
 		public function color_add_global_styles( $current_css ) {
-			// Don't do anything if we doon't have any global color.
 			$colors = get_option( 'stackable_global_colors' );
-			if ( ! $colors || ! is_array( $colors ) ) {
+
+			if ( ! is_array( $colors ) ) {
 				return $current_css;
 			}
 
@@ -533,29 +688,55 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 				}
 
 				foreach ( $color_palette as $color ) {
-					if ( ! is_array( $color ) ) {
-						continue;
-					}
-					if ( ! array_key_exists( 'slug', $color ) || ! array_key_exists( 'color', $color ) || ! array_key_exists( 'rgb', $color ) ) {
+					if (
+						! is_array( $color ) ||
+						! isset( $color['slug'], $color['color'] )
+					) {
 						continue;
 					}
 
-					// Only do this for our global colors.
-					if ( $color['color'] && $color['slug'] ) {
-						// Add the custom css property.
-						$css[] = '--' . $color['slug'] . ': ' . $color['color'] . ';';
-						$css[] = '--' . $color['slug'] . '-rgba: ' . $color['rgb'] . ';';
+					if (
+						! is_string( $color['slug'] ) ||
+						'' === $color['slug']
+					) {
+						continue;
+					}
+
+					if (
+						! is_string( $color['slug'] ) ||
+						! $this->is_valid_css_variable_slug( $color['slug'] ) ||
+						! $this->is_valid_css_color( $color['color'] )
+					) {
+						continue;
+					}
+
+					$slug  = $color['slug'];
+					$value = $color['color'];
+
+					// Add the custom CSS property.
+					$css[] = '--' . $slug . ': ' . $value . ';';
+
+					// Add the RGBA components only when valid.
+					if (
+						isset( $color['rgb'] ) &&
+						$this->is_valid_rgb_components( $color['rgb'] )
+					) {
+						$css[] = '--' . $slug . '-rgba: ' . $color['rgb'] . ';';
 					}
 				}
 			}
 
-			if ( count( $css ) ) {
-				$generated_color_css = "/* Global colors */\n";
+			if ( ! empty( $css ) ) {
+				$generated_color_css  = "/* Global colors */\n";
 				$generated_color_css .= ':root {' . implode( ' ', $css ) . '}';
-				$current_css .= $generated_color_css;
+				$current_css         .= $generated_color_css;
 			}
 
 			return apply_filters( 'stackable_global_colors_frontend_css', $current_css, $colors );
+		}
+
+		private function is_valid_css_variable_slug( $slug ) {
+			return is_string( $slug ) && 1 === preg_match( '/^[a-zA-Z_][a-zA-Z0-9_-]*$/', $slug );
 		}
 
 		/**-----------------------------------------------------------------------------
@@ -708,13 +889,13 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 				$this->form_tag_selector( 'li' ), // Core lists
 				$this->form_tag_selector( 'td' )  // Core table cells
 			);
-		
+
 			// Add 'html' only if is_apply_body_to_html is true
 			$is_apply_body_to_html = get_option( 'stackable_is_apply_body_to_html' );
 			if ( $is_apply_body_to_html ) {
 				$selectors[] = 'html';
 			}
-		
+
 			return $selectors;
 		}
 
