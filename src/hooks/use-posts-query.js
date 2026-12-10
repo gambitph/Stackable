@@ -100,6 +100,9 @@ export const usePostsQuery = attributes => {
 		} ).then( _posts => {
 			setPosts( _posts )
 			setIsRequesting( false )
+		} ).catch( () => {
+			setPosts( [] )
+			setIsRequesting( false )
 		} )
 	}, [ postQuery ] )
 

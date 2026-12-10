@@ -233,6 +233,10 @@ if ( ! function_exists( 'generate_post_query_from_stackable_posts_block' ) ) {
 				'suppress_filters' => false,
 		);
 
+		if ( ! Stackable_Posts_Block::is_public_post_type( $context['type'] ) ) {
+			$post_query['post__in'] = array( 0 );
+		}
+
 		if ( ! empty( $context['taxonomy'] ) && ! empty( $context['taxonomyType'] ) ) {
 			// Categories.
 			if ( $context['taxonomyType'] === 'category' ) {
@@ -318,16 +322,23 @@ if ( ! class_exists( 'Stackable_Posts_Block' ) ) {
 			$post_type = $request->get_param( 'post_type' );
 			$post_type = $post_type === null || $post_type === '' ? 'post' : $post_type;
 
+			return self::is_public_post_type( $post_type ) ? $post_type : false;
+		}
+
+		/**
+		 * Check whether a post type is public and supported by the Posts block.
+		 *
+		 * @param mixed $post_type
+		 * @return bool
+		 */
+		public static function is_public_post_type( $post_type ) {
 			if ( ! is_string( $post_type ) || $post_type === 'attachment' ) {
 				return false;
 			}
 
 			$post_type_object = get_post_type_object( $post_type );
-			if ( ! $post_type_object || ! $post_type_object->public || ! is_post_type_viewable( $post_type_object ) ) {
-				return false;
-			}
 
-			return $post_type;
+			return $post_type_object && $post_type_object->public;
 		}
 
 		/**

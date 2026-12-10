@@ -5,10 +5,17 @@
  * @package Stackable
  */
 
+use Brain\Monkey\Functions;
+
 class PostsQueryTest extends Stackable_TestCase {
 
 	protected function set_up() {
 		parent::set_up();
+		Functions\when( 'get_post_type_object' )->alias( function( $post_type ) {
+			return (object) array(
+				'public' => $post_type !== 'shop_coupon',
+			);
+		} );
 		$this->require_plugin_file( 'src/block/posts/index.php' );
 	}
 
@@ -66,5 +73,13 @@ class PostsQueryTest extends Stackable_TestCase {
 			'taxonomyFilterType' => '__in',
 		) );
 		$this->assertNotSame( $a['category__in'], $b['category__in'] );
+	}
+
+	public function test_non_public_post_type_returns_no_posts() {
+		$query = generate_post_query_from_stackable_posts_block( array(
+			'type' => 'shop_coupon',
+		) );
+
+		$this->assertSame( array( 0 ), $query['post__in'] );
 	}
 }

@@ -16,9 +16,7 @@ class RestPermissionsTest extends Stackable_TestCase {
 		} );
 		Functions\when( 'get_post_type_object' )->justReturn( (object) array(
 			'public' => true,
-			'publicly_queryable' => true,
 		) );
-		Functions\when( 'is_post_type_viewable' )->justReturn( true );
 
 		$this->require_plugin_file( 'src/block/posts/index.php' );
 		$posts = new Stackable_Posts_Block();
@@ -41,12 +39,8 @@ class RestPermissionsTest extends Stackable_TestCase {
 		Functions\when( 'current_user_can' )->justReturn( true );
 		Functions\when( 'get_post_type_object' )->alias( function( $post_type ) {
 			return (object) array(
-				'public' => $post_type === 'post',
-				'publicly_queryable' => $post_type === 'post',
+				'public' => $post_type === 'post' || $post_type === 'book',
 			);
-		} );
-		Functions\when( 'is_post_type_viewable' )->alias( function( $post_type ) {
-			return $post_type->publicly_queryable;
 		} );
 
 		$this->require_plugin_file( 'src/block/posts/index.php' );
@@ -55,6 +49,7 @@ class RestPermissionsTest extends Stackable_TestCase {
 
 		$callback = $this->permission_callback_for( '/get_posts' );
 		$this->assertTrue( call_user_func( $callback, $this->request_for_post_type( 'post' ) ) );
+		$this->assertTrue( call_user_func( $callback, $this->request_for_post_type( 'book' ) ) );
 		$this->assertTrue( call_user_func( $callback, $this->request_for_post_type( null ) ) );
 		$this->assertFalse( call_user_func( $callback, $this->request_for_post_type( 'shop_coupon' ) ) );
 		$this->assertFalse( call_user_func( $callback, $this->request_for_post_type( 'attachment' ) ) );
