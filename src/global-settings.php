@@ -143,7 +143,7 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 
 			return Stackable_Global_Settings::create_global_schema( $four_range_type );
 		}
-		
+
 		/**
 		 * This function defines a schema for a string four-range type and utilizes the
 		 * `create_global_schema` function to generate the complete schema.
@@ -708,18 +708,28 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 				$this->form_tag_selector( 'li' ), // Core lists
 				$this->form_tag_selector( 'td' )  // Core table cells
 			);
-		
+
 			// Add 'html' only if is_apply_body_to_html is true
 			$is_apply_body_to_html = get_option( 'stackable_is_apply_body_to_html' );
 			if ( $is_apply_body_to_html ) {
 				$selectors[] = 'html';
 			}
-		
+
 			return $selectors;
 		}
 
 		public function clean_font_size( $font_size, $font_size_unit = '' ) {
-			if ( is_string( $font_size ) && str_starts_with( $font_size, 'var' ) ) {
+			if ( ! is_string( $font_size ) && ! is_numeric( $font_size ) ) {
+				return $font_size;
+			}
+
+			$font_size = (string) $font_size;
+
+			if ( str_starts_with( $font_size, 'var(' ) ) {
+				return $font_size;
+			}
+
+			if ( preg_match( '/^-?(?:\d+\.?\d*|\.\d+)(?:px|em|rem|%|vw|vh|vmin|vmax|ch|ex|pt|pc|in|cm|mm)$/i', $font_size ) ) {
 				return $font_size;
 			}
 
@@ -885,6 +895,58 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			return $generated_css;
 		}
 
+		private function split_font_family_stack( $font_name ) {
+			$font_families = array();
+			$current_family = '';
+			$quote = '';
+			$escaped = false;
+
+			$length = strlen( $font_name );
+
+			for ( $i = 0; $i < $length; $i++ ) {
+				$char = $font_name[ $i ];
+
+				if ( $escaped ) {
+					$current_family .= $char;
+					$escaped = false;
+					continue;
+				}
+
+				if ( $char === '\\' ) {
+					$current_family .= $char;
+					$escaped = true;
+					continue;
+				}
+
+				if ( $quote !== '' ) {
+					if ( $char === $quote ) {
+						$quote = '';
+					}
+
+					$current_family .= $char;
+					continue;
+				}
+
+				if ( $char === '"' || $char === "'" ) {
+					$quote = $char;
+					$current_family .= $char;
+					continue;
+				}
+
+				if ( $char === ',' ) {
+					$font_families[] = trim( $current_family );
+					$current_family = '';
+					continue;
+				}
+
+				$current_family .= $char;
+			}
+
+			$font_families[] = trim( $current_family );
+
+			return $font_families;
+		}
+
 		/**
 		 * @see src/util/font.js getFontFamily function
 		 */
@@ -904,6 +966,28 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			// If the font is a CSS custom property, return it directly.
 			if ( strpos( $font_name, 'var(' ) === 0 ) {
 				return $font_name;
+			}
+
+			// Comma-separated font stacks.
+			if ( strpos( $font_name, ',' ) !== false ) {
+				$font_families = $this->split_font_family_stack( $font_name );
+
+				$font_families = array_map(
+					function( $family ) {
+						if ( preg_match( '/^([\'"]).*\1$/', $family ) ) {
+							return $family;
+						}
+
+						if ( strpos( $family, ' ' ) !== false ) {
+							return '"' . $family . '"';
+						}
+
+						return $family;
+					},
+					$font_families
+				);
+
+				return implode( ', ', $font_families );
 			}
 
 			// Google font.
