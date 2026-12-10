@@ -101,7 +101,10 @@ export const ColorPalettePopup = memo( incomingProps => {
 					value={ value }
 					onChange={ newValue => {
 						const colorObject = getColorObjectByColorValue( allColors, newValue )
-						onChange( preOnChange( applyFilters( 'stackable.color-palette-control.change', newValue, colorObject ), value ) )
+						// Keep the group because identical color values can exist in different palette origins.
+						const colorGroup = colors.find( group => group.colors?.includes( colorObject ) )
+						// The group lets filters target theme presets without changing default or custom colors.
+						onChange( preOnChange( applyFilters( 'stackable.color-palette-control.change', newValue, colorObject, colorGroup ), value ) )
 					} }
 					disableCustomColors={ true }
 					label={ colorLabel }
