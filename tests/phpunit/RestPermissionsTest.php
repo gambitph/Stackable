@@ -14,6 +14,9 @@ class RestPermissionsTest extends Stackable_TestCase {
 		Functions\when( 'current_user_can' )->alias( function() use ( &$can ) {
 			return $can;
 		} );
+		Functions\when( 'get_post_type_object' )->justReturn( (object) array(
+			'public' => true,
+		) );
 
 		$this->require_plugin_file( 'src/block/posts/index.php' );
 		$posts = new Stackable_Posts_Block();
@@ -25,10 +28,32 @@ class RestPermissionsTest extends Stackable_TestCase {
 		$this->assertFalse( call_user_func( $callback ) );
 
 		$posts_callback = $this->permission_callback_for( '/get_posts' );
+		$request = $this->request_for_post_type( 'post' );
 		$can = true;
-		$this->assertTrue( call_user_func( $posts_callback ) );
+		$this->assertTrue( call_user_func( $posts_callback, $request ) );
 		$can = false;
-		$this->assertFalse( call_user_func( $posts_callback ) );
+		$this->assertFalse( call_user_func( $posts_callback, $request ) );
+	}
+
+	public function test_get_posts_rejects_non_public_post_types() {
+		Functions\when( 'current_user_can' )->justReturn( true );
+		Functions\when( 'get_post_type_object' )->alias( function( $post_type ) {
+			return (object) array(
+				'public' => $post_type === 'post' || $post_type === 'book',
+			);
+		} );
+
+		$this->require_plugin_file( 'src/block/posts/index.php' );
+		$posts = new Stackable_Posts_Block();
+		$posts->register_rest_fields();
+
+		$callback = $this->permission_callback_for( '/get_posts' );
+		$this->assertTrue( call_user_func( $callback, $this->request_for_post_type( 'post' ) ) );
+		$this->assertTrue( call_user_func( $callback, $this->request_for_post_type( 'book' ) ) );
+		$this->assertTrue( call_user_func( $callback, $this->request_for_post_type( null ) ) );
+		$this->assertFalse( call_user_func( $callback, $this->request_for_post_type( 'shop_coupon' ) ) );
+		$this->assertFalse( call_user_func( $callback, $this->request_for_post_type( 'attachment' ) ) );
+		$this->assertFalse( call_user_func( $callback, $this->request_for_post_type( array( 'post', 'shop_coupon' ) ) ) );
 	}
 
 	public function test_design_library_get_requires_edit_posts_and_image_requires_upload_files() {
@@ -70,6 +95,24 @@ class RestPermissionsTest extends Stackable_TestCase {
 	private function permission_callback_for( $needle ) {
 		$route = $this->route_containing( $needle );
 		return $route['permission_callback'];
+	}
+
+	/**
+	 * @param mixed $post_type
+	 * @return object
+	 */
+	private function request_for_post_type( $post_type ) {
+		return new class( $post_type ) {
+			private $post_type;
+
+			public function __construct( $post_type ) {
+				$this->post_type = $post_type;
+			}
+
+			public function get_param( $name ) {
+				return $name === 'post_type' ? $this->post_type : null;
+			}
+		};
 	}
 
 	/**
