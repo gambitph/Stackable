@@ -37,8 +37,9 @@ if ( ! class_exists( 'Stackable_Site_Kit_Media_Importer' ) ) {
 				}
 				$source = $package_files[ $media['path'] ];
 				$filename = sanitize_file_name( wp_basename( $media['path'] ) );
-				$filetype = wp_check_filetype_and_ext( $source, $filename );
-				if ( empty( $filetype['type'] ) || $filetype['type'] !== $media['mimeType'] || ! in_array( $filetype['type'], get_allowed_mime_types(), true ) ) {
+				$allowed_mimes = $this->allowed_mime_types( $media['mimeType'] );
+				$filetype = $this->check_filetype_and_ext( $source, $filename, $allowed_mimes, $media['mimeType'] );
+				if ( empty( $filetype['type'] ) || $filetype['type'] !== $media['mimeType'] || ! in_array( $filetype['type'], $allowed_mimes, true ) ) {
 					return new WP_Error( 'site_kit_import_invalid_media', __( 'A Site Kit media file does not match its declared type.', STACKABLE_I18N ) );
 				}
 			}
@@ -68,8 +69,9 @@ if ( ! class_exists( 'Stackable_Site_Kit_Media_Importer' ) ) {
 				}
 
 				$filename = sanitize_file_name( wp_basename( $media['path'] ) );
-				$filetype = wp_check_filetype_and_ext( $source, $filename );
-				if ( empty( $filetype['type'] ) || $filetype['type'] !== $media['mimeType'] || ! in_array( $filetype['type'], get_allowed_mime_types(), true ) ) {
+				$allowed_mimes = $this->allowed_mime_types( $media['mimeType'] );
+				$filetype = $this->check_filetype_and_ext( $source, $filename, $allowed_mimes, $media['mimeType'] );
+				if ( empty( $filetype['type'] ) || $filetype['type'] !== $media['mimeType'] || ! in_array( $filetype['type'], $allowed_mimes, true ) ) {
 					return new WP_Error( 'site_kit_import_invalid_media', __( 'A Site Kit media file does not match its declared type.', STACKABLE_I18N ) );
 				}
 
@@ -77,7 +79,17 @@ if ( ! class_exists( 'Stackable_Site_Kit_Media_Importer' ) ) {
 				if ( false === $contents ) {
 					return new WP_Error( 'site_kit_import_missing_media', __( 'A selected Site Kit media file could not be read.', STACKABLE_I18N ) );
 				}
-				$upload = wp_upload_bits( $filename, null, $contents );
+				$font_upload = $this->is_font_mime( $media['mimeType'] );
+				if ( $font_upload ) {
+					add_filter( 'upload_mimes', array( 'WP_Font_Utils', 'get_allowed_font_mime_types' ) );
+				}
+				try {
+					$upload = wp_upload_bits( $filename, null, $contents );
+				} finally {
+					if ( $font_upload ) {
+						remove_filter( 'upload_mimes', array( 'WP_Font_Utils', 'get_allowed_font_mime_types' ) );
+					}
+				}
 				if ( ! empty( $upload['error'] ) ) {
 					return new WP_Error( 'site_kit_import_media_upload_failed', $upload['error'] );
 				}
@@ -165,6 +177,34 @@ if ( ! class_exists( 'Stackable_Site_Kit_Media_Importer' ) ) {
 
 		public function count() {
 			return count( $this->map );
+		}
+
+		private function allowed_mime_types( $declared_mime ) {
+			$allowed_mimes = get_allowed_mime_types();
+			if ( $this->is_font_mime( $declared_mime ) ) {
+				$allowed_mimes = array_merge( $allowed_mimes, WP_Font_Utils::get_allowed_font_mime_types() );
+			}
+			return $allowed_mimes;
+		}
+
+		private function check_filetype_and_ext( $source, $filename, $allowed_mimes, $declared_mime ) {
+			$font_file = $this->is_font_mime( $declared_mime );
+			if ( $font_file ) {
+				add_filter( 'upload_mimes', array( 'WP_Font_Utils', 'get_allowed_font_mime_types' ) );
+			}
+			try {
+				return wp_check_filetype_and_ext( $source, $filename, $allowed_mimes );
+			} finally {
+				if ( $font_file ) {
+					remove_filter( 'upload_mimes', array( 'WP_Font_Utils', 'get_allowed_font_mime_types' ) );
+				}
+			}
+		}
+
+		private function is_font_mime( $mime_type ) {
+			return class_exists( 'WP_Font_Utils' )
+				&& method_exists( 'WP_Font_Utils', 'get_allowed_font_mime_types' )
+				&& in_array( $mime_type, WP_Font_Utils::get_allowed_font_mime_types(), true );
 		}
 
 		private function find_attachment( $kit_slug, $media_id, $source_hash ) {

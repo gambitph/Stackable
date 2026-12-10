@@ -7,6 +7,19 @@
 
 use Brain\Monkey\Functions;
 
+if ( ! class_exists( 'WP_Font_Utils' ) ) {
+	class WP_Font_Utils {
+		public static function get_allowed_font_mime_types() {
+			return array(
+				'otf' => 'application/vnd.ms-opentype',
+				'ttf' => 'font/sfnt',
+				'woff' => 'font/woff',
+				'woff2' => 'font/woff2',
+			);
+		}
+	}
+}
+
 class SiteKitMediaCollectorTest extends Stackable_TestCase {
 
 	protected function set_up() {
@@ -76,6 +89,40 @@ class SiteKitMediaCollectorTest extends Stackable_TestCase {
 
 		$this->assertSame( 'https://example.test/wp-content/uploads/missing.png', $content );
 		$this->assertSame( 'missing_media', $collector->get_warnings()[0]['code'] );
+	}
+
+	public function test_localizes_wordpress_font_library_file_without_an_attachment() {
+		$font_directory = sys_get_temp_dir() . '/stk-site-kit-font-' . uniqid( '', true );
+		$font_file = $font_directory . '/designer-font.woff2';
+		mkdir( $font_directory, 0777, true );
+		file_put_contents( $font_file, 'font-fixture' );
+
+		try {
+			Functions\when( 'wp_get_upload_dir' )->justReturn( array( 'baseurl' => 'https://example.test/wp-content/uploads' ) );
+			Functions\when( 'wp_get_font_dir' )->justReturn(
+				array(
+					'baseurl' => 'https://example.test/wp-content/uploads/fonts',
+					'basedir' => $font_directory,
+				)
+			);
+			Functions\when( 'attachment_url_to_postid' )->justReturn( 0 );
+			Functions\when( 'sanitize_file_name' )->alias( 'basename' );
+			Functions\when( 'wp_basename' )->alias( 'basename' );
+			Functions\when( 'wp_list_pluck' )->alias( function( $items, $field ) {
+				return array_column( $items, $field );
+			} );
+
+			$collector = new Stackable_Site_Kit_Media_Collector();
+			$content = $collector->localize_value( 'https://example.test/wp-content/uploads/fonts/designer-font.woff2' );
+
+			$this->assertSame( 'assets/fonts/designer-font.woff2', $content );
+			$this->assertSame( 'font/woff2', $collector->collect()[0]['mimeType'] );
+			$this->assertSame( realpath( $font_file ), $collector->get_files()['assets/fonts/designer-font.woff2'] );
+			$this->assertSame( array(), $collector->get_warnings() );
+		} finally {
+			unlink( $font_file );
+			rmdir( $font_directory );
+		}
 	}
 
 	public function test_localizes_array_and_nested_attachment_ids() {

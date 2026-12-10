@@ -48,6 +48,7 @@ The Design Library publication validator must check it before publishing.
 5. Select the exported ZIP and wait for the success message.
 6. Check the imported pages, block content, media, URLs, and Stackable settings.
 7. Confirm that imported images use the target site URL and do not use source attachment IDs.
+8. If the kit uses WordPress Font Library fonts, confirm that typography loads from the target site and not the authoring site.
 
 The current development uploader always performs a complete import.
 

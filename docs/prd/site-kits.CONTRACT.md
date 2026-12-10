@@ -187,6 +187,8 @@ The same token map is used inside portable Global Block Style attributes.
 Only known media attributes are converted, so unrelated numeric block attributes remain unchanged.
 Re-import reuses an owned attachment only when its stored content hash matches the package file.
 When the bytes change under the same media identifier, the importer creates and uses a new attachment instead of silently retaining stale media.
+Files installed through the WordPress Font Library are copied to `assets/fonts/`, listed in the media manifest, and imported as owned local assets.
+Global Styles font-face sources are rewritten to those imported URLs so a Site Kit never retains the authoring site's font URL.
 The importer must reject paths that escape the Site Kit directory.
 The importer must report missing or unsupported media before changing the site.
 

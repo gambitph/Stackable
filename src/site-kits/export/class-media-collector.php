@@ -15,12 +15,14 @@ if ( ! class_exists( 'Stackable_Site_Kit_Media_Collector' ) ) {
 		private $media = array();
 		private $files = array();
 		private $attachment_ids = array();
+		private $file_urls = array();
 		private $warnings = array();
 
 		public function reset() {
 			$this->media = array();
 			$this->files = array();
 			$this->attachment_ids = array();
+			$this->file_urls = array();
 			$this->warnings = array();
 		}
 
@@ -39,29 +41,37 @@ if ( ! class_exists( 'Stackable_Site_Kit_Media_Collector' ) ) {
 			$pattern = '#https?://[^\s"\'<>\\)]+#i';
 			$matches = array();
 			if ( ! empty( $uploads['baseurl'] ) && preg_match_all( $pattern, $content, $matches ) ) {
-			foreach ( array_unique( $matches[0] ) as $url ) {
-				$clean_url = strtok( $url, '?#' );
-				if ( 0 !== strpos( $clean_url, $uploads['baseurl'] . '/' ) ) {
-					continue;
-				}
+				foreach ( array_unique( $matches[0] ) as $url ) {
+					$clean_url = strtok( $url, '?#' );
+					if ( 0 !== strpos( $clean_url, $uploads['baseurl'] . '/' ) ) {
+						continue;
+					}
 
-				$attachment_id = attachment_url_to_postid( $clean_url );
-				if ( ! $attachment_id ) {
-					$full_size_url = preg_replace( '/-(?:\d+x\d+|scaled)(?=\.[a-z0-9]+$)/i', '', $clean_url );
-					if ( $full_size_url !== $clean_url ) {
-						$attachment_id = attachment_url_to_postid( $full_size_url );
+					$attachment_id = attachment_url_to_postid( $clean_url );
+					if ( ! $attachment_id ) {
+						$full_size_url = preg_replace( '/-(?:\d+x\d+|scaled)(?=\.[a-z0-9]+$)/i', '', $clean_url );
+						if ( $full_size_url !== $clean_url ) {
+							$attachment_id = attachment_url_to_postid( $full_size_url );
+						}
+					}
+					if ( ! $attachment_id ) {
+						$font_path = $this->register_font_url( $clean_url );
+						if ( is_string( $font_path ) ) {
+							$content = str_replace( $url, $font_path, $content );
+							continue;
+						}
+						if ( null === $font_path ) {
+							continue;
+						}
+						$this->warnings[] = $this->warning( 'missing_media', '/', 'A local upload URL could not be matched to an attachment: ' . $clean_url );
+						continue;
+					}
+
+					$media_id = $this->register_attachment( $attachment_id );
+					if ( $media_id && isset( $this->attachment_ids[ $attachment_id ]['path'] ) ) {
+						$content = str_replace( $url, $this->attachment_ids[ $attachment_id ]['path'], $content );
 					}
 				}
-				if ( ! $attachment_id ) {
-					$this->warnings[] = $this->warning( 'missing_media', '/', 'A local upload URL could not be matched to an attachment: ' . $clean_url );
-					continue;
-				}
-
-				$media_id = $this->register_attachment( $attachment_id );
-				if ( $media_id && isset( $this->attachment_ids[ $attachment_id ]['path'] ) ) {
-					$content = str_replace( $url, $this->attachment_ids[ $attachment_id ]['path'], $content );
-				}
-			}
 			}
 
 			return $this->localize_attachment_ids( $content );
@@ -164,6 +174,69 @@ if ( ! class_exists( 'Stackable_Site_Kit_Media_Collector' ) ) {
 			$this->files[ $package_path ] = $source;
 
 			return $media_id;
+		}
+
+		/**
+		 * Add a WordPress Font Library file to the package manifest.
+		 *
+		 * @param string $url Absolute local font URL.
+		 * @return string|false|null Package path, false when not a Font Library URL, or null after a font-specific warning.
+		 */
+		private function register_font_url( $url ) {
+			if ( ! function_exists( 'wp_get_font_dir' ) || ! class_exists( 'WP_Font_Utils' ) || ! method_exists( 'WP_Font_Utils', 'get_allowed_font_mime_types' ) ) {
+				return false;
+			}
+
+			$font_directory = wp_get_font_dir();
+			$base_url = ! empty( $font_directory['baseurl'] ) ? untrailingslashit( $font_directory['baseurl'] ) : '';
+			$base_directory = ! empty( $font_directory['basedir'] ) ? untrailingslashit( $font_directory['basedir'] ) : '';
+			if ( ! $base_url || ! $base_directory || 0 !== strpos( $url, $base_url . '/' ) ) {
+				return false;
+			}
+
+			if ( isset( $this->file_urls[ $url ] ) ) {
+				return $this->file_urls[ $url ];
+			}
+
+			$relative_path = rawurldecode( substr( $url, strlen( $base_url ) + 1 ) );
+			$relative_path = str_replace( '\\', '/', $relative_path );
+			if ( '' === $relative_path || preg_match( '#(?:^|/)\.\.(?:/|$)#', $relative_path ) ) {
+				$this->warnings[] = $this->warning( 'invalid_media_path', '/media', 'A Font Library file uses an unsafe path: ' . $url );
+				return null;
+			}
+
+			$source = $base_directory . '/' . ltrim( $relative_path, '/' );
+			$real_base = realpath( $base_directory );
+			$real_source = realpath( $source );
+			if ( ! $real_base || ! $real_source || ! is_file( $real_source ) || ! is_readable( $real_source ) || 0 !== strpos( $real_source, $real_base . DIRECTORY_SEPARATOR ) ) {
+				$this->warnings[] = $this->warning( 'missing_media', '/media', 'A Font Library file is missing or unreadable: ' . $url );
+				return null;
+			}
+
+			$source_filename = sanitize_file_name( wp_basename( $real_source ) );
+			$extension = strtolower( pathinfo( $source_filename, PATHINFO_EXTENSION ) );
+			$font_mimes = WP_Font_Utils::get_allowed_font_mime_types();
+			if ( empty( $font_mimes[ $extension ] ) ) {
+				$this->warnings[] = $this->warning( 'unsupported_media', '/media', 'A Font Library file uses an unsupported type: ' . $url );
+				return null;
+			}
+
+			$stem = Stackable_Site_Kit_Portable_Data::slug( pathinfo( $source_filename, PATHINFO_FILENAME ), 'font' );
+			$filename = $stem . '.' . $extension;
+			$package_path = $this->unique_package_path( 'assets/fonts/' . $filename );
+			$media_id = $this->unique_media_id( $stem );
+			$this->media[] = array(
+				'id' => $media_id,
+				'path' => $package_path,
+				'mimeType' => $font_mimes[ $extension ],
+				'title' => pathinfo( $source_filename, PATHINFO_FILENAME ),
+				'alt' => '',
+				'caption' => '',
+			);
+			$this->files[ $package_path ] = $real_source;
+			$this->file_urls[ $url ] = $package_path;
+
+			return $package_path;
 		}
 
 		public function collect() {
