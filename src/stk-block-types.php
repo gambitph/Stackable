@@ -1120,7 +1120,8 @@ if ( ! function_exists( 'stackable_get_blocks_array') ) {
 				'keywords' => [
 					__( 'YouTube', STACKABLE_I18N ),
 					__( 'Vimeo', STACKABLE_I18N ),
-					__( 'Embed Mp4', STACKABLE_I18N )
+					__( 'Livid', STACKABLE_I18N ),
+					__( 'Embed Mp4', STACKABLE_I18N ),
 				],
 				'textdomain' => 'stackable-ultimate-gutenberg-blocks',
 				'stk-type' => 'special',
