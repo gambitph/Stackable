@@ -11,6 +11,14 @@ import domReady from '@wordpress/dom-ready'
 const getVideoProviderFromURL = url => {
 	let id = ''
 
+	// Check for Livid.
+	if ( /^https?:\/\/(?:www\.)?livid\.com\/embed\/[^/?#]+(?:[?#].*)?$/i.test( url ) ) {
+		return {
+			type: 'livid',
+			id: url,
+		}
+	}
+
 	// Check for YouTube.
 	id = ( url.match( /youtube\.com\/watch\?v=([^\&\?\/]+)/i ) || [] )[ 1 ]
 
@@ -89,6 +97,7 @@ class StackableVideoPopup {
 				const videoID = el.getAttribute( 'data-video' )
 				if ( videoID.match( /^https?:/ ) ) {
 					const { type, id } = getVideoProviderFromURL( videoID )
+
 					if ( type === 'youtube' ) {
 						args.ytSrc = id
 						args.ytNoCookie = true // Use youtube-nocookie.
@@ -98,6 +107,8 @@ class StackableVideoPopup {
 						// Create custom iframe src for unlisted vimeo videos.
 						// https://developer.vimeo.com/api/oembed/videos#table-2
 						args.iframeSrc = `https://player.vimeo.com/video/${ id.video }?h=${ id.hash }&autoplay=1`
+					} else if ( type === 'livid' ) {
+						args.iframeSrc = id
 					} else {
 						args.vidSrc = id
 						args.animationStart = () => {
@@ -110,7 +121,7 @@ class StackableVideoPopup {
 							if ( ! loop ) {
 								vid.removeAttribute( 'loop' )
 							}
-						  }
+						}
 					}
 				}
 

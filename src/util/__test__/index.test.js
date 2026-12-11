@@ -3,6 +3,7 @@
  */
 import {
 	hexToRgba, prependCSSClass, compileCSS, minifyCSS, getUniqueBlockClass,
+	getVideoProviderFromURL,
 } from '../'
 describe( 'hexToRgba', () => {
 	it( 'should work', () => {
@@ -137,5 +138,37 @@ describe( 'getUniqueBlockClass', () => {
 	it( 'returns an empty string when there is no id', () => {
 		expect( getUniqueBlockClass( '' ) ).toBe( '' )
 		expect( getUniqueBlockClass() ).toBe( '' )
+	} )
+} )
+
+describe( 'getVideoProviderFromURL', () => {
+	it( 'should recognize Livid embed URLs', () => {
+		const url = 'https://livid.com/embed/zJodrwS9yrP7'
+
+		expect( getVideoProviderFromURL( url ) ).toEqual( {
+			type: 'livid',
+			id: url,
+		} )
+	} )
+
+	it( 'should recognize Livid embed URLs with www and query parameters', () => {
+		const url = 'https://www.livid.com/embed/zJodrwS9yrP7?autoplay=1'
+
+		expect( getVideoProviderFromURL( url ) ).toEqual( {
+			type: 'livid',
+			id: url,
+		} )
+	} )
+
+	it( 'should not recognize Livid watch URLs as embed URLs', () => {
+		const result = getVideoProviderFromURL( 'https://livid.com/watch/zJodrwS9yrP7' )
+
+		expect( result.type ).not.toBe( 'livid' )
+	} )
+
+	it( 'should not recognize embed URLs from other domains as Livid', () => {
+		const result = getVideoProviderFromURL( 'https://example.com/embed/zJodrwS9yrP7' )
+
+		expect( result.type ).not.toBe( 'livid' )
 	} )
 } )

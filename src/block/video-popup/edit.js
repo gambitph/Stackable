@@ -209,7 +209,7 @@ const InspectorControls = memo( props => {
 					/>
 					<AdvancedTextControl
 						label={ __( 'Popup Option #2: Video URL', i18n ) }
-						help={ __( 'Paste a Youtube / Vimeo URL', i18n ) }
+						help={ __( 'Paste a YouTube / Vimeo / Livid embed URL', i18n ) }
 						isDynamic={ true }
 						isFormatType={ false }
 						placeholder="https://"
