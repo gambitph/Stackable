@@ -21,7 +21,7 @@ const transforms = {
 				select( 'core/block-editor' ).canInsertBlockType( 'stackable/text' ),
 			transform: node => {
 				return createBlock( 'stackable/text', {
-					text: node.textContent.trim(),
+					text: node.innerHTML.trim(),
 				} )
 			},
 			priority: 11,
