@@ -299,6 +299,7 @@ if ( ! class_exists( 'Stackable_Block_Style_Inheritance' ) ) {
 
 			if ( $has_global_button_border_radius ) {
 				$element_settings['button']['remove_properties'][] = 'border-radius';
+				$element_settings['button-ghost']['remove_properties'][] = 'border-radius';
 			}
 
 			foreach ($element_settings as $element => $settings ) {

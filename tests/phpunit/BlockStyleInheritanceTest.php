@@ -44,6 +44,22 @@ class BlockStyleInheritanceTest extends Stackable_TestCase {
 					),
 				),
 			),
+			'blocks' => array(
+				'core/button' => array(
+					'variations' => array(
+						'outline' => array(
+							'border' => array(
+								'radius' => '12px',
+							),
+							':hover' => array(
+								'border' => array(
+									'radius' => '24px',
+								),
+							),
+						),
+					),
+				),
+			),
 		) );
 
 		Functions\when( 'get_transient' )->alias( function( $name ) {
@@ -106,6 +122,16 @@ class BlockStyleInheritanceTest extends Stackable_TestCase {
 			'border-radius',
 			$this->generated_rules[2]['declarations']
 		);
+
+		$this->assertArrayNotHasKey(
+			'border-radius',
+			$this->generated_rules[5]['declarations']
+		);
+
+		$this->assertArrayNotHasKey(
+			'border-radius',
+			$this->generated_rules[6]['declarations']
+		);
 	}
 
 	public function test_preserves_theme_button_radius_when_global_radius_is_unset() {
@@ -119,6 +145,16 @@ class BlockStyleInheritanceTest extends Stackable_TestCase {
 		$this->assertSame(
 			'20px',
 			$this->generated_rules[2]['declarations']['border-radius']
+		);
+
+		$this->assertSame(
+			'12px',
+			$this->generated_rules[5]['declarations']['border-radius']
+		);
+
+		$this->assertSame(
+			'24px',
+			$this->generated_rules[6]['declarations']['border-radius']
 		);
 	}
 
@@ -137,6 +173,16 @@ class BlockStyleInheritanceTest extends Stackable_TestCase {
 		$this->assertSame(
 			'20px',
 			$this->generated_rules[2]['declarations']['border-radius']
+		);
+
+		$this->assertSame(
+			'12px',
+			$this->generated_rules[5]['declarations']['border-radius']
+		);
+
+		$this->assertSame(
+			'24px',
+			$this->generated_rules[6]['declarations']['border-radius']
 		);
 	}
 
