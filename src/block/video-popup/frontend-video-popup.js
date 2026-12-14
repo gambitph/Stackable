@@ -8,6 +8,7 @@ import BigPicture from 'bigpicture'
  */
 import domReady from '@wordpress/dom-ready'
 
+// Keep in sync with getVideoProviderFromURL in src/util/index.js.
 const getVideoProviderFromURL = url => {
 	let id = ''
 
@@ -95,7 +96,7 @@ class StackableVideoPopup {
 				}
 
 				const videoID = el.getAttribute( 'data-video' )
-				if ( videoID.match( /^https?:/ ) ) {
+				if ( videoID.match( /^https?:/i ) ) {
 					const { type, id } = getVideoProviderFromURL( videoID )
 
 					if ( type === 'youtube' ) {

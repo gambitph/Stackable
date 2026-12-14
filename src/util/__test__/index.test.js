@@ -171,4 +171,13 @@ describe( 'getVideoProviderFromURL', () => {
 
 		expect( result.type ).not.toBe( 'livid' )
 	} )
+
+	it( 'should recognize Livid embed URLs with uppercase schemes', () => {
+		const url = 'HTTPS://livid.com/embed/zJodrwS9yrP7'
+
+		expect( getVideoProviderFromURL( url ) ).toEqual( {
+			type: 'livid',
+			id: url,
+		} )
+	} )
 } )
