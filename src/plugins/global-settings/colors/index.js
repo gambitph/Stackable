@@ -19,7 +19,7 @@ import rgba from 'color-rgba'
  */
 import { addFilter, applyFilters } from '@wordpress/hooks'
 import { Fragment } from '@wordpress/element'
-import { __ } from '@wordpress/i18n'
+import { __, _x } from '@wordpress/i18n'
 import { dispatch, useSelect } from '@wordpress/data'
 
 export { GlobalColorStyles }
@@ -152,3 +152,26 @@ addFilter( 'stackable.color-palette-control.change', 'stackable/global-colors', 
 
 	return value
 } )
+
+// Theme colors must retain their preset reference so later theme changes update existing blocks.
+// Priority 20 runs after the default compatibility filters and preserves values they already handled.
+addFilter( 'stackable.color-palette-control.change', 'stackable/theme-colors', ( value, colorObject, colorGroup ) => {
+	if (
+		// A slug is required to construct the WordPress preset variable name.
+		colorObject?.slug &&
+		// Palette colors should be strings, while reset and incomplete values can be undefined.
+		typeof value === 'string' &&
+		// A changed value means an earlier compatibility filter already supplied its own variable.
+		colorObject.color === value &&
+		// Some WordPress versions already provide a variable, which must not be wrapped again.
+		! value.startsWith( 'var(' ) &&
+		// Only theme presets use the WordPress theme-palette variable namespace.
+		colorGroup?.name === _x( 'Theme', 'Indicates this palette comes from the theme.' )
+	) {
+		// Keep the original color as a fallback for contexts where the preset variable is unavailable.
+		return `var(--wp--preset--color--${ colorObject.slug }, ${ colorObject.color })`
+	}
+
+	// Leave Stackable Global Colors, custom colors, defaults, and compatibility values unchanged.
+	return value
+}, 20 )
