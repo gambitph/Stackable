@@ -1,4 +1,8 @@
-import { test, expect } from 'e2e/test-utils'
+import {
+	test,
+	expect,
+	publishAndVisitFrontend,
+} from 'e2e/test-utils'
 
 test.describe( 'Block Editor', () => {
 	let pid = null
@@ -98,7 +102,7 @@ test.describe( 'Block Editor', () => {
 	} )
 
 	test( 'The Stackable block added in the editor should be visible in the frontend', async ( {
-		page, editor, admin,
+		page, editor, admin, requestUtils,
 	} ) => {
 		await editor.insertBlock( {
 			name: 'stackable/text',
@@ -119,50 +123,24 @@ test.describe( 'Block Editor', () => {
 		await editor.canvas.locator( 'body' ).click()
 
 		const clientId = await editor.canvas.getByLabel( 'Block: Text' ).getAttribute( 'data-block' )
-		const uniqueId = ( await editor.getBlockAttributes( clientId ) ).uniqueId
 
-		await editor.saveDraft()
+		// uniqueId is written after insert. Wait for it so the frontend selector is real.
+		let uniqueId
+		await expect( async () => {
+			uniqueId = ( await editor.getBlockAttributes( clientId ) ).uniqueId
+			expect( uniqueId ).toBeTruthy()
+		} ).toPass( { intervals: [ 1_000, 2_000, 5_000 ] } )
 
-		// Open the saved post preview.
-		const previewLink = page.getByRole( 'link', {
-			name: /view preview/i,
-		} )
+		// Publish through REST and open the permalink. Editor preview UI differs
+		// across WordPress versions; a matching "View Preview" link can be
+		// clicked without opening a tab, so waitForEvent('popup') sits until
+		// the 180s test timeout.
+		await publishAndVisitFrontend( page, editor, requestUtils, admin )
 
-		const previewPage = await ( async () => {
-			if ( await previewLink.isVisible() ) {
-				// Newer WordPress versions.
-				const [ popup ] = await Promise.all( [
-					page.waitForEvent( 'popup' ),
-					previewLink.click(),
-				] )
+		const frontendBlock = page.locator( `[data-block-id="${ uniqueId }"]` )
 
-				return popup
-			}
-
-			if ( await page.getByLabel( 'View', { exact: true } ).isVisible() ) {
-				// WordPress versions supported by the Gutenberg preview helper.
-				return editor.openPreviewPage()
-			}
-
-			// Older WordPress versions.
-			await page.getByLabel( 'Preview' ).click()
-
-			const [ popup ] = await Promise.all( [
-				page.waitForEvent( 'popup' ),
-				page.getByRole( 'menuitem', { name: 'Preview in new tab' } ).click(),
-			] )
-
-			return popup
-		} )()
-
-		const previewBlock = previewPage.locator( `[data-block-id="${ uniqueId }"]` )
-
-		await expect( previewBlock ).toBeVisible( { timeout: 60_000 } )
-		await expect( previewBlock ).toContainText( 'test' )
-		await expect( previewBlock.locator( 'p' ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )
-
-		// There should be no PHP errors on frontend
-		const pageError = await admin.getPageError()
-		expect( pageError ).toBeNull()
+		await expect( frontendBlock ).toBeVisible( { timeout: 60_000 } )
+		await expect( frontendBlock ).toContainText( 'test' )
+		await expect( frontendBlock.locator( 'p' ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )
 	} )
 } )
