@@ -58,14 +58,14 @@ test( 'Accordion panel stays closed until the title is clicked', async ( {
 		const details = page.locator( 'details.stk-block-accordion' ).first()
 		await forEachViewport( page, async () => {
 			await expect( details ).toBeVisible()
-			if ( await details.getAttribute( 'open' ) !== null ) {
-				await details.locator( 'summary' ).first().click()
-			}
+			// A details element that is already open would pass if we closed it first.
 			await expect.poll( async () => details.getAttribute( 'open' ) ).toBeNull()
 			await expect( details.getByText( PANEL ) ).toBeHidden()
 			await details.locator( 'summary' ).first().click()
 			await expect( details ).toHaveAttribute( 'open', '' )
 			await expect( details.getByText( PANEL ) ).toBeVisible()
+			await details.locator( 'summary' ).first().click()
+			await expect.poll( async () => details.getAttribute( 'open' ) ).toBeNull()
 		} )
 
 		await openPostInEditor( page, editor, stackable, postId )

@@ -7,20 +7,10 @@ import {
 	forEachViewport,
 	openPostInEditor,
 	publishEditedPost,
+	setHeading2TextTransform,
 } from './support'
 
 const HEADING = 'Design system heading'
-
-const heading2Control = page => page.locator( '.ugb-global-settings-typography-control' ).nth( 1 )
-
-const closeTypographyPopover = async page => {
-	const popover = page.locator( '.stk-popover' )
-	if ( await popover.count() === 0 ) {
-		return
-	}
-	await heading2Control( page ).locator( '.components-base-control__field > .ugb-button-icon-control__wrapper > .components-button' ).click()
-	await expect( popover ).toHaveCount( 0 )
-}
 
 test( 'Global Typography uppercase applies to a Heading block', async ( {
 	page,
@@ -32,39 +22,24 @@ test( 'Global Typography uppercase applies to a Heading block', async ( {
 	let postId: string | null = null
 
 	try {
-		await clearHeading2Transform( requestUtils )
+		// The Design System click path is already covered in global-settings.spec.ts.
+		// Seeding the option skips that panel and the settings request it waits on.
+		await setHeading2TextTransform( requestUtils, 'uppercase' )
 		const post = await requestUtils.createPost( {
 			title: 'Verify Design System',
 			status: 'draft',
 			content: '',
 		} )
 		postId = String( post.id )
-		await openPostInEditor( page, editor, stackable, postId )
 
+		// The editor applies typography after this GET, not when the option is saved.
 		const settingsLoaded = page.waitForResponse( response =>
 			response.url().includes( '/wp-json/stackable/v3/settings' ) &&
 			response.request().method() === 'GET' &&
 			response.ok()
 		)
-		await page.getByLabel( 'Stackable Design System' ).click()
+		await openPostInEditor( page, editor, stackable, postId, false )
 		await settingsLoaded
-		await page.getByRole( 'button', { name: 'Global Typography' } ).click()
-
-		const sample = page.getByRole( 'heading', { name: 'Heading 2' } )
-		await expect( sample ).toBeVisible()
-		const heading2 = heading2Control( page )
-		await heading2.locator( '.components-base-control__field > .ugb-button-icon-control__wrapper > .components-button' ).click()
-		const typographySaved = page.waitForResponse( response =>
-			response.url().includes( '/wp-json/wp/v2/settings' ) &&
-			response.request().method() === 'POST' &&
-			response.ok()
-		)
-		const transform = page.locator( '.stk-popover .components-base-control' ).filter( { hasText: /Transform/ } )
-		await transform.getByRole( 'listbox' ).selectOption( 'uppercase' )
-		await typographySaved
-		await expect( sample ).toHaveCSS( 'text-transform', 'uppercase' )
-		await closeTypographyPopover( page )
-		await page.keyboard.press( 'Escape' )
 
 		await page.evaluate( text => {
 			const { createBlock } = window.wp.blocks

@@ -20,6 +20,9 @@ const fixture = fs.readFileSync(
 	'utf8'
 )
 const columnsStart = fixture.indexOf( `<!-- wp:stackable/columns {"uniqueId":"${ UNIQUE_ID }"` )
+if ( columnsStart < 0 ) {
+	throw new Error( `post-content.txt is missing a stackable/columns block with uniqueId "${ UNIQUE_ID }".` )
+}
 const columnsEndMarker = '<!-- /wp:stackable/columns -->'
 const COLUMNS = fixture.slice(
 	columnsStart,
