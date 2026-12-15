@@ -7,7 +7,9 @@ export { assertNoBlockRecovery } from './block-recovery'
 export {
 	insertStackableCatalog, waitForBlockEditor, TOP_LEVEL_BLOCKS,
 } from './catalog'
-export { publishAndVisitFrontend, getEditorPostId } from './frontend'
+export {
+	publishAndVisitFrontend, getEditorPostId, openEditorPreview,
+} from './frontend'
 export {
 	assertNoUpsell,
 	openInspectorPanel,
