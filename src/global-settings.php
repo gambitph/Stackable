@@ -143,7 +143,7 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 
 			return Stackable_Global_Settings::create_global_schema( $four_range_type );
 		}
-		
+
 		/**
 		 * This function defines a schema for a string four-range type and utilizes the
 		 * `create_global_schema` function to generate the complete schema.
@@ -708,13 +708,13 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 				$this->form_tag_selector( 'li' ), // Core lists
 				$this->form_tag_selector( 'td' )  // Core table cells
 			);
-		
+
 			// Add 'html' only if is_apply_body_to_html is true
 			$is_apply_body_to_html = get_option( 'stackable_is_apply_body_to_html' );
 			if ( $is_apply_body_to_html ) {
 				$selectors[] = 'html';
 			}
-		
+
 			return $selectors;
 		}
 
@@ -724,6 +724,14 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			}
 
 			return $font_size . $font_size_unit;
+		}
+
+		public function clean_line_height( $line_height, $line_height_unit = '' ) {
+			if ( is_numeric( $line_height ) ) {
+				return $line_height . $line_height_unit;
+			}
+
+			return $line_height;
 		}
 
 		/**
@@ -791,7 +799,7 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 				$css['desktop'][] = $this->create_style( 'text-transform', $styles['textTransform'] );
 			}
 			if ( isset( $styles['lineHeight'] ) ) {
-				$css['desktop'][] = $this->create_style( 'line-height', $styles['lineHeight'] . $styles['lineHeightUnit'] );
+				$css['desktop'][] = $this->create_style( 'line-height', $this->clean_line_height( $styles['lineHeight'], $styles['lineHeightUnit'] ) );
 			}
 			if ( isset( $styles['letterSpacing'] ) ) {
 				$css['desktop'][] = $this->create_style( 'letter-spacing', $styles['letterSpacing'] . 'px' );
@@ -801,7 +809,7 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			 * Tablet styles.
 			 */
 			if ( isset( $styles['tabletLineHeight'] ) ) {
-				$css['tablet'][] = $this->create_style( 'line-height', $styles['tabletLineHeight'] . $styles['tabletLineHeightUnit'] );
+				$css['tablet'][] = $this->create_style( 'line-height', $this->clean_line_height( $styles['tabletLineHeight'], $styles['tabletLineHeightUnit'] ) );
 			}
 			if ( isset( $styles['tabletLetterSpacing'] ) ) {
 				$css['tablet'][] = $this->create_style( 'letter-spacing', $styles['tabletLetterSpacing'] . 'px' );
@@ -826,7 +834,7 @@ if ( ! class_exists( 'Stackable_Global_Settings' ) ) {
 			 * Mobile styles.
 			 */
 			if ( isset( $styles['mobileLineHeight'] ) ) {
-				$css['mobile'][] = $this->create_style( 'line-height', $styles['mobileLineHeight'] . $styles['mobileLineHeightUnit'] );
+				$css['mobile'][] = $this->create_style( 'line-height', $this->clean_line_height( $styles['mobileLineHeight'], $styles['mobileLineHeightUnit'] ) );
 			}
 			if ( isset( $styles['mobileLetterSpacing'] ) ) {
 				$css['mobile'][] = $this->create_style( 'letter-spacing', $styles['mobileLetterSpacing'] . 'px' );

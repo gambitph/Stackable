@@ -90,4 +90,52 @@ class GlobalTypographyHooksTest extends Stackable_TestCase {
 		new Stackable_Global_Settings();
 		$this->assertArrayNotHasKey( 'render_block', $this->captured_filters );
 	}
+
+	public function test_generate_typography_styles_does_not_duplicate_line_height_units() {
+		$settings = new Stackable_Global_Settings();
+
+		$css = $settings->generate_typography_styles(
+			'.example',
+			array(
+				'lineHeight' => '1.5em',
+				'lineHeightUnit' => 'em',
+				'tabletLineHeight' => '24px',
+				'tabletLineHeightUnit' => 'px',
+				'mobileLineHeight' => '2rem',
+				'mobileLineHeightUnit' => 'rem',
+			)
+		);
+
+		$this->assertStringContainsString( 'line-height: 1.5em;', $css );
+		$this->assertStringContainsString( 'line-height: 24px;', $css );
+		$this->assertStringContainsString( 'line-height: 2rem;', $css );
+	}
+
+	public function test_generate_typography_styles_preserves_unitless_and_functional_line_height_values() {
+		$settings = new Stackable_Global_Settings();
+
+		$css = $settings->generate_typography_styles(
+			'.example',
+			array(
+				'lineHeight' => 'normal',
+				'tabletLineHeight' => 'var(--line-height)',
+				'mobileLineHeight' => 'calc(1em + 2px)',
+			)
+		);
+
+		$this->assertStringContainsString( 'line-height: normal;', $css );
+		$this->assertStringContainsString( 'line-height: var(--line-height);', $css );
+		$this->assertStringContainsString( 'line-height: calc(1em + 2px);', $css );
+	}
+
+	public function test_clean_line_height_appends_units_only_to_numeric_values() {
+		$settings = new Stackable_Global_Settings();
+
+		$this->assertSame( '1.5em', $settings->clean_line_height( 1.5, 'em' ) );
+		$this->assertSame( '24px', $settings->clean_line_height( '24', 'px' ) );
+		$this->assertSame( '1.5', $settings->clean_line_height( '1.5', '' ) );
+		$this->assertSame( 'normal', $settings->clean_line_height( 'normal', 'em' ) );
+		$this->assertSame( 'var(--line-height)', $settings->clean_line_height( 'var(--line-height)', 'em' ) );
+		$this->assertSame( 'calc(1em + 2px)', $settings->clean_line_height( 'calc(1em + 2px)', 'em' ) );
+	}
 }
