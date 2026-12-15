@@ -48,3 +48,34 @@ export const publishAndVisitFrontend = async (
 }
 
 export const getEditorPostId = readPostIdFromEditor
+
+// Playwright regex names must match the whole accessible name. WordPress
+// appends a hidden "(opens in a new tab)" suffix to new-tab links, so a regex
+// for "Preview in new tab" never matches. String names match a substring.
+// WP 7.2 / Gutenberg 24 also shortened the visible label to "Preview".
+const previewMenuItem = ( page: Page ) => {
+	const byName = ( role: 'menuitem' | 'link', name: string ) =>
+		page.getByRole( role, { name } )
+
+	return byName( 'menuitem', 'Preview in new tab' )
+		.or( byName( 'menuitem', 'Preview (opens in a new tab)' ) )
+		.or( byName( 'link', 'Preview in new tab' ) )
+		.or( byName( 'link', 'Preview (opens in a new tab)' ) )
+}
+
+/**
+ * Opens the post preview in a new tab from the editor View menu, the same way
+ * a user does. That click also autosaves unpublished changes first.
+ *
+ * @param page
+ */
+export const openEditorPreview = async ( page: Page ) => {
+	await page.getByRole( 'region', { name: 'Editor top bar' } ).getByRole( 'button', { name: 'View', exact: true } ).click()
+
+	const [ preview ] = await Promise.all( [
+		page.context().waitForEvent( 'page' ),
+		previewMenuItem( page ).click(),
+	] )
+	await preview.waitForLoadState()
+	return preview
+}

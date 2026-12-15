@@ -5,6 +5,7 @@ import {
 	assertNoBlockRecovery,
 	fillInspectorRange,
 	publishAndVisitFrontend,
+	openEditorPreview,
 	pickFirstColor,
 	waitForBlockEditor,
 } from 'e2e/test-utils'
@@ -18,18 +19,6 @@ import {
 // CSS for the device it is previewing. A second test saves right after each
 // change (Ctrl+S or Preview with no pause, including a hover color) while the
 // browser is slow to draw the next frame, like in a busy or background tab.
-
-// Opens the post preview in a new tab with the editor's Preview button, the
-// same way a user does (this autosaves the changes first).
-const openPreview = async ( page: Page ) => {
-	await page.getByRole( 'region', { name: 'Editor top bar' } ).getByRole( 'button', { name: 'View', exact: true } ).click()
-	const [ preview ] = await Promise.all( [
-		page.context().waitForEvent( 'page' ),
-		page.getByRole( 'menuitem', { name: /Preview in new tab/ } ).click(),
-	] )
-	await preview.waitForLoadState()
-	return preview
-}
 
 // Saves the post with the Save button and opens it on the frontend.
 const saveAndView = async ( page: Page, link: string ) => {
@@ -126,13 +115,13 @@ test.describe( 'Saved block CSS after inspector changes', () => {
 
 		// Preview, change 1: the font size shows.
 		await fillInspectorRange( page, 'Size', '37' )
-		let frontend = await openPreview( page )
+		let frontend = await openEditorPreview( page )
 		await expect( headingText( frontend, uniqueId ) ).toHaveCSS( 'font-size', '37px' )
 		await frontend.close()
 
 		// Preview, change 2: the color shows, and the font size is still there.
 		await pickFirstColor( page, 'ff0000' )
-		frontend = await openPreview( page )
+		frontend = await openEditorPreview( page )
 		await expect( headingText( frontend, uniqueId ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )
 		await expect( headingText( frontend, uniqueId ) ).toHaveCSS( 'font-size', '37px' )
 		await frontend.close()
@@ -181,7 +170,7 @@ test.describe( 'Saved block CSS after inspector changes', () => {
 		await page.evaluate( () => window.wp.data.dispatch( 'core/editor' ).setDeviceType( 'Tablet' ) )
 		restoreFrames = await delayAnimationFrames( page )
 		await fillInspectorRange( page, 'Size', '29' )
-		frontend = await openPreview( page )
+		frontend = await openEditorPreview( page )
 		await restoreFrames()
 		await expectFontSizeAt( frontend, uniqueId, 900, '29px' )
 		await expectFontSizeAt( frontend, uniqueId, 1280, '37px' )
