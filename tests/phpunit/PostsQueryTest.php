@@ -88,6 +88,7 @@ class PostsQueryTest extends Stackable_TestCase {
 
 	public function test_non_public_post_type_remains_blocked_after_filters() {
 		add_filter( 'stackable/posts/post_query', function( $query ) {
+			$query['include'] = array( 123 );
 			$query['post__in'] = array();
 			return $query;
 		} );
@@ -98,10 +99,12 @@ class PostsQueryTest extends Stackable_TestCase {
 
 		$this->assertSame( 'post', $query['post_type'] );
 		$this->assertSame( array( 0 ), $query['post__in'] );
+		$this->assertArrayNotHasKey( 'include', $query );
 	}
 
 	public function test_v2_non_public_post_type_remains_blocked_after_filters() {
 		add_filter( 'stackable/blog-post/v2/post_query', function( $query ) {
+			$query['include'] = array( 123 );
 			$query['post__in'] = array();
 			return $query;
 		} );
@@ -113,5 +116,6 @@ class PostsQueryTest extends Stackable_TestCase {
 
 		$this->assertSame( 'post', $query['post_type'] );
 		$this->assertSame( array( 0 ), $query['post__in'] );
+		$this->assertArrayNotHasKey( 'include', $query );
 	}
 }

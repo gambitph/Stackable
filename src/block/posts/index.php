@@ -267,6 +267,7 @@ if ( ! function_exists( 'generate_post_query_from_stackable_posts_block' ) ) {
 			// Premium may overwrite post__in, so block the query again after filters.
 			$post_query['post_type'] = 'post';
 			$post_query['post__in'] = array( 0 );
+			unset( $post_query['include'] );
 		}
 
 		return $post_query;

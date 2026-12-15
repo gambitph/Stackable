@@ -121,6 +121,7 @@ if ( ! function_exists( 'stackable_blog_posts_post_query_v2' ) ) {
 			// Premium may overwrite post__in, so block the query again after filters.
 			$passed_attributes['post_type'] = 'post';
 			$passed_attributes['post__in'] = array( 0 );
+			unset( $passed_attributes['include'] );
 		}
 
 		return $passed_attributes;
