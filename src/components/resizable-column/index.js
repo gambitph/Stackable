@@ -9,11 +9,13 @@ import ArrowDownSvg from './images/arrow-down.svg'
 /**
  * External dependencies
  */
-import { useDeviceType, useWithShift } from '~stackable/hooks'
+import {
+	useDeviceType, useParentBlock, useWithShift,
+} from '~stackable/hooks'
 import { clamp, isEqual } from 'lodash'
 import classnames from 'classnames'
 import { i18n } from 'stackable'
-import { getRowsFromColumns } from '~stackable/block-components/column/util'
+import { getRowsFromColumns, hasDesktopWidths } from '~stackable/block-components/column/util'
 
 /**
  * WordPress dependencies
@@ -45,37 +47,12 @@ const ResizableColumn = incomingProps => {
 	const { clientId } = useBlockEditContext()
 	const { getEditorDom } = useSelect( 'stackable/editor-dom' )
 
-	const {
-		isFirstBlock,
-		isLastBlock,
-		isOnlyBlock,
-		adjacentBlocks,
-		blockIndex,
-		parentBlock,
-	} = useSelect(
-		select => {
-			const {
-				getBlockOrder, getBlockRootClientId, getBlock,
-			} =
-				select( 'core/block-editor' )
-
-			const rootClientId = getBlockRootClientId( clientId )
-			const parentBlock = getBlock( rootClientId )
-			const parentInnerBlocks = parentBlock.innerBlocks
-			const blockOrder = getBlockOrder( rootClientId )
-			const blockIndex = blockOrder.indexOf( clientId )
-
-			return {
-				isFirstBlock: blockIndex === 0,
-				isLastBlock: blockIndex === parentInnerBlocks.length - 1,
-				isOnlyBlock: parentInnerBlocks.length === 1,
-				adjacentBlocks: parentInnerBlocks,
-				blockIndex,
-				parentBlock,
-			}
-		},
-		[ clientId ]
-	)
+	const parentBlock = useParentBlock( clientId )
+	const adjacentBlocks = parentBlock.innerBlocks
+	const blockIndex = adjacentBlocks.findIndex( block => block.clientId === clientId )
+	const isFirstBlock = blockIndex === 0
+	const isLastBlock = blockIndex === adjacentBlocks.length - 1
+	const isOnlyBlock = adjacentBlocks.length === 1
 
 	// Block context is provided from the parent Columns block.
 	const allowResize = ! props.context[ 'stackable/innerBlockOrientation' ]
@@ -461,10 +438,15 @@ const ResizableColumn = incomingProps => {
 		if ( totalPercentages < 100 && totalPercentages > 0 ) {
 			columnPercentages[ columnPercentages.length - 1 ] += ( 100 - totalPercentages )
 
-			if ( isEqual( columnPercentages.map( n => n | 0 ), [ 33, 33, 33 ] ) ) { // eslint-disable-line no-bitwise
-				props.onChangeDesktop( [ 33.33, 33.33, 33.33 ] )
-			} else {
-				props.onChangeDesktop( columnPercentages )
+			const newWidths = isEqual( columnPercentages.map( n => n | 0 ), [ 33, 33, 33 ] ) // eslint-disable-line no-bitwise
+				? [ 33.33, 33.33, 33.33 ]
+				: columnPercentages
+
+			// Three equal columns add up to 99.99, so this runs every time
+			// they are shown. Only save when the widths change, since saving
+			// makes the editor update again (even with the same values).
+			if ( ! hasDesktopWidths( adjacentBlocks, newWidths ) ) {
+				props.onChangeDesktop( newWidths )
 			}
 		}
 	}

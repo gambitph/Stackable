@@ -16,6 +16,7 @@ import {
 	InspectorBottomTip,
 	InspectorStyleControls,
 	InspectorTabs,
+	InspectorGate,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -24,6 +25,7 @@ import {
 	ConditionalDisplay,
 	Alignment,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	EffectsAnimations,
 	CustomAttributes,
 	CustomCSS,
@@ -32,6 +34,7 @@ import {
 	MarginBottom,
 	Transform,
 } from '~stackable/block-components'
+import { useParentBlock } from '~stackable/hooks'
 import {
 	withBlockAttributeContext,
 	withBlockStyleContext,
@@ -59,6 +62,7 @@ const Edit = props => {
 	} = props
 
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const { hasInnerBlocks } = useSelect( select => {
 		const { getBlockOrder } = select( 'core/block-editor' )
 		return {
@@ -75,6 +79,7 @@ const Edit = props => {
 		'stk-block-content',
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-blockquote__content',
 	] )
 
@@ -90,7 +95,9 @@ const Edit = props => {
 	} )
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }
 				clientId={ props.clientId }
@@ -154,13 +161,7 @@ addFilter( 'stackable.edit.margin-bottom.enable-handlers', 'stackable/blockquote
 // Add more quotation mark icons in the Icon Block if it's inside the blockquote block.
 addFilter( 'stackable.block-component.icon.after', 'stackable/blockquote', output => {
 	const { clientId } = useBlockEditContext()
-	const { parentBlock } = useSelect( select => {
-		const { getBlockRootClientId, getBlock } = select( 'core/block-editor' )
-		const parentClientId = getBlockRootClientId( clientId )
-		return {
-			parentBlock: getBlock( parentClientId ),
-		}
-	}, [ clientId ] )
+	const parentBlock = useParentBlock( clientId )
 	if ( parentBlock?.name === 'stackable/blockquote' ) {
 		return (
 			<>
@@ -180,13 +181,7 @@ addFilter( 'stackable.block-component.icon.after', 'stackable/blockquote', outpu
 // Change the icon picker label for the Icon Block if it's inside the blockquote block.
 addFilter( 'stackable.block-component.icon.label', 'stackable/blockquote', label => {
 	const { clientId } = useBlockEditContext()
-	const { parentBlock } = useSelect( select => {
-		const { getBlockRootClientId, getBlock } = select( 'core/block-editor' )
-		const parentClientId = getBlockRootClientId( clientId )
-		return {
-			parentBlock: getBlock( parentClientId ),
-		}
-	}, [ clientId ] )
+	const parentBlock = useParentBlock( clientId )
 	if ( parentBlock?.name === 'stackable/blockquote' ) {
 		return __( 'Pick another icon', i18n )
 	}

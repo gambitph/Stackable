@@ -26,6 +26,7 @@ import { version as VERSION } from 'stackable'
 import classnames from 'classnames'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorLayoutControls,
 } from '~stackable/components'
 import {
@@ -64,29 +65,31 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorTabs />
+			<InspectorGate>
+				<InspectorTabs />
 
-			<Typography.InspectorControls
-				{ ...props }
-				hasTextTag={ false }
-				isMultiline={ true }
-				initialOpen={ true }
-				hasTextShadow={ true }
-			/>
-			<Alignment.InspectorControls />
-			<InspectorLayoutControls>
-				{ /** Add Layout controls specific for this block here */ }
-			</InspectorLayoutControls>
+				<Typography.InspectorControls
+					{ ...props }
+					hasTextTag={ false }
+					isMultiline={ true }
+					initialOpen={ true }
+					hasTextShadow={ true }
+				/>
+				<Alignment.InspectorControls />
+				<InspectorLayoutControls>
+					{ /** Add Layout controls specific for this block here */ }
+				</InspectorLayoutControls>
 
-			<BlockDiv.InspectorControls />
-			<Advanced.InspectorControls />
-			<Transform.InspectorControls />
+				<BlockDiv.InspectorControls />
+				<Advanced.InspectorControls />
+				<Transform.InspectorControls />
 
-			<EffectsAnimations.InspectorControls />
-			<CustomAttributes.InspectorControls />
-			<CustomCSS.InspectorControls mainBlockClass="stk-block-text" />
-			<Responsive.InspectorControls />
-			<ConditionalDisplay.InspectorControls />
+				<EffectsAnimations.InspectorControls />
+				<CustomAttributes.InspectorControls />
+				<CustomCSS.InspectorControls mainBlockClass="stk-block-text" />
+				<Responsive.InspectorControls />
+				<ConditionalDisplay.InspectorControls />
+			</InspectorGate>
 
 			<BlockStyles
 				version={ VERSION }

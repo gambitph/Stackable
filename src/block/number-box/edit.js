@@ -29,6 +29,7 @@ import {
 	AdvancedRangeControl,
 	InspectorStyleControls,
 	InspectorTabs,
+	InspectorGate,
 	PanelAdvancedSettings,
 	useBlockCssGenerator,
 } from '~stackable/components'
@@ -83,11 +84,13 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				setAttributes={ setAttributes }
-				blockState={ props.blockState }
-				hasShape={ attributes.hasShape }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					setAttributes={ setAttributes }
+					blockState={ props.blockState }
+					hasShape={ attributes.hasShape }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-number-box" />

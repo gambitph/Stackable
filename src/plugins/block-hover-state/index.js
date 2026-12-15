@@ -16,7 +16,6 @@ export const BlockHoverState = () => {
 		getEditorDom,
 		selectedClientId,
 		selectedParent,
-		selectedParentHoverBlock,
 		hoverStateClientId,
 	} = useSelect( select => {
 		const selectedClientId = select( 'core/block-editor' ).getSelectedBlockClientId() || select( 'core/block-editor' ).getFirstMultiSelectedBlockClientId()
@@ -26,20 +25,19 @@ export const BlockHoverState = () => {
 			getEditorDom: select( 'stackable/editor-dom' ).getEditorDom,
 			selectedClientId,
 			selectedParent: select( 'core/block-editor' ).getBlock( parentClientId ),
-			selectedParentHoverBlock: select( 'stackable/hover-state' ).getSelectedParentHoverBlock(),
 			hoverStateClientId: select( 'stackable/hover-state' ).getSelectedBlock(),
 		}
 	}, [] )
 
-	// Update the selected id in the store if the selected block changes.
+	// Update the hover state store when the selected block changes, or when
+	// the blocks inside its parent change (blocks can be added or moved there).
+	// The store keeps its old state when the update changes nothing.
 	useEffect( () => {
-		if ( hoverStateClientId !== selectedClientId || selectedParentHoverBlock !== selectedParent ) {
-			if ( selectedClientId ) {
-				dispatch( 'stackable/hover-state' ).updateSelectedBlock( selectedClientId, getEditorDom() )
-			} else {
-				// If there's no selected block, clear the hover states.
-				dispatch( 'stackable/hover-state' ).clearSelectedBlock()
-			}
+		if ( selectedClientId ) {
+			dispatch( 'stackable/hover-state' ).updateSelectedBlock( selectedClientId, getEditorDom() )
+		} else if ( hoverStateClientId ) {
+			// If there's no selected block anymore, clear the hover states.
+			dispatch( 'stackable/hover-state' ).clearSelectedBlock()
 		}
 	}, [ getEditorDom, selectedParent, selectedClientId, hoverStateClientId ] )
 

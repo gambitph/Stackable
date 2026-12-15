@@ -10,12 +10,13 @@ import blockStyles from './style'
 import { version as VERSION } from 'stackable'
 import classnames from 'classnames'
 import {
-	ColumnInnerBlocks, InspectorBottomTip, InspectorStyleControls, InspectorTabs,
+	ColumnInnerBlocks, InspectorBottomTip, InspectorStyleControls, InspectorGate, InspectorTabs,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
 	BlockDiv,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Alignment,
 	Advanced,
 	CustomCSS,
@@ -56,6 +57,7 @@ const Edit = props => {
 	const rowClass = props.attributes.alignVertical ? undefined : getRowClasses( props.attributes )
 	const separatorClass = getSeparatorClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const [ columnProviderValue, columnTooltipClass ] = ColumnInnerBlocks.useContext()
 	const { hasInnerBlocks } = useSelect( select => {
 		const { getBlockOrder } = select( 'core/block-editor' )
@@ -75,6 +77,7 @@ const Edit = props => {
 	const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 	], getContentAlignmentClasses( props.attributes ) )
 
@@ -91,7 +94,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-feature" />
