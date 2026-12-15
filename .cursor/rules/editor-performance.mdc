@@ -1,0 +1,43 @@
+---
+description: Keep the block editor fast on pages with many Stackable blocks
+alwaysApply: true
+---
+
+# Editor performance
+
+On a page with many Stackable blocks, every `useSelect` and every inspector component runs again whenever the editor store changes.
+Keep the work each unselected block does small.
+
+## Inspector sidebar
+
+Always wrap a block's sidebar controls in `<InspectorGate>` (from `~stackable/components`).
+It builds the sidebar only when WordPress would show it: the block is selected, or it is the first block of a multi-selection of the same type.
+The block templates already include it.
+Never remove it.
+
+Put those sidebar controls in their own `const InspectorControls = memo(...)` component, as heading, pagination, and load-more do.
+
+Do inspector-only work inside that gated child, not in `Edit`.
+REST calls, option lists, and effects that only serve the sidebar belong there.
+`Edit` still renders the canvas (CSS, markup, live previews).
+
+## Cheap store reads
+
+Read small values, not whole block objects.
+Do not call `getBlock()` or `getBlocks()` for a block's own render.
+Prefer `useInnerBlocksInfo`, `useParentBlock`, `getBlockName`, `getBlockAttributes`, `getBlockOrder`, and `getBlockRootClientId`.
+If the full blocks are truly needed (for example the Table of Contents), debounce and explain why in a comment.
+
+Do not pass whole block objects to stores or REST helpers.
+Pass `{ clientId, name }`, plus `context` when the helper needs WordPress block context.
+Read attributes when the request is made.
+See `getBlockDetails()` in `src/components/dynamic-content-control/index.js`.
+
+## CSS and live previews
+
+Generate block CSS with `useBlockCssGenerator` (from `~stackable/components`).
+
+If a block renders many live previews in the editor, cap how many and test at the maximum.
+The Posts block caps `numberOfItems` at 100.
+
+Existing ESLint and stylelint rules already cover `getBlockParents`, calling `useDispatch` in render, `defaultProps` on function components, and `* + *` selectors.

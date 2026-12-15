@@ -1,0 +1,42 @@
+---
+description: Load only the frontend CSS, scripts, and PHP a page actually uses
+alwaysApply: true
+---
+
+# Frontend performance
+
+Since v3.21.0, a page only gets the Stackable CSS and scripts it can use.
+
+## Per-block CSS
+
+Each block has its own `src/block/<name>/style.scss`, which loads only when that block is on the page.
+Premium files are named `__premium_only` (`dist/blocks/{block}__premium_only.css`).
+
+A block's stylesheet only styles that block.
+Shared rules go in `src/block-components/` or `src/styles/`.
+After building, run `npm run test:block-css-scope`.
+That tool also checks Premium `__premium_only` files.
+See [`src/frontend-css/README.md`](../../src/frontend-css/README.md).
+
+Classes added only by JavaScript are invisible to the CSS trimmer unless the build can see them.
+The build scans frontend scripts (`frontend-*.js`, `*-frontend.js`, `block-frontend.js`, `*polyfill*.js`) and PHP that calls `classList.add`.
+Classes in a block's `frontend-*.js` count only when that block is on the page.
+Put new classes in the saved HTML when you can.
+If a script must add them, put that script in a scanned frontend file.
+
+## What loads on a page view
+
+Do not load a frontend script or style unless its block is used.
+Block scripts enqueue from the `{blockName}/enqueue_scripts` action (`src/init.php`).
+
+Premium code that is only for the editor, admin, or REST should not load on a normal page view.
+Use `stackable_is_frontend_request()` (free) or `stackable_premium_is_frontend_request()` (Premium).
+Load large files only where the block that needs them renders.
+
+Dynamic content PHP loads only when a block's output uses it (`class="stk-dynamic-content"` or `!#stk_dynamic/` in Premium `index.php`).
+
+Keep code that runs on every request cheap.
+Do a cheap string check (`<!-- wp:stackable/`, `!#stk_dynamic/`) before parsing a whole block's HTML.
+
+New block checks should cover Premium stylesheets and run with the legacy frontend CSS setting both off and on, where that is practical.
+CI does this in the `frontend-css` job (`e2e/perf`, legacy off and on).
