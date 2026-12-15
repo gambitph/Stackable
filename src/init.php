@@ -101,11 +101,19 @@ if ( ! class_exists( 'Stackable_Init' ) ) {
 		 * that case, not the Stackable block stylesheet and not
 		 * `ugb-style-css-design-system` (that file depends on the block
 		 * stylesheet). Stackable-only apply-to keeps the existing
-		 * load-on-Stackable-blocks behavior.
+		 * load-on-Stackable-blocks behavior. Legacy frontend CSS loading
+		 * (existing sites) skips this so native-only pages stay unchanged.
 		 *
 		 * @return void
 		 */
 		public function maybe_enqueue_design_system_for_native() {
+			// Legacy and existing sites keep the old native-only page: no
+			// Design System CSS unless a Stackable block is present. Only
+			// new installs (legacy setting off) get the #3831 native load.
+			if ( get_option( Stackable_Frontend_CSS::LEGACY_OPTION ) ) {
+				return;
+			}
+
 			if ( self::$is_main_script_loaded || wp_style_is( 'ugb-style-css-nodep', 'enqueued' ) ) {
 				return;
 			}

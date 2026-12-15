@@ -34,7 +34,8 @@ The injected-block loader loads the color scheme rules when markup that scripts 
 4. Print: everything is printed as one inline `<style id="stk-frontend-css-inline-css">`, in the same order as the big stylesheet, so the CSS cascade stays the same (`Stackable_Frontend_CSS_Printer`).
    Blocks rendered after the `<head>` (widgets, footers) print the rules they still need in a later `<style>`.
    When the page is done, those rules are moved into the first `<style>`.
-   When Global Typography "apply to" includes native WordPress blocks, `Stackable_Init::maybe_enqueue_design_system_for_native()` loads the small inline `ugb-style-css-nodep` handle on every frontend page, even without a Stackable block.
+   When Global Typography "apply to" includes native WordPress blocks and the legacy frontend CSS setting is off (new installs), `Stackable_Init::maybe_enqueue_design_system_for_native()` loads the small inline `ugb-style-css-nodep` handle on every frontend page, even without a Stackable block.
+   Existing sites with legacy CSS loading keep the old native-only page.
    It does not load `ugb-style-css` or `ugb-style-css-design-system` (that file depends on the block stylesheet).
    WordPress prints that dummy handle itself.
    The printer only combines styles when the shared block stylesheet is on the page, or was already printed, so native-only pages do not get the injected-block loader.

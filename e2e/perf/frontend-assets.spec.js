@@ -32,7 +32,11 @@ test.beforeAll( async () => {
 test.describe( 'assets per scenario', () => {
 	test( 'page without Stackable blocks loads Design System CSS, not block CSS', async () => {
 		const styles = await stkStyles( ( await get( '/none/' ) ).text )
-		expect( styles.map( s => s.id ) ).toEqual( [ 'ugb-style-css-nodep-inline-css' ] )
+		if ( legacy ) {
+			expect( styles.map( s => s.id ) ).toEqual( [] )
+		} else {
+			expect( styles.map( s => s.id ) ).toEqual( [ 'ugb-style-css-nodep-inline-css' ] )
+		}
 	} )
 
 	test( 'page without Stackable blocks loads no CSS when apply-to is Stackable only', async () => {
@@ -198,7 +202,7 @@ test.describe( 'assets per scenario', () => {
 	test( 'block assets not loaded on demand (classic themes below WP 6.9): only the used block CSS, Design System only on other pages @ci', async () => {
 		// WordPress then enqueues the stylesheets of all registered blocks.
 		const noneHtml = ( await get( '/none/?stk_all_block_assets=1&stk_notices=1' ) ).text
-		expect( ( await stkStyles( noneHtml ) ).map( s => s.id ) ).toEqual( [ 'ugb-style-css-nodep-inline-css' ] )
+		expect( ( await stkStyles( noneHtml ) ).map( s => s.id ) ).toEqual( legacy ? [] : [ 'ugb-style-css-nodep-inline-css' ] )
 		// No "enqueued with dependencies that are not registered" notices.
 		expect( noneHtml ).toContain( '<!-- stk-notices [] -->' )
 		const css = allCss( await stkStyles( ( await get( '/heading/?stk_all_block_assets=1' ) ).text ) )

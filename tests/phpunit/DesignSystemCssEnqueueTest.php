@@ -1,8 +1,8 @@
 <?php
 /**
- * Design System CSS loads on native-only pages when "apply to" includes native blocks.
- *
- * Covers both frontend CSS modes (per-block / new, and the legacy bundle).
+ * Design System CSS loads on native-only pages when "apply to" includes native
+ * blocks, but only in the new per-block CSS mode. Legacy frontend CSS loading
+ * keeps the old native-only page (no Design System CSS without a Stackable block).
  *
  * @package Stackable
  */
@@ -107,6 +107,8 @@ class DesignSystemCssEnqueueTest extends Stackable_TestCase {
 	 * @param bool $legacy Whether stackable_use_legacy_frontend_css is on.
 	 */
 	protected function set_frontend_css_mode( $legacy ) {
+		// Same option plugin.php and maybe_enqueue_design_system_for_native() read.
+		$this->options[ Stackable_Frontend_CSS::LEGACY_OPTION ] = $legacy ? '1' : '';
 		if ( $legacy ) {
 			add_filter( 'stackable_frontend_css_use_big_stylesheet', '__return_true' );
 		}
@@ -149,7 +151,11 @@ class DesignSystemCssEnqueueTest extends Stackable_TestCase {
 		$this->enqueue_design_system_on_native_only_page();
 
 		$this->assertSame( $legacy, Stackable_Frontend_CSS_Stylesheets::uses_big_stylesheet() );
-		$this->assertContains( 'ugb-style-css-nodep', $this->enqueued_styles );
+		if ( $legacy ) {
+			$this->assertNotContains( 'ugb-style-css-nodep', $this->enqueued_styles );
+		} else {
+			$this->assertContains( 'ugb-style-css-nodep', $this->enqueued_styles );
+		}
 		$this->assert_block_stylesheet_not_loaded();
 	}
 
@@ -178,7 +184,11 @@ class DesignSystemCssEnqueueTest extends Stackable_TestCase {
 		$this->enqueue_design_system_on_native_only_page();
 
 		$this->assertSame( $legacy, Stackable_Frontend_CSS_Stylesheets::uses_big_stylesheet() );
-		$this->assertContains( 'ugb-style-css-nodep', $this->enqueued_styles );
+		if ( $legacy ) {
+			$this->assertNotContains( 'ugb-style-css-nodep', $this->enqueued_styles );
+		} else {
+			$this->assertContains( 'ugb-style-css-nodep', $this->enqueued_styles );
+		}
 		$this->assert_block_stylesheet_not_loaded();
 	}
 }
