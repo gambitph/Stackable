@@ -36,3 +36,4 @@ Ship or silence: do not advertise a premium feature or setting in free UI/copy u
 ## Completion check
 
 Before finishing a change that adds a block, attribute, inspector control, style rule, or freemium gate: every list/map/UI/REST surface that must know about it is updated, no phantom options remain, and no new duplicate helper was introduced beside an existing one. Keep premium logic out of the free tree.
+A new block also needs: `<InspectorGate>` plus a memoized `InspectorControls`, `useBlockCssGenerator`, its own `style.scss` that passes the scope check, no unconditional frontend PHP or scripts, and no inspector work in `Edit` when the block is not selected.
