@@ -38,17 +38,20 @@ import SVGDatabaseIcon from './icons/database-light.svg'
 import { ResetButton } from '../base-control2/reset-button'
 import { getPropsWithDefaults } from '../../util/props'
 
-// Full block plus Gutenberg context for the Dynamic Fields picker.
-// parseDynamicContents uses getBlockDetails instead: the whole block object
-// changes on every keystroke and would bust that store's cache.
+// Slim { clientId, name } plus Gutenberg context for the Dynamic Fields picker.
+// Do not spread getBlock(): the whole block object changes on every keystroke.
+// Context includes the query loop post and the repeater item when the block is
+// inside a Repeater. parseDynamicContents uses getBlockDetails the same way,
+// but only attaches context when a repeater item is present so its cache stays
+// { clientId, name } on ordinary pages.
 const useBlockDetails = () => {
 	const { clientId } = useBlockEditContext()
 	const context = useContext( QueryLoopContext )
 
-	return {
-		...select( 'core/block-editor' ).getBlock( clientId ),
-		context,
-	}
+	return useSelect(
+		select => getBlockDetails( clientId, select, context ),
+		[ clientId, context ]
+	)
 }
 
 /**
