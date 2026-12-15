@@ -91,6 +91,10 @@ WordPress.org / Plugin Check for free builds: [`.cursor/rules/wordpress-plugin-c
 
 Code quality, comments, and tests (DRY, no AI slop, why-not-what comments, local test-first, what to commit): [`.cursor/rules/coding-and-testing.mdc`](./.cursor/rules/coding-and-testing.mdc) - always-on Cursor rule.
 
+Editor performance (InspectorGate, memoized InspectorControls, cheap store reads): [`.cursor/rules/editor-performance.mdc`](./.cursor/rules/editor-performance.mdc) - always-on Cursor rule.
+
+Frontend performance (per-block CSS, conditional scripts, cheap frontend PHP): [`.cursor/rules/frontend-performance.mdc`](./.cursor/rules/frontend-performance.mdc) - always-on Cursor rule.
+
 ## Agent skills
 
 Project skills live under [`.cursor/skills/`](./.cursor/skills/). Prefer the WordPress plugin, block-development, directory-guidelines, REST, and performance skills for Stackable work.
