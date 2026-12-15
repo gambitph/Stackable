@@ -24,7 +24,7 @@ import {
 import { version as VERSION, i18n } from 'stackable'
 import classnames from 'classnames'
 import {
-	InspectorTabs, InspectorStyleControls, PanelAdvancedSettings, AdvancedRangeControl, useBlockCssGenerator,
+	InspectorGate, InspectorTabs, InspectorStyleControls, PanelAdvancedSettings, AdvancedRangeControl, useBlockCssGenerator,
 } from '~stackable/components'
 import {
 	withBlockAttributeContext, withBlockStyleContext,
@@ -70,7 +70,9 @@ const Edit = props => {
 	return (
 		<>
 
-			<InspectorControls blockState={ props.blockState } />
+			<InspectorGate>
+				<InspectorControls blockState={ props.blockState } />
+			</InspectorGate>
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-count-up" />
 

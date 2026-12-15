@@ -3,7 +3,11 @@
  */
 import classnames from 'classnames'
 import { version as VERSION } from 'stackable'
-import { InspectorTabs, useBlockCssGenerator } from '~stackable/components'
+import {
+	InspectorGate,
+	InspectorTabs,
+	useBlockCssGenerator,
+} from '~stackable/components'
 import {
 	BlockDiv,
 	Advanced, CustomCSS,
@@ -59,7 +63,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-icon-button" />

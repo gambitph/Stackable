@@ -18,7 +18,9 @@ import {
 	ColorPicker,
 	GradientPicker,
 } from '@wordpress/components'
-import { memo, useState } from '@wordpress/element'
+import {
+	memo, useEffect, useRef, useState,
+} from '@wordpress/element'
 
 const COLOR_TYPE_CONTROLS = [
 	{
@@ -43,6 +45,29 @@ export const ColorPalettePopup = memo( incomingProps => {
 	} = props
 
 	const extractedValue = extractColor( value )
+
+	// The color picker keeps its own copy of the color while dragging. If we
+	// passed the block attribute straight in, a fast drag could hand the picker
+	// an older color that is still on its way through the block store, and the
+	// picker would keep jumping between that older color and the newer one.
+	const [ pickerColor, setPickerColor ] = useState( extractedValue )
+	// The colors the picker sent out that the block store hasn't sent back yet.
+	const pendingColorsRef = useRef( [] )
+
+	useEffect( () => {
+		const pending = pendingColorsRef.current
+		const echoIndex = pending.findIndex( ( { raw, saved } ) => saved === value || raw === extractedValue )
+		if ( echoIndex !== -1 ) {
+			// This is one of our own picker changes coming back (maybe an older
+			// one), so the picker already shows the right color.
+			pending.splice( 0, echoIndex + 1 )
+			return
+		}
+		// Changed somewhere else (palette, reset, undo, another block or
+		// state), so show it in the picker.
+		pendingColorsRef.current = []
+		setPickerColor( extractedValue )
+	}, [ value ] )
 
 	const [ tab, setTab ] = useState( value.startsWith( 'linear-' ) || value.startsWith( 'radial-' ) ? 'gradient' : '' )
 	const allColors = colors.reduce( ( colors, group ) => {
@@ -90,9 +115,13 @@ export const ColorPalettePopup = memo( incomingProps => {
 			{ ( props.hasGradientPicker ? ! tab : ! isGradient ) &&
 				<ColorPicker
 					onChange={ newValue => {
-						onChange( preOnChange( newValue, value ) )
+						const saved = preOnChange( newValue, value )
+						// Keep only the latest few, in case the store never sends some back.
+						pendingColorsRef.current = [ ...pendingColorsRef.current.slice( -19 ), { raw: newValue, saved } ]
+						setPickerColor( newValue )
+						onChange( saved )
 					} }
-					color={ extractedValue }
+					color={ pickerColor }
 					enableAlpha={ true }
 				/>
 			}
@@ -101,7 +130,18 @@ export const ColorPalettePopup = memo( incomingProps => {
 					value={ value }
 					onChange={ newValue => {
 						const colorObject = getColorObjectByColorValue( allColors, newValue )
-						onChange( preOnChange( applyFilters( 'stackable.color-palette-control.change', newValue, colorObject ), value ) )
+						const filteredValue = applyFilters(
+							'stackable.color-palette-control.change',
+							newValue,
+							colorObject
+						)
+						const saved = preOnChange( filteredValue, value )
+
+						// A palette selection is an explicit user action, so it takes
+						// precedence over any pending drag color in the picker display.
+						setPickerColor( extractColor( saved ) )
+
+						onChange( saved )
 					} }
 					disableCustomColors={ true }
 					label={ colorLabel }

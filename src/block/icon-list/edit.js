@@ -10,6 +10,7 @@ import classnames from 'classnames'
 import { i18n, version as VERSION } from 'stackable'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorStyleControls,
 	PanelAdvancedSettings,
 	AdvancedRangeControl,
@@ -48,7 +49,7 @@ import { sprintf, __ } from '@wordpress/i18n'
 import { DEFAULT_SVG, IconSvgDef } from './util'
 import { compose } from '@wordpress/compose'
 import { useInnerBlocksProps } from '@wordpress/block-editor'
-import { dispatch, useSelect } from '@wordpress/data'
+import { dispatch, select } from '@wordpress/data'
 import { addFilter } from '@wordpress/hooks'
 import { memo } from '@wordpress/element'
 import { useBlockLayoutDefaults } from '~stackable/hooks'
@@ -153,13 +154,6 @@ const Edit = props => {
 
 	const textClasses = getTypographyClasses( attributes )
 	const blockAlignmentClass = getAlignmentClasses( attributes )
-	const { innerBlocks } = useSelect( select => {
-		const { getBlock } = select( 'core/block-editor' )
-		return {
-			innerBlocks: getBlock( props.clientId ).innerBlocks,
-		}
-	}, [ props.clientId ] )
-
 	const blockClassNames = classnames( [
 		className,
 		'stk-block-icon-list',
@@ -174,9 +168,11 @@ const Edit = props => {
 		listDisplayStyle && listDisplayStyle === 'grid' ? 'stk-block-icon-list--grid' : 'stk-block-icon-list--column',
 	] )
 
+	// Read the list items only when this runs. Reading them with `useSelect`
+	// would re-render the list on every edit inside it.
 	const resetCustomIcons = () => {
-		innerBlocks.forEach( block => {
-			dispatch( 'core/block-editor' ).updateBlockAttributes( block.clientId, { icon: '' } )
+		select( 'core/block-editor' ).getBlockOrder( props.clientId ).forEach( clientId => {
+			dispatch( 'core/block-editor' ).updateBlockAttributes( clientId, { icon: '' } )
 		} )
 	}
 
@@ -203,18 +199,20 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				blockState={ props.blockState }
-				setAttributes={ setAttributes }
-				columns={ attributes.columns }
-				ordered={ ordered }
-				icon={ icon }
-				listFullWidth={ listFullWidth }
-				listItemBorderStyle={ listItemBorderStyle }
-				listItemBorderColor={ listItemBorderColor }
-				resetCustomIcons={ resetCustomIcons }
-				useCustomIconColor={ useCustomIconColor }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					blockState={ props.blockState }
+					setAttributes={ setAttributes }
+					columns={ attributes.columns }
+					ordered={ ordered }
+					icon={ icon }
+					listFullWidth={ listFullWidth }
+					listItemBorderStyle={ listItemBorderStyle }
+					listItemBorderColor={ listItemBorderColor }
+					resetCustomIcons={ resetCustomIcons }
+					useCustomIconColor={ useCustomIconColor }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-icon-list" />

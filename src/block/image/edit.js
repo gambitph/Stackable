@@ -9,7 +9,7 @@ import blockStyles from './style'
 import classnames from 'classnames'
 import { version as VERSION, i18n } from 'stackable'
 import {
-	InspectorTabs, AlignButtonsControl, useBlockCssGenerator,
+	InspectorGate, InspectorTabs, AlignButtonsControl, useBlockCssGenerator,
 } from '~stackable/components'
 import {
 	BlockDiv,
@@ -28,6 +28,7 @@ import {
 	Typography,
 	getTypographyClasses,
 } from '~stackable/block-components'
+import { useParentBlock } from '~stackable/hooks'
 import {
 	withBlockAttributeContext,
 	withBlockStyleContext,
@@ -45,7 +46,6 @@ import { applyFilters, addFilter } from '@wordpress/hooks'
 import {
 	memo, useState, useEffect,
 } from '@wordpress/element'
-import { useSelect } from '@wordpress/data'
 
 const heightUnit = [ 'px', 'vh', '%' ]
 
@@ -61,13 +61,7 @@ const Edit = props => {
 	)
 
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
-	const { parentBlock } = useSelect( select => {
-		const { getBlockRootClientId, getBlock } = select( 'core/block-editor' )
-		const parentClientId = getBlockRootClientId( clientId )
-		return {
-			parentBlock: getBlock( parentClientId ),
-		}
-	}, [ clientId ] )
+	const parentBlock = useParentBlock( clientId )
 
 	// Allow special or layout blocks to disable the link for the image block,
 	// e.g. image box doesn't need the image to have a link since it has it's
@@ -101,10 +95,12 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				enableLink={ enableLink }
-				hasManuallyChangedDimensions={ hasManuallyChangedDimensions }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					enableLink={ enableLink }
+					hasManuallyChangedDimensions={ hasManuallyChangedDimensions }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-image" />

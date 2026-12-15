@@ -18,7 +18,7 @@ import { getBlockSupport } from '@wordpress/blocks'
 import { BlockStylesControl } from '../block-styles-control'
 import ResponsiveControlVisibility, { ResponsiveControlFilterProvider } from '../responsive-control-visibility'
 import useResponsiveControlVisibility from '~stackable/hooks/use-responsive-control-visibility'
-import useCoreResponsiveStylesCompatibility from './use-core-responsive-styles-compatibility'
+import InspectorGate from './inspector-gate'
 
 const { Slot: LayoutPanelSlot, Fill: LayoutPanelFill } = createSlotFill( 'StackableLayoutPanel' )
 const DEFAULT_TABS = [ 'layout', 'style', 'advanced' ]
@@ -71,6 +71,7 @@ const InspectorAdvancedControls = ( { children } ) => {
 }
 
 export {
+	InspectorGate,
 	InspectorLayoutControls,
 	InspectorBlockControls,
 	InspectorStyleControls,
@@ -95,8 +96,6 @@ const InspectorTabs = ( {
 	const { name, clientId } = useBlockEditContext()
 	const defaultTab = getBlockSupport( name, 'stkDefaultTab' ) || 'style'
 	const [ activeTab, setActiveTab ] = useGlobalState( `tabCache-${ name }`, tabs.includes( defaultTab ) ? defaultTab : 'style' )
-
-	useCoreResponsiveStylesCompatibility( clientId )
 
 	return (
 		<ResponsiveControlFilterProvider>

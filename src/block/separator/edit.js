@@ -10,6 +10,7 @@ import classnames from 'classnames'
 import { version as VERSION, i18n } from 'stackable'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorStyleControls,
 	PanelAdvancedSettings,
 	Separator2,
@@ -81,7 +82,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls attributes={ attributesToPass } setAttributes={ setAttributes } />
+			<InspectorGate>
+				<InspectorControls attributes={ attributesToPass } setAttributes={ setAttributes } />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-separator" />

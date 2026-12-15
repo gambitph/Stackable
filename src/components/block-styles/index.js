@@ -9,6 +9,8 @@ import {
  * WordPress dependencies
  */
 import TokenList from '@wordpress/token-list'
+import { select } from '@wordpress/data'
+import { useBlockEditContext } from '@wordpress/block-editor'
 import { StyleControl } from '~stackable/components'
 
 /**
@@ -36,9 +38,11 @@ export function replaceActiveStyle( className, activeStyle, newStyle ) {
 
 const BlockStyles = props => {
 	const { styles } = props
-	const attributes = useBlockAttributesContext()
+	const { clientId } = useBlockEditContext()
+	// Only watch the class name (it holds the active style), so typing in the
+	// block or changing other settings doesn't re-render this control.
+	const className = useBlockAttributesContext( attributes => attributes?.className ) || ''
 	const setAttributes = useBlockSetAttributesContext()
-	const className = attributes?.className || ''
 	const activeStyle = getBlockStyle( styles, className )
 
 	const onSelect = style => {
@@ -48,7 +52,9 @@ const BlockStyles = props => {
 			style
 		)
 
-		// Selecting a new style can update other attributes too.
+		// Selecting a new style can update other attributes too. Those need
+		// all the block's current attributes, so read them now.
+		const attributes = select( 'core/block-editor' ).getBlockAttributes( clientId )
 		const updatedAttributes = ! style.onSelect ? {} : style.onSelect( attributes, props )
 
 		setAttributes( {

@@ -26,7 +26,7 @@ import {
 import { version as VERSION, i18n } from 'stackable'
 import classnames from 'classnames'
 import {
-	InspectorStyleControls, InspectorTabs, PanelAdvancedSettings, AdvancedSelectControl, AdvancedToolbarControl,
+	InspectorStyleControls, InspectorGate, InspectorTabs, PanelAdvancedSettings, AdvancedSelectControl, AdvancedToolbarControl,
 	AdvancedRangeControl, AdvancedToggleControl, AdvancedTextControl, AlignButtonsControl, ControlSeparator, InspectorLayoutControls,
 	useBlockCssGenerator,
 } from '~stackable/components'
@@ -168,12 +168,14 @@ const Edit = props => {
 	} )
 	return (
 		<>
-			<InspectorControls
-				setAttributes={ setAttributes }
-				countdownType={ attributes.countdownType }
-				date={ attributes.date }
-				actionOnExpiration={ attributes.actionOnExpiration }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					setAttributes={ setAttributes }
+					countdownType={ attributes.countdownType }
+					date={ attributes.date }
+					actionOnExpiration={ attributes.actionOnExpiration }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-countdown" />

@@ -46,6 +46,16 @@ module.exports = {
 				],
 			},
 		],
+		// Don't use universal sibling selectors like `* + *` or `* ~ *`. When any
+		// element is added or removed (inserting a block, undo), they make the
+		// browser re-check the styles of almost the whole page, which is slow on
+		// big pages. Use `> :where(:not(:first-child))` instead of `> * + *`.
+		"selector-disallowed-list": [
+			[ /\*\s*[+~]\s*\*/ ],
+			{
+				message: "Universal sibling selectors (`* + *`, `* ~ *`) make the browser restyle most of the page whenever an element is added. Use `> :where(:not(:first-child))` instead of `> * + *`. (selector-disallowed-list)",
+			},
+		],
 		"scss/at-rule-no-unknown": [
 			true,
 			{

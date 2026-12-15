@@ -8,7 +8,11 @@ import blockStyles from './style'
  */
 import { version as VERSION } from 'stackable'
 import classnames from 'classnames'
-import { InspectorTabs, useBlockCssGenerator } from '~stackable/components'
+import {
+	InspectorGate,
+	InspectorTabs,
+	useBlockCssGenerator,
+} from '~stackable/components'
 import {
 	BlockDiv,
 	MarginBottom,
@@ -80,7 +84,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls />
+			<InspectorGate>
+				<InspectorControls />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-price" />

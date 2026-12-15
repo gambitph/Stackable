@@ -1,5 +1,6 @@
 export * from './attribute-object'
 import { getPermutation } from './util'
+import { clone } from './merge-all'
 
 /**
  * External dependencies
@@ -16,8 +17,50 @@ import {
  */
 import { sprintf } from '@wordpress/i18n'
 
-export const getAttrName = ( attrNameTemplate = '%s', param1 = '', param2 = '' ) => {
+const createAttrName = ( attrNameTemplate, param1, param2 ) => {
 	return camelCase( sprintf( attrNameTemplate, upperFirst( param1 ), upperFirst( param2 ) ) )
+}
+
+// getAttrName is called thousands of times while blocks are shown, with the
+// same few names, and changing text to camelCase is slow. So we remember each
+// name we created. The name only depends on the 3 arguments.
+// The remembered names are grouped by template, then by param1, then param2:
+// cache.get( template ).get( param1 ).get( param2 ) is the name.
+const attrNameCache = new Map()
+let attrNameCacheSize = 0
+// Just in case, don't let the cache grow forever.
+const MAX_CACHED_ATTR_NAMES = 10000
+
+export const getAttrName = ( attrNameTemplate = '%s', param1 = '', param2 = '' ) => {
+	// Only remember names made from text. Other values (e.g. null) are rare
+	// and could create the same text for different names.
+	if ( typeof attrNameTemplate !== 'string' || typeof param1 !== 'string' || typeof param2 !== 'string' ) {
+		return createAttrName( attrNameTemplate, param1, param2 )
+	}
+
+	if ( attrNameCacheSize >= MAX_CACHED_ATTR_NAMES ) {
+		attrNameCache.clear()
+		attrNameCacheSize = 0
+	}
+
+	let byParam1 = attrNameCache.get( attrNameTemplate )
+	if ( ! byParam1 ) {
+		byParam1 = new Map()
+		attrNameCache.set( attrNameTemplate, byParam1 )
+	}
+	let byParam2 = byParam1.get( param1 )
+	if ( ! byParam2 ) {
+		byParam2 = new Map()
+		byParam1.set( param1, byParam2 )
+	}
+
+	let attrName = byParam2.get( param2 )
+	if ( attrName === undefined ) {
+		attrName = createAttrName( attrNameTemplate, param1, param2 )
+		byParam2.set( param2, attrName )
+		attrNameCacheSize++
+	}
+	return attrName
 }
 
 export const getAttrNameFunction = attrNameTemplate => ( param1 = '', param2 = '' ) => {
@@ -148,8 +191,13 @@ export const expandAttributes = attributes => {
 
 		const attributeNames = getPermutation( suffixes )
 		attributeNames.forEach( attributeName => {
-			// Form the new attributes
-			const parameters = omit( { ...attributes[ name ] }, REMOVE_ATTRS )
+			// Form the new attribute: a copy of the definition without our
+			// own stk* settings. (`clone` gives the same deep copy lodash's
+			// `omit` did, but much faster, which matters because this runs
+			// for every attribute of every block version when the editor
+			// loads.)
+			const parameters = clone( attributes[ name ] )
+			REMOVE_ATTRS.forEach( key => delete parameters[ key ] )
 
 			// Override the default
 			if ( attributeName !== name ) {
