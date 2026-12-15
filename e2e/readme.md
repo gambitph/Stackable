@@ -60,10 +60,8 @@ Premium uses port `9421`, `playwright.premium.config.js`, and the shared
 
 - `e2e/config/stackable-e2e-mu-plugin.php` (Dynamic Content post meta for REST;
   Design Library CDN fixtures via `pre_http_request`)
-- `pro__premium_only/e2e/mu-plugins/stackable-e2e-mock-premium.php` (injects a
-  Freemius in-memory license, exits Freemius activation/opt-in mode, and
-  suppresses the post-activation admin redirect so Settings stays registered
-  and REST `rest-nonce` is not poisoned with Getting Started HTML)
+- `pro__premium_only/e2e/mu-plugins/stackable-e2e-mock-premium.php` (pretends
+  a Premium license is activated by filtering the `stackable_license` option)
 
 After premium builds, restore the free build type if you need free packaging:
 
@@ -92,14 +90,22 @@ STACKABLE_SLUG=stackable/plugin
 
 | Repo | Workflow | Suites |
 |------|----------|--------|
-| Free (`gambitph/Stackable`) | `.github/workflows/e2e-tests.yml` | Free matrix (`build:e2e` → `test:e2e`) |
-| Premium (`bfintal/Stackable-Premium`) | `pro__premium_only/.github/workflows/e2e-tests.yml` | Free then premium (checks out free as root + premium as `pro__premium_only/`) |
+| Free (`gambitph/Stackable`) | `.github/workflows/e2e-tests.yml` + `e2e-shards.yml` | Build once (`build:e2e`), then 4 parallel shards of `test:e2e` per PHP/WP pair |
+| Premium (`bfintal/Stackable-Premium`) | `pro__premium_only/.github/workflows/e2e-tests.yml` | Builds free + premium once, then runs the free and premium suites as parallel jobs per PHP/WP pair (checks out free as root + premium as `pro__premium_only/`) |
 
 PHP/WP matrix cells are Playground `--php` / `--wp` values (major.minor).
 CI runs two corners: latest WP + max PHP, and oldest supported WP + min PHP.
 The min PHP cell follows `readme.txt` `Requires PHP` (build may raise it to match latest WordPress).
 `tools/playwright-test-matrix.js` and `tools/ensure-version-number.js` sync the e2e matrix, `plugin.php` version checks, and `phpcs.xml.dist` `testVersion` in both repos.
-A new push to the same PR or branch cancels the previous E2E run.
+A new push to the same PR cancels its previous E2E run (pushes to `master`/`develop` are never cancelled).
+Docs-only changes (`**.md`, `.cursor/**`, `docs/**`, issue templates) skip E2E.
+
+### Free-only tests (`@free-only`)
+
+Premium CI also runs the Free suite, but skips tests tagged `@free-only`
+(`--grep-invert @free-only`). Tag a Free test with `test( 'title', { tag: '@free-only' }, ... )`
+only when Premium has no hook, override, or frontend script on the feature it covers.
+When in doubt, leave it untagged so it also runs in Premium.
 
 Playwright `expect` defaults to 30s (not 5s) so WASM PHP 7.4 navigations can finish.
 Per-test timeout is 180s.
@@ -126,6 +132,8 @@ Do not listen for console `Block validation` messages.
 | Design Library | Open, load patterns, insert a free page/pattern |
 | Site Kits (planned) | Catalog/preview; import fixture; re-import; without Start Stackable; snap-in with theme; see `docs/prd/site-kits.agents.md` |
 | Existing blocks | REST-save `post-content.txt`, open in editor, no recovery UI |
+| Nested blocks editing | Typing, sidebar options, multi-select, undo/redo, Table of Contents and saving in nested columns; Timeline "last item" flag after adding and removing timelines; changing the number of tabs adds a label and a panel |
+| Saved CSS after edits | Open a saved post, change a heading's font size in the inspector, Preview: frontend shows it; change its color, Preview: both show; then tablet and mobile font sizes with Save + view: every change shows at each screen width (catches saved CSS lagging one edit behind). Also saves with Ctrl+S or Preview right after each change (desktop, tablet, mobile font size) |
 | Interactive frontend | Accordion, Tabs, Carousel, Expand, Video Popup, Notification, scroller, countdown/progress, Posts, TOC |
 
 ### Premium (`pro__premium_only/e2e/tests/`)
@@ -160,7 +168,7 @@ Fail if a panel still shows `ProControl` / "Get Premium" while premium is mocked
 | `test-utils/` | Shared fixtures, catalog insert, recovery-UI assertions |
 | `tests/*.spec.ts` | Free browser specs |
 | `../pro__premium_only/e2e/tests/*.spec.ts` | Premium browser specs |
-| `../pro__premium_only/e2e/mu-plugins/stackable-e2e-mock-premium.php` | E2E-only Freemius license injection |
+| `../pro__premium_only/e2e/mu-plugins/stackable-e2e-mock-premium.php` | E2E-only fake activated Premium license |
 | `.auth/` | Gitignored; written by global setup |
 
 ## Troubleshooting

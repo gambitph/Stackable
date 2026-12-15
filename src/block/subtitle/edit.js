@@ -23,7 +23,11 @@ import {
 } from '~stackable/block-components'
 import { version as VERSION, i18n } from 'stackable'
 import classnames from 'classnames'
-import { InspectorTabs, useBlockCssGenerator } from '~stackable/components'
+import {
+	InspectorGate,
+	InspectorTabs,
+	useBlockCssGenerator,
+} from '~stackable/components'
 import {
 	withBlockAttributeContext,
 	withBlockStyleContext,
@@ -88,7 +92,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls blockState={ props.blockState } />
+			<InspectorGate>
+				<InspectorControls blockState={ props.blockState } />
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-subtitle" />

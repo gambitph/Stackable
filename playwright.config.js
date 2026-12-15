@@ -37,7 +37,11 @@ module.exports = defineConfig( {
 	// Premium Dynamic Content apply path. Free CI has no DC popover.
 	testIgnore: [ '**/dynamic-content-custom-date.spec.ts' ],
 	globalSetup: require.resolve( './e2e/config/global-setup.js' ),
-	fullyParallel: false,
+	// Treat every test as its own unit so CI can split them evenly with
+	// `--shard=N/M`. Without this Playwright shards whole files, which left one
+	// shard with 14 tests and another with none. `workers: 1` below still runs
+	// one test at a time, and every test creates its own post, so order is irrelevant.
+	fullyParallel: true,
 	forbidOnly: !! process.env.CI,
 	retries: process.env.CI ? 1 : 0,
 	workers: 1,

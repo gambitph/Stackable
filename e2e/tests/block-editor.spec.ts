@@ -1,5 +1,8 @@
-import { Page } from '@playwright/test'
-import { test, expect } from 'e2e/test-utils'
+import {
+	test,
+	expect,
+	publishAndVisitFrontend,
+} from 'e2e/test-utils'
 
 test.describe( 'Block Editor', () => {
 	let pid = null
@@ -99,7 +102,7 @@ test.describe( 'Block Editor', () => {
 	} )
 
 	test( 'The Stackable block added in the editor should be visible in the frontend', async ( {
-		page, editor, admin,
+		page, editor, admin, requestUtils,
 	} ) => {
 		await editor.insertBlock( {
 			name: 'stackable/text',
@@ -120,31 +123,24 @@ test.describe( 'Block Editor', () => {
 		await editor.canvas.locator( 'body' ).click()
 
 		const clientId = await editor.canvas.getByLabel( 'Block: Text' ).getAttribute( 'data-block' )
-		const uniqueId = ( await editor.getBlockAttributes( clientId ) ).uniqueId
 
-		await editor.saveDraft()
+		// uniqueId is written after insert. Wait for it so the frontend selector is real.
+		let uniqueId
+		await expect( async () => {
+			uniqueId = ( await editor.getBlockAttributes( clientId ) ).uniqueId
+			expect( uniqueId ).toBeTruthy()
+		} ).toPass( { intervals: [ 1_000, 2_000, 5_000 ] } )
 
-		let preview : Page
+		// Publish through REST and open the permalink. Editor preview UI differs
+		// across WordPress versions; a matching "View Preview" link can be
+		// clicked without opening a tab, so waitForEvent('popup') sits until
+		// the 180s test timeout.
+		await publishAndVisitFrontend( page, editor, requestUtils, admin )
 
-		// openPreviewPage() from WordPress may fail as it relies on a button with a attribute name of 'view'
-		// https://github.com/WordPress/gutenberg/blob/trunk/packages/e2e-test-utils-playwright/src/editor/preview.ts
-		// Older versions of WordPress uses 'Preview' as the label for the Preview Button
-		if ( await page.getByLabel( 'View', { exact: true } ).isVisible() ) {
-			preview = await editor.openPreviewPage()
-		} else {
-			await page.getByLabel( 'Preview' ).click()
-			const previewPromise = page.waitForEvent( 'popup' )
-			await page.getByRole( 'menuitem', { name: 'Preview in new tab' } ).click()
-			preview = await previewPromise
-		}
+		const frontendBlock = page.locator( `[data-block-id="${ uniqueId }"]` )
 
-		const previewBlock = preview.locator( `[data-block-id="${ uniqueId }"]` )
-		await expect( previewBlock ).toBeVisible( { timeout: 60_000 } )
-		await expect( previewBlock ).toContainText( 'test' )
-		await expect( previewBlock.locator( 'p' ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )
-
-		// There should be no PHP errors on frontend
-		const pageError = await admin.getPageError()
-		expect( pageError ).toBeNull()
+		await expect( frontendBlock ).toBeVisible( { timeout: 60_000 } )
+		await expect( frontendBlock ).toContainText( 'test' )
+		await expect( frontendBlock.locator( 'p' ) ).toHaveCSS( 'color', 'rgb(255, 0, 0)' )
 	} )
 } )

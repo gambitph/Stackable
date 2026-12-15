@@ -12,6 +12,7 @@ import {
 	ColumnInnerBlocks,
 	GroupPlaceholder,
 	InspectorTabs,
+	InspectorGate,
 	PanelAdvancedSettings,
 	InspectorStyleControls,
 	AdvancedRangeControl,
@@ -28,6 +29,7 @@ import {
 	MarginBottom,
 	Alignment,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Advanced,
 	CustomCSS,
 	Responsive,
@@ -72,6 +74,7 @@ const Edit = props => {
 	 } = props.attributes
 
 	 const blockAlignmentClass = getAlignmentClasses( props.attributes )
+	 const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	 const { hasInnerBlocks } = useSelect( select => {
 		const { getBlockOrder } = select( 'core/block-editor' )
 		return {
@@ -91,6 +94,7 @@ const Edit = props => {
 	 const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 	 ], getContentAlignmentClasses( props.attributes, 'horizontal-scroller', instanceId ), {
 		'stk--with-scrollbar': showScrollbar,
@@ -109,11 +113,13 @@ const Edit = props => {
 
 	 return (
 		 <>
-			<InspectorControls
-				setAttributes={ setAttributes }
-				showScrollbar={ showScrollbar }
-				scrollbarHeight={ scrollbarHeight }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					setAttributes={ setAttributes }
+					showScrollbar={ showScrollbar }
+					scrollbarHeight={ scrollbarHeight }
+				/>
+			</InspectorGate>
 
 			 <BlockDiv
 				 blockHoverClass={ props.blockHoverClass }

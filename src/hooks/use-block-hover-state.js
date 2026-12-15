@@ -1,5 +1,8 @@
 import { useBlockEditContext } from '@wordpress/block-editor'
-import { register, createReduxStore, useSelect } from '@wordpress/data'
+import {
+	register, createReduxStore, useSelect,
+} from '@wordpress/data'
+import { isEqual } from 'lodash'
 // import { useMemo } from '@wordpress/element'
 
 // Include all the stored state.
@@ -20,7 +23,10 @@ const DEFAULT_STATE = {
 const STORE_ACTIONS = {
 	updateSelectedBlock: ( clientId, editorDom ) => {
 		// We need to specify `.editor-styles-wrapper` to avoid targeting the navigation list view.
-		const blockEl = editorDom?.querySelector( `[data-block="${ clientId }"]` )
+		// (The selector is kept in its own variable because our ESLint version
+		// crashes on a template string inside an optional call.)
+		const blockSelector = `[data-block="${ clientId }"]`
+		const blockEl = editorDom?.querySelector( blockSelector )
 
 		// Get the currently parent-hover block if there is one.
 		const parentHoverEl = blockEl?.closest( '.stk-hover-parent' )?.closest( '[data-block]' )
@@ -77,7 +83,7 @@ const STORE_SELECTORS = {
 const STORE_REDUCER = ( state = DEFAULT_STATE, action ) => {
 	switch ( action.type ) {
 		case 'UPDATE_SELECTED_BLOCK': {
-			return {
+			const nextState = {
 				...state,
 				selectedBlock: action.clientId,
 				// hoverState: 'normal', // Don't reset the hover state.
@@ -91,6 +97,12 @@ const STORE_REDUCER = ( state = DEFAULT_STATE, action ) => {
 				selectedCollapsedBlock: action.collapsedClientId,
 				selectedCollapsedChildren: action.collapsedChildrenClientIds,
 			}
+
+			// This update runs again on every change inside the selected block's
+			// parent, like each typed letter. Keep the old state when nothing
+			// changed, so blocks and controls that read this store don't
+			// re-render for nothing.
+			return isEqual( state, nextState ) ? state : nextState
 		}
 		case 'CLEAR_SELECTED_BLOCK': {
 			return {
@@ -115,7 +127,7 @@ register( createReduxStore( 'stackable/hover-state', {
 
 export const useBlockHoverState = ( { forceUpdateHoverState = false } = {} ) => {
 	const { clientId } = useBlockEditContext()
-	const clientIds = useSelect( select => select( 'core/block-editor' ).getMultiSelectedBlockClientIds() )
+	const clientIds = useSelect( select => select( 'core/block-editor' ).getMultiSelectedBlockClientIds(), [] )
 
 	const {
 		currentHoverState,
@@ -169,9 +181,7 @@ export const useBlockHoverState = ( { forceUpdateHoverState = false } = {} ) => 
 				blockHoverClass = 'stk--is-hovered'
 				currentHoverState = 'hover'
 			}
-
 		} else {
-
 			const parentHoverChildrenClientIds = getSelectedParentHoverBlockChildren()
 			const hoverChildrenClientIds = getSelectedHoverChildren()
 			const collapsedChildrenClientIds = getSelectedCollapsedBlockChildren()
@@ -211,7 +221,7 @@ export const useBlockHoverState = ( { forceUpdateHoverState = false } = {} ) => 
 // hook above. But we separate the logic for better performance.
 export const useBlockHoverClass = () => {
 	const { clientId } = useBlockEditContext()
-	const clientIds = useSelect( select => select( 'core/block-editor' ).getMultiSelectedBlockClientIds() )
+	const clientIds = useSelect( select => select( 'core/block-editor' ).getMultiSelectedBlockClientIds(), [] )
 	const {
 		hoverState,
 		parentHoverChildrenClientIds,
@@ -225,7 +235,6 @@ export const useBlockHoverClass = () => {
 	const {
 		getSelectedBlock,
 		getSelectedParentHoverBlock,
-		getSelectedParentHoverBlockChildren,
 		getSelectedHoverChildren,
 	} = useSelect( 'stackable/hover-state' )
 
@@ -234,36 +243,34 @@ export const useBlockHoverClass = () => {
 
 	// return useMemo( () => {
 
-		const isBlockSelected = clientId === hoverStateClientId || clientIds.includes( clientId )
-		const isParentHoverBlock = clientId === parentHoverClientId
+	const isBlockSelected = clientId === hoverStateClientId || clientIds.includes( clientId )
+	const isParentHoverBlock = clientId === parentHoverClientId
 
-		// The hover state only applies to the currently selected block.
-		let blockHoverClass = ''
-		if ( isBlockSelected ) {
-			if ( hoverState === 'hover' || hoverState === 'parent-hover' ) {
-				blockHoverClass = 'stk--is-hovered'
-			}
-
-		// Also change the hover states of the other
-		} else if ( isParentHoverBlock ) {
-			if ( hoverState === 'hover' || hoverState === 'parent-hover' ) {
-				blockHoverClass = 'stk--is-hovered'
-			}
-
-		} else {
-
-			const hoverChildrenClientIds = getSelectedHoverChildren()
-
-			const isChildOfParentHover = parentHoverChildrenClientIds.includes( clientId )
-			const isChildOfHoverBlock = hoverChildrenClientIds.includes( clientId )
-
-			if ( isChildOfParentHover || isChildOfHoverBlock ) {
-				if ( hoverState === 'hover' || hoverState === 'parent-hover' ) {
-					blockHoverClass = 'stk--is-hovered'
-				}
-			}
+	// The hover state only applies to the currently selected block.
+	let blockHoverClass = ''
+	if ( isBlockSelected ) {
+		if ( hoverState === 'hover' || hoverState === 'parent-hover' ) {
+			blockHoverClass = 'stk--is-hovered'
 		}
 
-		return blockHoverClass
+		// Also change the hover states of the other
+	} else if ( isParentHoverBlock ) {
+		if ( hoverState === 'hover' || hoverState === 'parent-hover' ) {
+			blockHoverClass = 'stk--is-hovered'
+		}
+	} else {
+		const hoverChildrenClientIds = getSelectedHoverChildren()
+
+		const isChildOfParentHover = parentHoverChildrenClientIds.includes( clientId )
+		const isChildOfHoverBlock = hoverChildrenClientIds.includes( clientId )
+
+		if ( isChildOfParentHover || isChildOfHoverBlock ) {
+			if ( hoverState === 'hover' || hoverState === 'parent-hover' ) {
+				blockHoverClass = 'stk--is-hovered'
+			}
+		}
+	}
+
+	return blockHoverClass
 	// }, [ hoverState, clientId, hoverStateClientId, parentHoverClientId ] )
 }

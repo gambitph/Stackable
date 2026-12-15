@@ -9,14 +9,19 @@ export const ContentAlign = () => {
 	const {
 		hasStkAlign, align, innerBlockContentAlign, clientId,
 	} = useSelect( select => {
-		const clientId = select( 'core/block-editor' ).getSelectedBlockClientId()
-		const block = select( 'core/block-editor' ).getBlock( clientId )
-		const blockName = block?.name || ''
+		const {
+			getSelectedBlockClientId, getBlockName, getBlockAttributes,
+		} = select( 'core/block-editor' )
+		const clientId = getSelectedBlockClientId()
+		// Read the name and attributes directly. The whole block (with its inner
+		// blocks) would be rebuilt on every edit inside the selected block.
+		const blockName = getBlockName( clientId ) || ''
+		const attributes = getBlockAttributes( clientId )
 		return {
 			clientId,
 			hasStkAlign: blockName.startsWith( 'stackable/' ) && select( 'core/blocks' ).getBlockType( blockName )?.supports?.stkAlign,
-			align: block?.attributes?.align,
-			innerBlockContentAlign: block?.attributes?.innerBlockContentAlign,
+			align: attributes?.align,
+			innerBlockContentAlign: attributes?.innerBlockContentAlign,
 		}
 	}, [] )
 

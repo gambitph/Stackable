@@ -224,6 +224,7 @@ if ( ! function_exists( 'generate_post_query_from_stackable_posts_block' ) ) {
 		 * an attribute object.
 		 */
 		$context = Stackable_Posts_Block::generate_defaults( $is_wp_block ? $block_or_attribute->context : $block_or_attribute );
+		$blocked = ! Stackable_Posts_Block::is_public_post_type( $context['type'] );
 		$post_query = array(
 				'post_type' => $context['type'],
 				'post_status' => 'publish',
@@ -232,6 +233,10 @@ if ( ! function_exists( 'generate_post_query_from_stackable_posts_block' ) ) {
 				'numberposts' => $context['numberOfItems'],
 				'suppress_filters' => false,
 		);
+
+		if ( $blocked ) {
+			$post_query['post__in'] = array( 0 );
+		}
 
 		if ( ! empty( $context['taxonomy'] ) && ! empty( $context['taxonomyType'] ) ) {
 			// Categories.
@@ -252,11 +257,20 @@ if ( ! function_exists( 'generate_post_query_from_stackable_posts_block' ) ) {
 			}
 		}
 
-		return apply_filters( 'stackable/posts/post_query',
+		$post_query = apply_filters( 'stackable/posts/post_query',
 			$post_query,
 			$context,
 			$query_string
 		);
+
+		if ( $blocked ) {
+			// Premium may overwrite post__in, so block the query again after filters.
+			$post_query['post_type'] = 'post';
+			$post_query['post__in'] = array( 0 );
+			unset( $post_query['include'] );
+		}
+
+		return $post_query;
 	}
 }
 
@@ -293,10 +307,48 @@ if ( ! class_exists( 'Stackable_Posts_Block' ) ) {
 			register_rest_route( 'stackable/v3', '/get_posts', array(
 				'methods' => 'GET',
 				'callback' => array( $this, 'get_posts' ),
-				'permission_callback' => function () {
-					return current_user_can( 'edit_posts' );
-				},
+				'permission_callback' => array( $this, 'can_get_posts' ),
 			) );
+		}
+
+		/**
+		 * Check whether the requested post type can be queried by the Posts block.
+		 *
+		 * @param WP_REST_Request $request
+		 * @return bool
+		 */
+		public function can_get_posts( $request ) {
+			return current_user_can( 'edit_posts' )
+				&& $this->get_requested_post_type( $request ) !== false;
+		}
+
+		/**
+		 * Get a public post type from the REST request.
+		 *
+		 * @param WP_REST_Request $request
+		 * @return string|false
+		 */
+		private function get_requested_post_type( $request ) {
+			$post_type = $request->get_param( 'post_type' );
+			$post_type = $post_type === null || $post_type === '' ? 'post' : $post_type;
+
+			return self::is_public_post_type( $post_type ) ? $post_type : false;
+		}
+
+		/**
+		 * Check whether a post type is public and supported by the Posts block.
+		 *
+		 * @param mixed $post_type
+		 * @return bool
+		 */
+		public static function is_public_post_type( $post_type ) {
+			if ( ! is_string( $post_type ) || $post_type === 'attachment' ) {
+				return false;
+			}
+
+			$post_type_object = get_post_type_object( $post_type );
+
+			return $post_type_object && $post_type_object->public;
 		}
 
 		/**
@@ -604,16 +656,18 @@ if ( ! class_exists( 'Stackable_Posts_Block' ) ) {
 		/**
 		 * Response handler for getting the queried posts
 		 *
-		 * @param WP_Request $request
-		 * @return string the API response
+		 * @param WP_REST_Request $request
+		 * @return WP_REST_Response
 		 */
 		public function get_posts( $request ) {
 			$args = $request->get_query_params();
 
 			// Enforce safe defaults to avoid exposing sensitive content.
-			// 1) Force post status to publish only (non-sensitive).
+			// 1) Only query the public post type approved by the permission callback.
+			$args['post_type'] = $this->get_requested_post_type( $request );
+			// 2) Force post status to publish only.
 			$args['post_status'] = 'publish';
-			// 2) Exclude password-protected content explicitly.
+			// 3) Exclude password-protected content explicitly.
 			$args['has_password'] = false;
 
 			$query = new WP_Query( $args );

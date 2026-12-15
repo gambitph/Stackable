@@ -32,6 +32,7 @@ import { i18n, version as VERSION } from 'stackable'
 import classnames from 'classnames'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorLayoutControls,
 	InspectorAdvancedControls,
 	AdvancedTextControl,
@@ -63,7 +64,7 @@ import { __, sprintf } from '@wordpress/i18n'
 import {
 	useRef, useCallback, createRef, useState, useEffect, memo,
 } from '@wordpress/element'
-import { dispatch, useSelect } from '@wordpress/data'
+import { dispatch, select } from '@wordpress/data'
 import { compose } from '@wordpress/compose'
 import { BlockControls } from '@wordpress/block-editor'
 import {
@@ -111,16 +112,14 @@ const Edit = props => {
 	const [ activeTab, setActiveTab, , setTemplateLock ] = useSetActiveTabContext()
 	const textClasses = getTypographyClasses( props.attributes )
 	const blockAlignmentClass = getAlignmentClasses( props.attributes )
-	const { parentBlock } = useSelect(
-		select => {
-			const parentClientId = select( 'core/block-editor' ).getBlockRootClientId( clientId )
-			const parentBlock = select( 'core/block-editor' ).getBlock( parentClientId )
-			return {
-				parentBlock,
-			}
-		},
-		[ clientId ]
-	)
+	// The Tab Content block (next to this one) is only needed when a tab is
+	// added, moved or removed, so it's read only then. Reading it with
+	// `useSelect` would re-render the tab labels on every edit inside any tab.
+	const getTabContentBlock = () => {
+		const { getBlock, getBlockRootClientId } = select( 'core/block-editor' )
+		const parentBlock = getBlock( getBlockRootClientId( clientId ) )
+		return parentBlock.innerBlocks[ 0 ].name === 'stackable/tab-content' ? parentBlock.innerBlocks[ 0 ] : parentBlock.innerBlocks[ 1 ]
+	}
 
 	const getRef = useGetRef()
 
@@ -153,7 +152,7 @@ const Edit = props => {
 		setAttributes( { tabLabels: updatedLabels } )
 
 		// Move the tab content
-		const tabContentBlock = parentBlock.innerBlocks[ 0 ].name === 'stackable/tab-content' ? parentBlock.innerBlocks[ 0 ] : parentBlock.innerBlocks[ 1 ]
+		const tabContentBlock = getTabContentBlock()
 		dispatch( 'core/block-editor' ).moveBlocksDown( [ tabContentBlock.innerBlocks[ index ].clientId ], tabContentBlock.clientId )
 
 		// Change the active tab
@@ -170,7 +169,7 @@ const Edit = props => {
 		setAttributes( { tabLabels: updatedLabels } )
 
 		// Move the tab content
-		const tabContentBlock = parentBlock.innerBlocks[ 0 ].name === 'stackable/tab-content' ? parentBlock.innerBlocks[ 0 ] : parentBlock.innerBlocks[ 1 ]
+		const tabContentBlock = getTabContentBlock()
 		dispatch( 'core/block-editor' ).moveBlocksUp( [ tabContentBlock.innerBlocks[ index ].clientId ], tabContentBlock.clientId )
 
 		// Change the active tab
@@ -186,7 +185,7 @@ const Edit = props => {
 		// Add a new tab content
 		setTemplateLock( false )
 		setTimeout( () => { // We need to wait a bit for the templateLock to get applied to the tabContent component.
-			const tabContentBlock = parentBlock.innerBlocks[ 0 ].name === 'stackable/tab-content' ? parentBlock.innerBlocks[ 0 ] : parentBlock.innerBlocks[ 1 ]
+			const tabContentBlock = getTabContentBlock()
 			const block = getBlockFromExample( 'stackable/column', {
 				attributes: {
 					customAttributes: [ [ 'role', 'tabpanel' ] ],
@@ -221,7 +220,7 @@ const Edit = props => {
 		// Duplicate the tab content
 		setTemplateLock( false )
 		setTimeout( () => { // We need to wait a bit for the templateLock to get applied to the tabContent component.
-			const tabContentBlock = parentBlock.innerBlocks[ 0 ].name === 'stackable/tab-content' ? parentBlock.innerBlocks[ 0 ] : parentBlock.innerBlocks[ 1 ]
+			const tabContentBlock = getTabContentBlock()
 
 			dispatch( 'core/block-editor' ).duplicateBlocks( [ tabContentBlock.innerBlocks[ index - 1 ].clientId ], false )
 			setTemplateLock( true )
@@ -252,7 +251,7 @@ const Edit = props => {
 		// Delete the tab content
 		setTemplateLock( false )
 		setTimeout( () => {
-			const tabContentBlock = parentBlock.innerBlocks[ 0 ].name === 'stackable/tab-content' ? parentBlock.innerBlocks[ 0 ] : parentBlock.innerBlocks[ 1 ]
+			const tabContentBlock = getTabContentBlock()
 			dispatch( 'core/block-editor' ).removeBlocks( [ tabContentBlock.innerBlocks[ index ].clientId ], false )
 			setTemplateLock( true )
 		}, 1 )
@@ -322,28 +321,30 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				activeTab={ activeTab }
-				moveActiveTabLeft={ moveActiveTabLeft }
-				moveActiveTabRight={ moveActiveTabRight }
-				addNewTab={ addNewTab }
-				deleteActiveTab={ deleteActiveTab }
-				duplicateTab={ duplicateTab }
-				tabLabels={ tabLabels }
-				setTabLabels={ setTabLabels }
-				context={ context }
-				blockStyles={ blockStyles }
-				setAttributes={ setAttributes }
-				blockState={ props.blockState }
-				attributes={ {
-					tabLabels: props.attributes.tabLabels,
-					className: props.attributes.className,
-					blockMargin: props.attributes.blockMargin,
-					iconPosition: props.attributes.iconPosition,
-					showIcon: props.attributes.showIcon,
-					fullWidth: props.attributes.fullWidth,
-				} }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					activeTab={ activeTab }
+					moveActiveTabLeft={ moveActiveTabLeft }
+					moveActiveTabRight={ moveActiveTabRight }
+					addNewTab={ addNewTab }
+					deleteActiveTab={ deleteActiveTab }
+					duplicateTab={ duplicateTab }
+					tabLabels={ tabLabels }
+					setTabLabels={ setTabLabels }
+					context={ context }
+					blockStyles={ blockStyles }
+					setAttributes={ setAttributes }
+					blockState={ props.blockState }
+					attributes={ {
+						tabLabels: props.attributes.tabLabels,
+						className: props.attributes.className,
+						blockMargin: props.attributes.blockMargin,
+						iconPosition: props.attributes.iconPosition,
+						showIcon: props.attributes.showIcon,
+						fullWidth: props.attributes.fullWidth,
+					} }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-tab-labels" />

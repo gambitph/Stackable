@@ -1,6 +1,6 @@
 {
 	"name": "stackable",
-	"version": "3.20.3",
+	"version": "3.20.5",
 	"private": true,
 	"description": "Blocks for everyone",
 	"author": "Benjamin Intal of Gambit",
@@ -39,7 +39,7 @@
 	"devDependencies": {
 		"@babel/core": "^7.12.17",
 		"@babel/polyfill": "^7.2.5",
-		"@playwright/test": "^1.49.1",
+		"@playwright/test": "^1.65.1",
 		"@svgr/webpack": "^5.5.0",
 		"@testing-library/dom": "^6.16.0",
 		"@testing-library/jest-dom": "^5.11.10",
@@ -95,6 +95,7 @@
 		"lodash": "^4.17.21",
 		"node-fetch": "^2.6.7",
 		"onchange": "^7.1.0",
+		"playwright": "^1.65.1",
 		"postcss": "^8.3.11",
 		"prettier": "^1.17.1",
 		"react": "^17.0.2",
@@ -135,6 +136,8 @@
 		"test": "npm run test:e2e",
 		"test:e2e": "npx playwright test",
 		"test:e2e:premium": "npx playwright test -c playwright.premium.config.js",
+		"test:perf": "npx playwright test -c playwright.perf.config.js",
+		"test:block-css-scope": "node tools/check-block-css-scope.js",
 		"test:debug": "npx playwright test --ui",
 		"test:debug:premium": "npx playwright test -c playwright.premium.config.js --ui",
 		"test:unit": "wp-scripts test-unit-js",
@@ -148,6 +151,7 @@
 		"check-licenses": "concurrently \"wp-scripts check-licenses --prod --gpl2 --ignore=stackable\" \"wp-scripts check-licenses --dev --ignore=stackable\"",
 		"deploy:help-videos": "s3-deploy './dist/videos/**/*.mp4' --cwd './' --bucket $npm_package_cloudfront_bucket --distId $npm_package_cloudfront_distributionId --invalidate '/videos/*'",
 		"deploy": "npm run build && concurrently --raw \"npm:deploy:help-videos\"",
+		"release:changelog": "node ./tools/release-changelog.mjs",
 		"release:ready": "node ./tools/release-ready/cli.mjs",
 		"install-composer": "node ./tools/download-composer.js && php composer.phar install && php composer.phar install"
 	},

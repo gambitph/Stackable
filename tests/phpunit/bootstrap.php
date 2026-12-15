@@ -85,7 +85,7 @@ if ( ! function_exists( 'is_wp_error' ) ) {
 
 if ( ! function_exists( 'is_frontend' ) ) {
 	function is_frontend() {
-		return false;
+		return ! empty( $GLOBALS['stackable_phpunit_is_frontend'] );
 	}
 }
 

@@ -3,19 +3,34 @@ name: Compressed Size
 on:
   pull_request:
     branches: [ master, develop ]
+    # Docs-only changes don't change the bundle size, so skip the two builds.
+    paths-ignore:
+      - '**.md'
+      - '**.MD'
+      - '.cursor/**'
+      - 'docs/**'
+      - '.github/ISSUE_TEMPLATE/**'
+
+# A new push to a PR cancels that PR's older run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-    - uses: actions/checkout@v2
-    - uses: actions/checkout@v2 # Checkout the Stackable Premium repo.
+    - uses: actions/checkout@v4
+    # Fork PRs cannot use secrets in `if` (GitHub rejects the workflow file).
+    # Same-repo PRs still check out premium; forks measure free build only.
+    - uses: actions/checkout@v4 # Checkout the Stackable Premium repo.
+      if: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
       with:
         repository: 'bfintal/Stackable-Premium'
         ref: 'develop'
         path: 'pro__premium_only'
-        token: '${{ secrets.ACCESS_KEY }}'
+        token: ${{ secrets.ACCESS_KEY }}
     - name: Install Composer Dependencies
       run: |
         composer install --prefer-dist --no-progress --ignore-platform-reqs
@@ -23,6 +38,8 @@ jobs:
       uses: actions/setup-node@v4
       with:
         node-version: lts/*
+        cache: npm
+        cache-dependency-path: package-lock.json
     - uses: preactjs/compressed-size-action@v2
       with:
         repo-token: "${{ secrets.GITHUB_TOKEN }}"

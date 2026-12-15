@@ -146,3 +146,5 @@ export const getDesign = async ( designId, version = '' ) => {
 
 	return design
 }
+
+export * from './sideload-images'

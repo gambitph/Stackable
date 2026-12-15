@@ -62,7 +62,7 @@ export const range = ( start, end ) => {
 export const urlIsVideo = url => url?.endsWith( 'mp4' ) || url?.endsWith( 'webm' ) || url?.endsWith( 'ogg' )
 
 /**
- * From a URL, get the video ID and provider: YouTube or Vimeo.
+ * From a URL, get the video ID and provider: YouTube, Livid or Vimeo.
  *
  * @param {string} url
  *
@@ -70,6 +70,14 @@ export const urlIsVideo = url => url?.endsWith( 'mp4' ) || url?.endsWith( 'webm'
  */
 export const getVideoProviderFromURL = url => {
 	let id = ''
+
+	// Check for Livid.
+	if ( /^https?:\/\/(?:www\.)?livid\.com\/embed\/[^/?#]+(?:[?#].*)?$/i.test( url ) ) {
+		return {
+			type: 'livid',
+			id: url,
+		}
+	}
 
 	// Check for YouTube.
 	id = ( url.match( /youtube\.com\/watch\?v=([^\&\?\/]+)/i ) || [] )[ 1 ]

@@ -8,6 +8,8 @@ on:
       - 'composer.json'
       - 'phpunit.xml.dist'
       - 'tests/phpunit/**'
+      # FrontendCssTest checks the color scheme selectors against this file.
+      - 'src/styles/cssvars.scss'
       - '.github/workflows/php-unit.yml'
   pull_request:
     branches: [ master, develop ]
@@ -16,8 +18,11 @@ on:
       - 'composer.json'
       - 'phpunit.xml.dist'
       - 'tests/phpunit/**'
+      - 'src/styles/cssvars.scss'
       - '.github/workflows/php-unit.yml'
 
+# A newer run on the same PR or branch (including develop/master) cancels the
+# older in-progress run, so only the latest commit gets tested.
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true

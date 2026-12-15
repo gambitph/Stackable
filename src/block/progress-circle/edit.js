@@ -8,7 +8,7 @@ import { DEFAULT_PROGRESS } from './schema'
  * External dependencies
  */
 import {
-	InspectorTabs, useDynamicContent, useBlockCssGenerator,
+	InspectorGate, InspectorTabs, useDynamicContent, useBlockCssGenerator,
 } from '~stackable/components'
 import {
 	BlockDiv,
@@ -92,7 +92,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls blockState={ props.blockState } />
+			<InspectorGate>
+				<InspectorControls blockState={ props.blockState } />
+			</InspectorGate>
 
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }

@@ -4,8 +4,12 @@ export { StackableFixture } from './stackable'
 export { ExtendedEditor } from './editor'
 export * from './format'
 export { assertNoBlockRecovery } from './block-recovery'
-export { insertStackableCatalog, waitForBlockEditor, TOP_LEVEL_BLOCKS } from './catalog'
-export { publishAndVisitFrontend, getEditorPostId } from './frontend'
+export {
+	insertStackableCatalog, waitForBlockEditor, TOP_LEVEL_BLOCKS,
+} from './catalog'
+export {
+	publishAndVisitFrontend, getEditorPostId, openEditorPreview,
+} from './frontend'
 export {
 	assertNoUpsell,
 	openInspectorPanel,
@@ -17,5 +21,6 @@ export {
 	confirmUpdateBlockStyle,
 	blockStyleRow,
 	fillInspectorRange,
+	pickFirstColor,
 	copyOrPasteStyles,
 } from './inspector'

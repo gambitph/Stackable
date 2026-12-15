@@ -10,6 +10,7 @@ import { version as VERSION, i18n } from 'stackable'
 import classnames from 'classnames'
 import {
 	InspectorTabs,
+	InspectorGate,
 	InspectorStyleControls,
 	PanelAdvancedSettings,
 	ImageControl2,
@@ -25,6 +26,7 @@ import {
 	MarginBottom,
 	getRowClasses,
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	Advanced,
 	CustomCSS,
 	Responsive,
@@ -80,6 +82,7 @@ const Edit = props => {
 
 	const rowClass = getRowClasses( attributes )
 	const blockAlignmentClass = getAlignmentClasses( attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 
 	const blockClassNames = classnames( [
 		className,
@@ -90,6 +93,7 @@ const Edit = props => {
 	const contentClassNames = classnames( [
 		'stk-inner-blocks',
 		blockAlignmentClass,
+		marginAutoInnerBlockClass,
 		'stk-block-content',
 		'stk-hover-parent',
 	] )
@@ -107,15 +111,17 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				setAttributes={ setAttributes }
-				videoLink={ attributes.videoLink }
-				videoId={ attributes.videoId }
-				videoName={ attributes.videoName }
-				videoUploadDate={ attributes.videoUploadDate }
-				videoDescription={ attributes.videoDescription }
-				videoUploadDateTimezone={ attributes.videoUploadDateTimezone }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					setAttributes={ setAttributes }
+					videoLink={ attributes.videoLink }
+					videoId={ attributes.videoId }
+					videoName={ attributes.videoName }
+					videoUploadDate={ attributes.videoUploadDate }
+					videoDescription={ attributes.videoDescription }
+					videoUploadDateTimezone={ attributes.videoUploadDateTimezone }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-video-popup" />
@@ -209,7 +215,7 @@ const InspectorControls = memo( props => {
 					/>
 					<AdvancedTextControl
 						label={ __( 'Popup Option #2: Video URL', i18n ) }
-						help={ __( 'Paste a Youtube / Vimeo URL', i18n ) }
+						help={ __( 'Paste a YouTube / Vimeo / Livid embed URL', i18n ) }
 						isDynamic={ true }
 						isFormatType={ false }
 						placeholder="https://"

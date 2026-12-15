@@ -26,7 +26,11 @@ import {
 } from '~stackable/block-components'
 import { version as VERSION } from 'stackable'
 import classnames from 'classnames'
-import { InspectorTabs, useBlockCssGenerator } from '~stackable/components'
+import {
+	InspectorGate,
+	InspectorTabs,
+	useBlockCssGenerator,
+} from '~stackable/components'
 import {
 	withBlockAttributeContext,
 	withQueryLoopContext,
@@ -120,7 +124,9 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls blockState={ props.blockState } />
+			<InspectorGate>
+				<InspectorControls blockState={ props.blockState } />
+			</InspectorGate>
 
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }
