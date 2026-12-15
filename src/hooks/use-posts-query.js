@@ -93,14 +93,29 @@ export const usePostsQuery = attributes => {
 	] )
 
 	useEffect( () => {
+		let isCurrentRequest = true
+
 		apiFetch( {
 			// eslint-disable-next-line camelcase
 			path: addQueryArgs( `/stackable/v3/get_posts`, { post_type: type, ...postQuery } ),
 			method: 'GET',
 		} ).then( _posts => {
+			if ( ! isCurrentRequest ) {
+				return
+			}
 			setPosts( _posts )
 			setIsRequesting( false )
+		} ).catch( () => {
+			if ( ! isCurrentRequest ) {
+				return
+			}
+			setPosts( [] )
+			setIsRequesting( false )
 		} )
+
+		return () => {
+			isCurrentRequest = false
+		}
 	}, [ postQuery ] )
 
 	return {
