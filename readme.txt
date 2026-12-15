@@ -4,7 +4,7 @@ Tags: blocks, gutenberg blocks, page builder, block patterns, design library
 Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.20.5
+Stable tag: 3.21.0
 License: GPLv3
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -309,6 +309,24 @@ Yes! Stackable blocks play well with other Gutenberg block plugins like Kadence,
 == Upgrade Notice ==
 
 == Changelog ==
+
+= 3.21.0 =
+
+* New: Video Popup - Livid.com videos now play in the popup #3859
+* Change: Performance - pages load block, color scheme, and global styles only when used #3808
+* Change: Settings - updated sites keep "Use Legacy Frontend CSS Loading" on #3808
+* Change: Performance - typing, undo, and inserting blocks are faster on large pages #3810
+* Change: Design Library - images in a design download at the same time #3810
+* Fixed: Design System - styles load on pages that only use native blocks #3831
+* Fixed: Editor - icons keep the correct symbol when many are on the page #3817
+* Fixed: Blocks - saved number values no longer reset on older posts #3865
+* Fixed: Pagination - Query Loop page links and URL query strings work #3284
+* Fixed: Button - saved block styles update after a hover effect change #3820
+* Fixed: Button - saved block styles update when switching button styles #3797
+* Fixed: Columns - align last block to bottom no longer shifts the layout #3811
+* Fixed: Text block - pasted text keeps bold, italic, and underline #3858
+* Fixed: Typography - font size stays the same when its unit is selected again #3840
+* Fixed: Posts - private post types stay hidden from contributors #3833
 
 = 3.20.5 =
 
