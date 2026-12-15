@@ -42,6 +42,44 @@ Changing a deep-module **interface** requires updating the matching docs and tes
   If something clearly looks off, even if it is not directly related to what you are doing, try to get it fixed along the way.
 - Apply that same high standard to engineering excellence: lint, test failures, and test flakiness.
   If you see one, even if it is not caused by what you are working on right now, still get it fixed.
+  Put that fix in its own commit or PR (see One purpose per PR below).
+
+## Engineering principles
+
+Apply these when fixing bugs, building features, and reviewing.
+
+1. **Never break existing sites.**
+   Old saved blocks must still open without invalid-block errors.
+   When attributes or saved markup change, add a deprecation (an old `save` plus a migrate step) so Gutenberg can upgrade the block in place.
+   Any change in behavior for existing users goes behind a setting that is off for existing sites and on for new installs, except security fixes such as capability checks, which apply everywhere.
+
+2. **Check security at every entry point.**
+   Every REST route, AJAX handler, and query needs a capability check (what that WordPress user is allowed to do), including per post type.
+   Do not let Contributors read private post types such as WooCommerce coupons.
+   Sanitize input and escape output ([`.cursor/rules/wordpress-plugin-check.mdc`](.cursor/rules/wordpress-plugin-check.mdc), skills `wp-plugin-development` and `wp-rest-api`).
+
+3. **Fix the cause, then look for the same bug elsewhere.**
+   Fix the code that produces the bug, not only the symptom the user saw.
+   Search sibling blocks, shared helpers, and premium (`pro__premium_only/`, when present) for the same pattern before calling the work done.
+   That sibling search is the same habit as [anti-slop](.cursor/rules/anti-slop.mdc) "Before you paste", applied to fixes.
+
+4. **Free and Premium move together.**
+   If a change touches a free seam that premium extends (filters, block attributes, REST routes, shared helpers), check premium in the same change.
+   Open the matching premium PR in [bfintal/Stackable-Premium](https://github.com/bfintal/Stackable-Premium).
+   Keep premium logic out of the free tree ([`.cursor/rules/project-repos.mdc`](.cursor/rules/project-repos.mdc)).
+
+5. **Keep code that runs everywhere cheap.**
+   Code that runs for every block or every page load (editor filters, block recovery, frontend scripts, PHP hooks on every request) must stay light.
+   Load nothing new on the frontend unless the block or feature is actually used.
+   For where frontend scripts belong, see [anti-slop](.cursor/rules/anti-slop.mdc).
+
+6. **Handle bad or old data safely.**
+   Missing attributes, old formats, wrong types, and unexpected values should fall back to a safe default.
+   They must not produce a blank screen, a PHP fatal, or a broken block.
+
+7. **One purpose per PR.**
+   Drive-by fixes (lint, flaky tests, visual glitches) are still required when you see them (General guidelines above).
+   Put each one in its own commit or PR so review and revert stay simple.
 
 ## Coding standards (agents)
 

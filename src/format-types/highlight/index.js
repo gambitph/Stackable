@@ -159,7 +159,7 @@ const HighlightButton = props => {
 	// If highlighted, show the highlight color, otherwise show the text color.
 	const displayIconColor = ( colorType !== '' ? highlightColor : textColor ) || textColor
 
-	if ( block.name === 'stackable/button' ) {
+	if ( ! block || block.name === 'stackable/button' ) {
 		return null
 	}
 

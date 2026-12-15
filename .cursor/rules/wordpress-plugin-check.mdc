@@ -20,6 +20,7 @@ Use **[WordPress/plugin-check](https://github.com/wordpress/plugin-check)** (Plu
 
 - Free-repo code and the free build zip should be written to **pass Plugin Check**.
 - Prefer WordPress coding / security / i18n / enqueue practices that PCP enforces (escaping, nonces, capability checks, no forbidden APIs, proper headers, etc.).
+  For REST, AJAX, and queries, follow **Check security at every entry point** in [`AGENTS.md`](../../AGENTS.md#engineering-principles).
 - Do not ship premium-only code, `pro__premium_only/`, or directory-disallowed patterns in the free package.
 - When changing free-plugin PHP, assets, or packaging, keep Plugin Check green in mind - fix regressions rather than silencing them without cause.
 
