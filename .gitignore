@@ -30,3 +30,4 @@ composer.lock
 e2e/.auth/
 /releases
 /playwright-perf/
+/verification-evidence/
