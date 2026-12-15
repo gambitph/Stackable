@@ -63,6 +63,7 @@ import { createRoot } from '~stackable/util'
  */
 import { cloneElement } from '@wordpress/element'
 import domReady from '@wordpress/dom-ready'
+import SVGContainerBlockIcon from './images/container-block-icon.svg'
 
 export function colorizeIcon( SvgIcon ) {
 	return cloneElement( SvgIcon, {
@@ -316,4 +317,8 @@ export function UngroupContainerIcon() {
 
 export function GhostButtonIcon() {
 	return <ButtonIcon />
+}
+
+export function ContainerBlockIcon() {
+	return colorizeIcon( <SVGContainerBlockIcon width="20" height="20" /> )
 }
