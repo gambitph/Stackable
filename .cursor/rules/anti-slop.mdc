@@ -11,7 +11,7 @@ Prefer deepening existing seams over inventing parallel structure. Goal: one pla
 
 When adding or extending behaviour, check the nearest sibling first. If the change would clone a block (block registration wiring, block-component prop patterns, inspector panel pairs, style generators, upsell/pricing URL builders, `STACKABLE_BUILD` gates), extract or reuse a shared helper **before** adding the nth copy.
 
-When fixing a bug, run that same sibling check (including `pro__premium_only/`) before calling the work done.
+When fixing a bug, run that same sibling check (including `pro__premium_only/` when present) before calling the work done.
 See **Fix the cause, then look for the same bug elsewhere** in [`AGENTS.md`](../../AGENTS.md#engineering-principles).
 
 ## Deepen, don't layer

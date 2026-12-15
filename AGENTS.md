@@ -51,7 +51,7 @@ Apply these when fixing bugs, building features, and reviewing.
 1. **Never break existing sites.**
    Old saved blocks must still open without invalid-block errors.
    When attributes or saved markup change, add a deprecation (an old `save` plus a migrate step) so Gutenberg can upgrade the block in place.
-   Any change in behavior for existing users goes behind a setting that is off for existing sites and on for new installs.
+   Any change in behavior for existing users goes behind a setting that is off for existing sites and on for new installs, except security fixes such as capability checks, which apply everywhere.
 
 2. **Check security at every entry point.**
    Every REST route, AJAX handler, and query needs a capability check (what that WordPress user is allowed to do), including per post type.
@@ -60,7 +60,7 @@ Apply these when fixing bugs, building features, and reviewing.
 
 3. **Fix the cause, then look for the same bug elsewhere.**
    Fix the code that produces the bug, not only the symptom the user saw.
-   Search sibling blocks, shared helpers, and premium (`pro__premium_only/`) for the same pattern before calling the work done.
+   Search sibling blocks, shared helpers, and premium (`pro__premium_only/`, when present) for the same pattern before calling the work done.
    That sibling search is the same habit as [anti-slop](.cursor/rules/anti-slop.mdc) "Before you paste", applied to fixes.
 
 4. **Free and Premium move together.**
