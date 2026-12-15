@@ -15,6 +15,7 @@ import {
 import { first, isEqual } from 'lodash'
 import {
 	InspectorTabs,
+	InspectorGate,
 	PanelAdvancedSettings,
 	AdvancedRangeControl,
 	AdvancedSelectControl,
@@ -43,6 +44,7 @@ import {
 } from '~stackable/higher-order'
 import {
 	getAlignmentClasses,
+	useMarginAutoInnerBlockClass,
 	BlockDiv,
 	Image,
 	Alignment,
@@ -113,6 +115,7 @@ const Edit = props => {
 	} = attributes
 
 	const blockAlignmentClass = getAlignmentClasses( attributes )
+	const marginAutoInnerBlockClass = useMarginAutoInnerBlockClass( props.clientId )
 	const blockStyle = useBlockStyle( variations )
 	const { getActiveBlockVariation } = useSelect( 'core/blocks' )
 
@@ -141,6 +144,7 @@ const Edit = props => {
 
 	const innerClassNames = classnames( [
 		'stk-inner-blocks',
+		marginAutoInnerBlockClass,
 	] )
 
 	const contentOrderOptions = contentOrder.map( value => CONTENTS.find( content => content.value === value )?.label )
@@ -178,22 +182,24 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				setAttributes={ setAttributes }
-				blockState={ props.blockState }
-				contentOrderOptions={ contentOrderOptions }
-				contentOrder={ contentOrder }
-				DefaultContentOrder={ defaultContentOrder }
-				orderBy={ orderBy }
-				order={ order }
-				type={ type }
-				taxonomyType={ taxonomyType }
-				taxonomy={ taxonomy }
-				taxonomyFilterType={ taxonomyFilterType }
-				taxonomyTypeToDisplay={ taxonomyTypeToDisplay }
-				blockStyle={ blockStyle }
-				focalPointPlaceholder={ focalPointPlaceholder }
-			/>
+			<InspectorGate>
+				<InspectorControls
+					setAttributes={ setAttributes }
+					blockState={ props.blockState }
+					contentOrderOptions={ contentOrderOptions }
+					contentOrder={ contentOrder }
+					DefaultContentOrder={ defaultContentOrder }
+					orderBy={ orderBy }
+					order={ order }
+					type={ type }
+					taxonomyType={ taxonomyType }
+					taxonomy={ taxonomy }
+					taxonomyFilterType={ taxonomyFilterType }
+					taxonomyTypeToDisplay={ taxonomyTypeToDisplay }
+					blockStyle={ blockStyle }
+					focalPointPlaceholder={ focalPointPlaceholder }
+				/>
+			</InspectorGate>
 
 			{ blockCss && <style key="block-css">{ blockCss }</style> }
 			<CustomCSS mainBlockClass="stk-block-posts" />

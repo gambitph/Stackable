@@ -18,6 +18,7 @@ import {
 	getDependencyAttrnamesFast,
 	getMediaQuery,
 	getViewportMediaQuery,
+	isMediaQueryInPreview,
 	isVersionSupported,
 	prependClass,
 } from './util'
@@ -87,6 +88,7 @@ const BlockCss = props => {
 		blockState = 'normal', // The block's hover state to render the styles for.
 
 		generateForAllBlockStates = false, // If true, it will generate styles for all block states
+		previewDevice = '', // Editor only: Desktop, Tablet or Mobile to only generate the styles that preview can show. Blank for all.
 	} = props
 
 	// const editorMode = ! compileCssTo
@@ -403,45 +405,56 @@ const BlockCss = props => {
 		collapsedSelector = prependCSSClass( collapsedSelector, blockUniqueClassName, blockUniqueClassName, wrapSelector, generateForAllBlockStates ? '.stk-preview-state--collapsed' : '' )
 	}
 
-	let css = ''
-
-	// If rendering for the ditor, output the css, if saving, compile css to an object.
+	// If rendering for the editor, output the css, if saving, compile css to an object.
 	const createCssFunc = editorMode ? createCssEdit : addCssToCssSaveObject
 
-	css += createCssFunc( selector, styleRule, valueDesktop, desktopQuery, vendorPrefixes, compileCssTo )
+	// Adds the css of one style rule for one media query. In the editor, the
+	// styles of screen sizes the current preview can't show are skipped (e.g.
+	// mobile styles while previewing Desktop). They are generated when the
+	// preview device changes. The saved css always has all of them.
+	const addCss = ( selector, rule, value, mediaQuery ) => {
+		if ( editorMode && ! isMediaQueryInPreview( mediaQuery, previewDevice ) ) {
+			return ''
+		}
+		return createCssFunc( selector, rule, value, mediaQuery, vendorPrefixes, compileCssTo )
+	}
+
+	let css = ''
+
+	css += addCss( selector, styleRule, valueDesktop, desktopQuery )
 	if ( hasHover ) {
-		css += createCssFunc( hoverSelector, hoverStyleRule, valueDesktopHover, desktopQuery, vendorPrefixes, compileCssTo )
+		css += addCss( hoverSelector, hoverStyleRule, valueDesktopHover, desktopQuery )
 	}
 	if ( hasParentHover ) {
-		css += createCssFunc( parentHoverSelector, hoverStyleRule, valueDesktopParentHover, desktopQuery, vendorPrefixes, compileCssTo )
+		css += addCss( parentHoverSelector, hoverStyleRule, valueDesktopParentHover, desktopQuery )
 	}
 	if ( hasCollapsed ) {
-		css += createCssFunc( collapsedSelector, styleRule, valueDesktopCollapsed, desktopQuery, vendorPrefixes, compileCssTo )
+		css += addCss( collapsedSelector, styleRule, valueDesktopCollapsed, desktopQuery )
 	}
 
 	if ( hasTablet ) {
-		css += createCssFunc( selector, styleRule, valueTablet, tabletQuery, vendorPrefixes, compileCssTo )
+		css += addCss( selector, styleRule, valueTablet, tabletQuery )
 		if ( hasHover ) {
-			css += createCssFunc( hoverSelector, hoverStyleRule, valueTabletHover, tabletQuery, vendorPrefixes, compileCssTo )
+			css += addCss( hoverSelector, hoverStyleRule, valueTabletHover, tabletQuery )
 		}
 		if ( hasParentHover ) {
-			css += createCssFunc( parentHoverSelector, hoverStyleRule, valueTabletParentHover, tabletQuery, vendorPrefixes, compileCssTo )
+			css += addCss( parentHoverSelector, hoverStyleRule, valueTabletParentHover, tabletQuery )
 		}
 		if ( hasCollapsed ) {
-			css += createCssFunc( collapsedSelector, styleRule, valueTabletCollapsed, desktopQuery, vendorPrefixes, compileCssTo )
+			css += addCss( collapsedSelector, styleRule, valueTabletCollapsed, desktopQuery )
 		}
 	}
 
 	if ( hasMobile ) {
-		css += createCssFunc( selector, styleRule, valueMobile, mobileQuery, vendorPrefixes, compileCssTo )
+		css += addCss( selector, styleRule, valueMobile, mobileQuery )
 		if ( hasHover ) {
-			css += createCssFunc( hoverSelector, hoverStyleRule, valueMobileHover, mobileQuery, vendorPrefixes, compileCssTo )
+			css += addCss( hoverSelector, hoverStyleRule, valueMobileHover, mobileQuery )
 		}
 		if ( hasParentHover ) {
-			css += createCssFunc( parentHoverSelector, hoverStyleRule, valueMobileParentHover, mobileQuery, vendorPrefixes, compileCssTo )
+			css += addCss( parentHoverSelector, hoverStyleRule, valueMobileParentHover, mobileQuery )
 		}
 		if ( hasCollapsed ) {
-			css += createCssFunc( collapsedSelector, styleRule, valueMobileCollapsed, desktopQuery, vendorPrefixes, compileCssTo )
+			css += addCss( collapsedSelector, styleRule, valueMobileCollapsed, desktopQuery )
 		}
 	}
 

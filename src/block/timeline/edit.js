@@ -16,6 +16,7 @@ import {
 	InspectorLayoutControls,
 	InspectorStyleControls,
 	InspectorTabs,
+	InspectorGate,
 	PanelAdvancedSettings,
 	useBlockCssGenerator,
 } from '~stackable/components'
@@ -104,25 +105,31 @@ const Edit = props => {
 	const typographyClass = getTypographyClasses( props.attributes )
 
 	const {
-		hasInnerBlocks, nextBlock, previousBlock, adjacentBlocks, blockIndex,
+		hasInnerBlocks, nextBlock, previousBlock, numTimelineBlocksAfter,
 	} = useSelect( select => {
 		const {
-			getBlockRootClientId, getBlocks, getBlockIndex,
+			getBlock, getBlockCount, getBlockName, getBlockOrder, getBlockRootClientId, getNextBlockClientId, getPreviousBlockClientId,
 		} = select( 'core/block-editor' )
 
-		const parentClientId = getBlockRootClientId( clientId )
-		const adjacentBlocks = getBlocks( parentClientId )
-		const blockIndex = getBlockIndex( clientId )
-		const hasInnerBlocks = adjacentBlocks[ blockIndex ]?.innerBlocks?.length > 0
-		const nextBlock = blockIndex < adjacentBlocks.length - 1 ? adjacentBlocks[ blockIndex + 1 ] : undefined
-		const previousBlock = blockIndex > 0 ? adjacentBlocks[ blockIndex - 1 ] : undefined
+		// Count the timeline blocks right after this one, they share one line.
+		const siblingClientIds = getBlockOrder( getBlockRootClientId( clientId ) )
+		let numTimelineBlocksAfter = 0
+		for ( let i = siblingClientIds.indexOf( clientId ) + 1; i < siblingClientIds.length; i++ ) {
+			if ( getBlockName( siblingClientIds[ i ] ) !== 'stackable/timeline' ) {
+				break
+			}
+			numTimelineBlocksAfter++
+		}
 
+		// Only select what this block uses. Selecting all the sibling blocks
+		// would re-render every timeline on every edit anywhere in the page.
+		// The neighbor blocks are still whole blocks on purpose: the effects
+		// below re-measure the line whenever a neighbor changes.
 		return {
-			hasInnerBlocks,
-			nextBlock,
-			previousBlock,
-			adjacentBlocks,
-			blockIndex,
+			hasInnerBlocks: getBlockCount( clientId ) > 0,
+			nextBlock: getBlock( getNextBlockClientId( clientId ) ) || undefined,
+			previousBlock: getBlock( getPreviousBlockClientId( clientId ) ) || undefined,
+			numTimelineBlocksAfter,
 		}
 	}, [ clientId ] )
 
@@ -132,25 +139,13 @@ const Edit = props => {
 	const branchRef = useRef()
 	const blockRef = useRef()
 	const updateTimeout = useRef( null )
+	const scrollFrame = useRef( null )
 	const [ middleTopPosition, setMiddleTopPosition ] = useState( { dot: 0, branch: 0 } )
 	const [ fillHeight, setFillHeight ] = useState( { verticalLine: 0, middle: 0 } )
 	const [ verticalLineMaxHeight, setVerticalLineMaxHeight ] = useState( 0 )
 	const [ verticalLineTopPosition, setVerticalLineTopPosition ] = useState( 0 )
 	const [ timelinePosition, setTimelinePosition ] = useState( { isFirst: false, isLast: false } )
-	const [ numTimelineBlocksAfter, setNumTimelineBlocksAfter ] = useState( 0 )
 	const [ backgroundPosition, setBackgroundPosition ] = useState( { verticalLine: 0, middle: 0 } )
-
-	useEffect( () => {
-		let blocksAfter = 0
-		for ( let i = blockIndex + 1; i < adjacentBlocks?.length; i++ ) {
-			if ( adjacentBlocks[ i ].name === 'stackable/timeline' ) {
-				blocksAfter++
-			} else {
-				break
-			}
-		}
-		setNumTimelineBlocksAfter( blocksAfter )
-	}, [ adjacentBlocks ] )
 
 	const dateClassNames = classnames( [
 		typographyClass,
@@ -253,6 +248,9 @@ const Edit = props => {
 		}
 		setMiddleTopPosition( { dot, branch } )
 		setFillHeight( fill )
+		// The background positions are set on the fill elements' own style (see
+		// below), not in a <style> tag: changing a <style> tag while scrolling makes
+		// the browser recheck the styles of the whole editor.
 		setBackgroundPosition( bgPosition )
 	}
 
@@ -303,11 +301,23 @@ const Edit = props => {
 		if ( iframe ) {
 			doc = iframe.contentDocument || iframe.contentWindow.document
 		}
-		doc?.addEventListener( 'scroll', handleScroll )
+		// Scroll events can fire many times per frame, so update the fill at
+		// most once per animation frame.
+		const onScroll = () => {
+			if ( ! scrollFrame.current ) {
+				scrollFrame.current = requestAnimationFrame( () => {
+					scrollFrame.current = null
+					handleScroll()
+				} )
+			}
+		}
+		doc?.addEventListener( 'scroll', onScroll )
 		const scrollEvent = new Event( 'scroll', { bubbles: true } )
 		doc?.dispatchEvent( scrollEvent )
 		return () => {
-			doc?.removeEventListener( 'scroll', handleScroll )
+			doc?.removeEventListener( 'scroll', onScroll )
+			cancelAnimationFrame( scrollFrame.current )
+			scrollFrame.current = null
 		}
 	}, [
 		deviceType,
@@ -364,13 +374,15 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorControls
-				blockState={ props.blockState }
-				timelineThickness={ props.attributes.timelineThickness }
-				timelineDotSize={ props.attributes.timelineDotSize }
-				timelineAccentColorType={ props.attributes.timelineAccentColorType }
+			<InspectorGate>
+				<InspectorControls
+					blockState={ props.blockState }
+					timelineThickness={ props.attributes.timelineThickness }
+					timelineDotSize={ props.attributes.timelineDotSize }
+					timelineAccentColorType={ props.attributes.timelineAccentColorType }
 
-			/>
+				/>
+			</InspectorGate>
 
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }
@@ -406,6 +418,7 @@ const Edit = props => {
 									height: `max(${ fillHeight.middle }, 0px)`,
 									top: `-${ middleTopPosition.dot }px`,
 									maxHeight: `calc(100% + ${ middleTopPosition.dot }px)`,
+									'--stk-timeline-middle-bg-position': backgroundPosition.middle,
 								} }
 							/>
 						</div>
@@ -419,6 +432,7 @@ const Edit = props => {
 									height: `max(${ fillHeight.middle }, 0px)`,
 									top: `-${ middleTopPosition.branch }px`,
 									maxHeight: `calc(100% + ${ middleTopPosition.branch }px)`,
+									'--stk-timeline-middle-bg-position': backgroundPosition.middle,
 								} }
 							>
 							</div>
@@ -443,6 +457,7 @@ const Edit = props => {
 							className="stk-block-timeline__vertical-line__fill"
 							style={ {
 								height: `max(${ fillHeight.verticalLine }, 0px)`,
+								'--stk-timeline-vertical-line-bg-position': backgroundPosition.verticalLine,
 							} }
 						/>
 					</div>
@@ -460,16 +475,6 @@ const Edit = props => {
 							} ) }
 						</style>
 					)
-					}
-					{
-						<style>
-							{
-								`[data-block="${ clientId }"] {
-									--stk-timeline-vertical-line-bg-position: ${ backgroundPosition.verticalLine };
-									--stk-timeline-middle-bg-position: ${ backgroundPosition.middle };
-								}`
-							}
-						</style>
 					}
 				</div>
 				{ /* </Separator> */ }

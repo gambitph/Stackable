@@ -14,6 +14,7 @@ import {
 	GroupPlaceholder,
 	InspectorLayoutControls,
 	InspectorTabs,
+	InspectorGate,
 } from '~stackable/components'
 import {
 	BlockDiv,
@@ -86,23 +87,25 @@ const Edit = props => {
 
 	return (
 		<>
-			<InspectorTabs />
+			<InspectorGate>
+				<InspectorTabs />
 
-			<Columns.InspectorControls />
-			<InspectorLayoutControls>
-				<ControlSeparator />
-			</InspectorLayoutControls>
-			<ContentAlign.InspectorControls />
-			<Alignment.InspectorControls hasColumnJustify={ true } hasRowAlignment={ true } />
-			<BlockDiv.InspectorControls />
-			<Separator.InspectorControls />
-			<Advanced.InspectorControls />
-			<Transform.InspectorControls />
-			<EffectsAnimations.InspectorControls />
-			<CustomAttributes.InspectorControls />
-			<CustomCSS.InspectorControls mainBlockClass="stk-block-columns" />
-			<Responsive.InspectorControls />
-			<ConditionalDisplay.InspectorControls />
+				<Columns.InspectorControls />
+				<InspectorLayoutControls>
+					<ControlSeparator />
+				</InspectorLayoutControls>
+				<ContentAlign.InspectorControls />
+				<Alignment.InspectorControls hasColumnJustify={ true } hasRowAlignment={ true } />
+				<BlockDiv.InspectorControls />
+				<Separator.InspectorControls />
+				<Advanced.InspectorControls />
+				<Transform.InspectorControls />
+				<EffectsAnimations.InspectorControls />
+				<CustomAttributes.InspectorControls />
+				<CustomCSS.InspectorControls mainBlockClass="stk-block-columns" />
+				<Responsive.InspectorControls />
+				<ConditionalDisplay.InspectorControls />
+			</InspectorGate>
 
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }
