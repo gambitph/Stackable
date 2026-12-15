@@ -33,3 +33,4 @@ This project has two GitHub repositories, used depending on whether we're buildi
 - Premium code lives exclusively under `pro__premium_only/`.
 - The free plugin may gate-load premium via `STACKABLE_BUILD === 'premium'` and `pro__premium_only/index.php` (with Freemius `sugb_fs()->is__premium_only()`).
 - When packaging the free build, `pro__premium_only` must not be included.
+- When a change spans the free/premium seam, follow **Free and Premium move together** in [`AGENTS.md`](../../AGENTS.md#engineering-principles).
