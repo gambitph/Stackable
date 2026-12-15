@@ -10,6 +10,12 @@ use Brain\Monkey\Functions;
 class EditorIframeStylesTest extends Stackable_TestCase {
 
 	public function test_registers_styles_before_enqueueing_editor_iframe_assets() {
+		// Production loads frontend-css.php before init.php (plugin.php).
+		Functions\when( 'wp_style_add_data' )->justReturn( true );
+		Functions\when( 'plugin_dir_path' )->alias( function( $file ) {
+			return rtrim( dirname( $file ), '/' ) . '/';
+		} );
+		$this->require_plugin_file( 'src/frontend-css.php' );
 		$this->require_plugin_file( 'src/init.php' );
 
 		$registered_styles = array();

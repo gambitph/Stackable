@@ -42,8 +42,8 @@ if ( ! class_exists( 'Stackable_Dynamic_Breakpoints' ) ) {
 				// Add our filter that adjusts all CSS that we print out.
 				add_filter( 'stackable_frontend_css', array( $this, 'adjust_breakpoints' ) );
 
-				// If there are adjusted breakpoints, enqueue our adjusted responsive css.
-				add_action( 'stackable_block_enqueue_frontend_assets', array( $this, 'enqueue_adjusted_responsive_css' ) );
+				// Let the frontend CSS loader know if it needs to adjust the breakpoints of our stylesheets.
+				add_filter( 'stackable_frontend_css_has_custom_breakpoints', array( $this, 'has_custom_breakpoints' ) );
 
 				// Adjust the styles outputted by Stackable blocks.
 				// 11 Priority, do this last because changing style can affect inline css optimization.
@@ -220,24 +220,6 @@ if ( ! class_exists( 'Stackable_Dynamic_Breakpoints' ) ) {
 		}
 
 		/**
-		 * Dequeue the responsive css, and load them inline and run them on our css
-		 * filter.
-		 *
-		 * @return void
-		 */
-		public function enqueue_adjusted_responsive_css() {
-			if ( ! $this->has_custom_breakpoints() ) {
-				return;
-			}
-
-			$css = stackable_get_responsive_css();
-			$css = apply_filters( 'stackable_frontend_css', $css );
-			wp_add_inline_style( 'ugb-style-css', $css );
-
-			wp_dequeue_style( 'ugb-style-css-responsive' );
-		}
-
-		/**
 		 * Run our block output on the css filter.
 		 *
 		 * @param String $block_content
@@ -245,8 +227,11 @@ if ( ! class_exists( 'Stackable_Dynamic_Breakpoints' ) ) {
 		 * @return void
 		 */
 		public function adjust_block_styles( $block_content, $block ) {
+			// Don't remove this filter while blocks are rendered: removing the
+			// only callback of a priority inside nested render_block calls
+			// makes WordPress (below 6.9) skip the later render_block
+			// callbacks of the parent block.
 			if ( ! $this->has_custom_breakpoints() ) {
-				remove_filter( 'render_block', array( $this, 'adjust_block_styles' ), 11 );
 				return $block_content;
 			}
 

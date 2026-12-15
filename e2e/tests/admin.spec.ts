@@ -84,6 +84,7 @@ test( 'Settings inner tabs render', async ( {
 
 	const pageError = await admin.getPageError()
 	expect( pageError ).toBeNull()
+	await expect( page.getByRole( 'tab', { name: 'License' } ) ).toHaveCount( 0 )
 
 	await page.getByRole( 'tab', { name: 'Editor Settings' } ).click()
 	await expect( page.getByRole( 'heading', { name: 'Block Widths' } ) ).toBeVisible()
