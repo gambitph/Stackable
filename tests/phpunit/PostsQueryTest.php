@@ -11,12 +11,15 @@ class PostsQueryTest extends Stackable_TestCase {
 
 	protected function set_up() {
 		parent::set_up();
+		Functions\when( 'has_stackable_v2_frontend_compatibility' )->justReturn( false );
+		Functions\when( 'has_stackable_v2_editor_compatibility' )->justReturn( false );
 		Functions\when( 'get_post_type_object' )->alias( function( $post_type ) {
 			return (object) array(
 				'public' => $post_type !== 'shop_coupon',
 			);
 		} );
 		$this->require_plugin_file( 'src/block/posts/index.php' );
+		$this->require_plugin_file( 'src/deprecated/v2/block/blog-posts/index.php' );
 	}
 
 	public function test_defaults_use_numberposts_not_posts_per_page() {
@@ -80,6 +83,35 @@ class PostsQueryTest extends Stackable_TestCase {
 			'type' => 'shop_coupon',
 		) );
 
+		$this->assertSame( array( 0 ), $query['post__in'] );
+	}
+
+	public function test_non_public_post_type_remains_blocked_after_filters() {
+		add_filter( 'stackable/posts/post_query', function( $query ) {
+			$query['post__in'] = array();
+			return $query;
+		} );
+
+		$query = generate_post_query_from_stackable_posts_block( array(
+			'type' => 'shop_coupon',
+		) );
+
+		$this->assertSame( 'post', $query['post_type'] );
+		$this->assertSame( array( 0 ), $query['post__in'] );
+	}
+
+	public function test_v2_non_public_post_type_remains_blocked_after_filters() {
+		add_filter( 'stackable/blog-post/v2/post_query', function( $query ) {
+			$query['post__in'] = array();
+			return $query;
+		} );
+
+		$attributes = stackable_blog_posts_block_default_attributes_v2( array(
+			'postType' => 'shop_coupon',
+		) );
+		$query = stackable_blog_posts_post_query_v2( $attributes );
+
+		$this->assertSame( 'post', $query['post_type'] );
 		$this->assertSame( array( 0 ), $query['post__in'] );
 	}
 }

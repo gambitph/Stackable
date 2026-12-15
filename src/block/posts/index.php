@@ -224,6 +224,7 @@ if ( ! function_exists( 'generate_post_query_from_stackable_posts_block' ) ) {
 		 * an attribute object.
 		 */
 		$context = Stackable_Posts_Block::generate_defaults( $is_wp_block ? $block_or_attribute->context : $block_or_attribute );
+		$blocked = ! Stackable_Posts_Block::is_public_post_type( $context['type'] );
 		$post_query = array(
 				'post_type' => $context['type'],
 				'post_status' => 'publish',
@@ -233,7 +234,7 @@ if ( ! function_exists( 'generate_post_query_from_stackable_posts_block' ) ) {
 				'suppress_filters' => false,
 		);
 
-		if ( ! Stackable_Posts_Block::is_public_post_type( $context['type'] ) ) {
+		if ( $blocked ) {
 			$post_query['post__in'] = array( 0 );
 		}
 
@@ -256,11 +257,19 @@ if ( ! function_exists( 'generate_post_query_from_stackable_posts_block' ) ) {
 			}
 		}
 
-		return apply_filters( 'stackable/posts/post_query',
+		$post_query = apply_filters( 'stackable/posts/post_query',
 			$post_query,
 			$context,
 			$query_string
 		);
+
+		if ( $blocked ) {
+			// Premium may overwrite post__in, so block the query again after filters.
+			$post_query['post_type'] = 'post';
+			$post_query['post__in'] = array( 0 );
+		}
+
+		return $post_query;
 	}
 }
 
