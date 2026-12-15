@@ -298,8 +298,20 @@ if ( ! class_exists( 'Stackable_Block_Style_Inheritance' ) ) {
 			);
 
 			if ( $has_global_button_border_radius ) {
-				$element_settings['button']['remove_properties'][] = 'border-radius';
-				$element_settings['button-ghost']['remove_properties'][] = 'border-radius';
+				$border_radius_properties = array(
+					'border-radius',
+					'border-top-left-radius',
+					'border-top-right-radius',
+					'border-bottom-right-radius',
+					'border-bottom-left-radius',
+				);
+
+				foreach ( array( 'button', 'button-ghost' ) as $element ) {
+					$element_settings[ $element ]['remove_properties'] = array_merge(
+						$element_settings[ $element ]['remove_properties'] ?? array(),
+						$border_radius_properties
+					);
+				}
 			}
 
 			foreach ($element_settings as $element => $settings ) {
