@@ -4,6 +4,7 @@
 import {
 	createAllCombinationAttributes,
 	createResponsiveAttributes,
+	coerceLegacyNumericStringAttributes,
 	getAttributeName,
 } from '../'
 
@@ -52,6 +53,45 @@ describe( 'createResponsiveAttributes', () => {
 		expect( attrs.margin ).toEqual( { type: 'number' } )
 		expect( attrs.tabletMargin ).toEqual( { type: 'number' } )
 		expect( attrs.mobileMargin ).toEqual( { type: 'number' } )
+	} )
+} )
+
+describe( 'coerceLegacyNumericStringAttributes', () => {
+	const blockType = {
+		name: 'stackable/hero',
+		attributes: {
+			containerHeight: { type: 'string', default: 500 },
+		},
+		deprecated: [
+			{
+				attributes: {
+					containerHeight: { type: 'number', default: 500 },
+				},
+			},
+		],
+	}
+
+	test( 'should preserve a legacy numeric value as a string', () => {
+		expect( coerceLegacyNumericStringAttributes(
+			{ containerHeight: 500 },
+			blockType,
+			'',
+			{ containerHeight: 50 }
+		) ).toEqual( { containerHeight: '50' } )
+	} )
+
+	test( 'should not restore numbers without a matching numeric deprecation', () => {
+		expect( coerceLegacyNumericStringAttributes(
+			{ blockBackgroundMediaId: '' },
+			{
+				...blockType,
+				attributes: {
+					blockBackgroundMediaId: { type: 'string', default: '' },
+				},
+			},
+			'',
+			{ blockBackgroundMediaId: 123 }
+		) ).toEqual( { blockBackgroundMediaId: '' } )
 	} )
 } )
 
