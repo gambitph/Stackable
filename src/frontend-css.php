@@ -98,8 +98,8 @@ if ( ! class_exists( 'Stackable_Frontend_CSS' ) ) {
 		}
 
 		/**
-		 * Registers the setting, it's shown in Settings > Miscellaneous
-		 * (see src/welcome/admin.js).
+		 * Registers the setting, it's shown in Settings > Miscellaneous >
+		 * Backward Compatibility (see src/welcome/admin.js).
 		 */
 		public function register_legacy_setting() {
 			register_setting(

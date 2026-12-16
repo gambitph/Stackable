@@ -217,6 +217,11 @@ const SEARCH_TREE = [
 				id: 'miscellaneous',
 				children: [
 					__( 'Show Go premium notices', i18n ),
+				],
+			},
+			{
+				id: 'backward-compatibility',
+				children: [
 					__( 'Generate Global Colors for native blocks', i18n ),
 					__( 'Inherit Block Styles from theme.json', i18n ),
 					__( 'Use v3.16.0 Color Scheme Inheritance', i18n ),
@@ -1521,6 +1526,7 @@ const AdditionalOptions = props => {
 
 	const groups = filteredSearchTree.find( tab => tab.id === 'other-settings' ).groups
 	const miscellaneous = groups.find( group => group.id === 'miscellaneous' )
+	const backwardCompatibility = groups.find( group => group.id === 'backward-compatibility' )
 	const migrationSettings = groups.find( group => group.id === 'migration-settings' )
 	const hasGroupMatch = groups.some( group => group.children === null || group.children.length > 0 )
 
@@ -1551,9 +1557,14 @@ const AdditionalOptions = props => {
 									__nextHasNoMarginBottom
 								/>
 							}
+						</div>
+					}
+					{ ( backwardCompatibility.children === null || backwardCompatibility.children.length > 0 ) &&
+						<div className="s-setting-group">
+							<h2>{ __( 'Backward Compatibility', i18n ) }</h2>
 							<CheckboxControl
 								label={ __( 'Generate Global Colors for native blocks', i18n ) }
-								className={ searchClassname( __( 'Generate Global Colors for native blocks', i18n ), miscellaneous ) }
+								className={ searchClassname( __( 'Generate Global Colors for native blocks', i18n ), backwardCompatibility ) }
 								help={ __( `When enabled, extra frontend CSS is generated to support Stackable global colors used in native blocks. If you don't use Stackable global colors in native blocks, simply toggle this OFF. Please note that Stackable global colors are no longer available for native blocks. To ensure your styles always look perfect, our auto-detect feature will activate this option whenever needed.`, i18n ) }
 								checked={ !! settings.stackable_global_colors_native_compatibility }
 								onChange={ checked => {
@@ -1563,7 +1574,7 @@ const AdditionalOptions = props => {
 							/>
 							<CheckboxControl
 								label={ __( 'Inherit Block Styles from theme.json', i18n ) }
-								className={ searchClassname( __( 'Inherit Block Styles from theme.json', i18n ), miscellaneous ) }
+								className={ searchClassname( __( 'Inherit Block Styles from theme.json', i18n ), backwardCompatibility ) }
 								help={ __( `When enabled, Stackable blocks will inherit styles from the theme.json file of your Block Theme.`, i18n ) }
 								checked={ ! settings.stackable_disable_block_style_inheritance }
 								onChange={ checked => {
@@ -1573,7 +1584,7 @@ const AdditionalOptions = props => {
 							/>
 							<CheckboxControl
 								label={ __( 'Use v3.16.0 Color Scheme Inheritance', i18n ) }
-								className={ searchClassname( __( 'Use v3.16.0 Color Scheme Inheritance', i18n ), miscellaneous ) }
+								className={ searchClassname( __( 'Use v3.16.0 Color Scheme Inheritance', i18n ), backwardCompatibility ) }
 								help={ __( `A bug in the color scheme inheritance was present in v3.16.0-v3.16.2. This has been fixed, but in order to preserve the state of affected sites, you may find this option turned on.`, i18n ) }
 								checked={ !! settings.stackable_use_v3_16_0_color_scheme_inheritance }
 								onChange={ checked => {
@@ -1586,7 +1597,7 @@ const AdditionalOptions = props => {
 							/>
 							<CheckboxControl
 								label={ __( 'Use Legacy Frontend CSS Loading', i18n ) }
-								className={ searchClassname( __( 'Use Legacy Frontend CSS Loading', i18n ), miscellaneous ) }
+								className={ searchClassname( __( 'Use Legacy Frontend CSS Loading', i18n ), backwardCompatibility ) }
 								help={ __( `Since v3.21.0, only the styles of the blocks used in a page are loaded, making pages lighter. Sites that were updated from an older version have this option turned on to load the styles the same way as before. You can turn this off to use the lighter loading.`, i18n ) }
 								checked={ !! settings.stackable_use_legacy_frontend_css }
 								onChange={ checked => {
@@ -1596,7 +1607,7 @@ const AdditionalOptions = props => {
 							/>
 							<CheckboxControl
 								label={ __( 'Block Defaults (Deprecated)', i18n ) }
-								className={ searchClassname( __( 'Block Defaults (Sunsetted)', i18n ), miscellaneous ) }
+								className={ searchClassname( __( 'Block Defaults (Sunsetted)', i18n ), backwardCompatibility ) }
 								help={ __( `Default state of blocks were previously allowed to be saved. This functionality has since been sunsetted in lieu of the Stackable Design System. Use at your own risk as this feature is slated to be removed in a future version.`, i18n ) }
 								checked={ settings.stackable_enable_block_defaults }
 								onChange={ checked => {
