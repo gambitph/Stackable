@@ -6,13 +6,16 @@ import blockStyles from './style'
 /**
  * External dependencies
  */
-import { version as VERSION } from 'stackable'
+import { version as VERSION, i18n } from 'stackable'
 import classnames from 'classnames'
 import {
 	InspectorBottomTip,
 	InspectorStyleControls,
 	InspectorTabs,
 	InspectorGate,
+	AdvancedToggleControl,
+	InspectorLayoutControls,
+	FourRangeControl,
 	useBlockCssGenerator,
 } from '~stackable/components'
 import {
@@ -29,6 +32,9 @@ import {
 	Advanced,
 	MarginBottom,
 	Transform,
+	ContentAlign,
+	BlockLink,
+	getContentAlignmentClasses,
 } from '~stackable/block-components'
 import {
 	withBlockAttributeContext,
@@ -36,13 +42,18 @@ import {
 	withBlockWrapperIsHovered,
 	withQueryLoopContext,
 } from '~stackable/higher-order'
-import { useInnerBlocksInfo } from '~stackable/hooks'
+import {
+	useInnerBlocksInfo,
+	useBlockLayoutDefaults,
+	usePresetControls,
+} from '~stackable/hooks'
 
 /**
  * WordPress dependencies
  */
 import { InnerBlocks } from '@wordpress/block-editor'
 import { compose } from '@wordpress/compose'
+import { __ } from '@wordpress/i18n'
 import { memo } from '@wordpress/element'
 
 const Edit = props => {
@@ -56,16 +67,16 @@ const Edit = props => {
 
 	const blockClassNames = classnames( [
 		className,
-		'stk-block-container',
+		'stk-block-section',
 	] )
 
 	const contentClassNames = classnames( [
-		'stk-block-content',
 		'stk-inner-blocks',
 		blockAlignmentClass,
 		marginAutoInnerBlockClass,
 		`stk-${ props.attributes.uniqueId }-inner-blocks`,
-	] )
+		{ 'stk--align-last-block-to-bottom': props.attributes.alignLastBlockToBottom },
+	], getContentAlignmentClasses( props.attributes ) )
 
 	const blockCss = useBlockCssGenerator( {
 		attributes: props.attributes,
@@ -80,7 +91,10 @@ const Edit = props => {
 	return (
 		<>
 			<InspectorGate>
-				<InspectorControls />
+				<InspectorControls
+					alignLastBlockToBottom={ props.attributes.alignLastBlockToBottom }
+					setAttributes={ props.setAttributes }
+				/>
 			</InspectorGate>
 			<BlockDiv
 				blockHoverClass={ props.blockHoverClass }
@@ -89,10 +103,12 @@ const Edit = props => {
 				className={ blockClassNames }
 			>
 				{ blockCss && <style key="block-css">{ blockCss }</style> }
-				<CustomCSS mainBlockClass="stk-block-container" />
+				<CustomCSS mainBlockClass="stk-block-section" />
 
-				<ContainerDiv className={ contentClassNames }>
-					<InnerBlocks />
+				<ContainerDiv className="stk-block-content">
+					<div className={ classnames( contentClassNames, 'stk-section-inner' ) }>
+						<InnerBlocks />
+					</div>
 				</ContainerDiv>
 			</BlockDiv>
 			{ props.isHovered && hasInnerBlocks && <MarginBottom /> }
@@ -100,13 +116,44 @@ const Edit = props => {
 	)
 }
 
-const InspectorControls = memo( () => {
+const InspectorControls = memo( props => {
+	const { getPlaceholder } = useBlockLayoutDefaults()
+	const presets = usePresetControls( 'spacingSizes' )
+		?.getPresetMarks( { addNonePreset: true } ) || null
+
 	return (
 		<>
 			<InspectorTabs />
+			<InspectorLayoutControls>
+				<FourRangeControl
+					label={ __( 'Section Spacing', i18n ) }
+					attribute="containerSpacing"
+					responsive="all"
+					units={ [ 'px', 'em', 'vw' ] }
+					defaultLocked={ true }
+					min={ [ 0, 0 ] }
+					sliderMax={ [ 200, 30 ] }
+					placeholder={ getPlaceholder( 'column-margin' ) }
+					helpTooltip={ {
+						video: 'inner-block-padding',
+						description: __( 'Sets the spacing between the section\'s content and its container.', i18n ),
+					} }
+					visualGuide={ {
+						selector: '.stk-section-inner',
+						highlight: 'margin',
+					} }
+					marks={ presets }
+				/>
+			</InspectorLayoutControls>
 
-			<Alignment.InspectorControls />
+			<ContentAlign.InspectorControls />
+			<Alignment.InspectorControls
+				hasContainerSize={ true }
+				hasColumnAlignment={ true }
+				hasContainerHeight={ false }
+			/>
 			<BlockDiv.InspectorControls />
+			<BlockLink.InspectorControls />
 			<ContainerDiv.InspectorControls
 				sizeSelector=".stk-block-content"
 				hasContentVerticalAlign={ true }
@@ -115,9 +162,16 @@ const InspectorControls = memo( () => {
 			<Transform.InspectorControls />
 			<EffectsAnimations.InspectorControls />
 			<CustomAttributes.InspectorControls />
-			<CustomCSS.InspectorControls mainBlockClass="stk-block-container" />
+			<CustomCSS.InspectorControls mainBlockClass="stk-block-section" />
 			<Responsive.InspectorControls />
 			<ConditionalDisplay.InspectorControls />
+			<InspectorLayoutControls>
+				<AdvancedToggleControl
+					label={ __( 'Align Last Block to Bottom', i18n ) }
+					checked={ props.alignLastBlockToBottom }
+					onChange={ alignLastBlockToBottom => props.setAttributes( { alignLastBlockToBottom } ) }
+				/>
+			</InspectorLayoutControls>
 			<InspectorStyleControls>
 				<InspectorBottomTip />
 			</InspectorStyleControls>

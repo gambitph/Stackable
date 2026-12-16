@@ -7,7 +7,9 @@ import classnames from 'classnames'
 import {
 	BlockDiv,
 	ContainerDiv,
+	BlockLink,
 	getAlignmentClasses,
+	getContentAlignmentClasses,
 	CustomCSS,
 	getResponsiveClasses,
 } from '~stackable/block-components'
@@ -29,16 +31,16 @@ export const Save = props => {
 
 	const blockClassNames = classnames( [
 		className,
-		'stk-block-container',
+		'stk-block-section',
 		responsiveClass,
 	] )
 
 	const contentClassNames = classnames( [
-		'stk-block-content',
 		'stk-inner-blocks',
 		blockAlignmentClass,
 		`stk-${ attributes.uniqueId }-inner-blocks`,
-	] )
+		{ 'stk--align-last-block-to-bottom': attributes.alignLastBlockToBottom },
+	], getContentAlignmentClasses( attributes ) )
 
 	return (
 		<BlockDiv.Content
@@ -50,10 +52,13 @@ export const Save = props => {
 			{ attributes.generatedCss && <style>{ attributes.generatedCss }</style> }
 			<CustomCSS.Content attributes={ attributes } />
 			<ContainerDiv.Content
-				className={ contentClassNames }
+				className="stk-block-content"
 				attributes={ attributes }
 			>
-				<InnerBlocks.Content />
+				<div className={ classnames( contentClassNames, 'stk-section-inner' ) }>
+					<InnerBlocks.Content />
+				</div>
+				<BlockLink.Content attributes={ attributes } />
 			</ContainerDiv.Content>
 		</BlockDiv.Content>
 	)

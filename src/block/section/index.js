@@ -9,16 +9,16 @@ import schema from './schema'
 /**
  * External dependencies
  */
-import { ContainerBlockIcon } from '~stackable/icons'
+import { SectionBlockIcon } from '~stackable/icons'
 
 export const settings = {
 	...metadata,
-	icon: ContainerBlockIcon,
+	icon: SectionBlockIcon,
 	attributes: schema,
 	supports: {
 		anchor: true,
 		html: false,
-		align: true,
+		align: [ 'center', 'wide', 'full' ],
 		stkAlign: true,
 		stkDefaultTab: 'layout',
 		spacing: true,

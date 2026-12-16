@@ -3,6 +3,7 @@
  */
 import {
 	BlockDiv,
+	Style,
 	Alignment,
 	EffectsAnimations,
 	ConditionalDisplay,
@@ -13,6 +14,8 @@ import {
 	Advanced,
 	MarginBottom,
 	Transform,
+	ContentAlign,
+	BlockLink,
 } from '~stackable/block-components'
 import { AttributeObject } from '~stackable/util'
 import { version as VERSION } from 'stackable'
@@ -21,9 +24,12 @@ export const attributes = ( version = VERSION ) => {
 	const attrObject = new AttributeObject()
 
 	BlockDiv.addAttributes( attrObject )
+	Style.addAttributes( attrObject )
 	MarginBottom.addAttributes( attrObject )
+	BlockLink.addAttributes( attrObject )
 	ContainerDiv.addAttributes( attrObject )
 	Alignment.addAttributes( attrObject )
+	ContentAlign.addAttributes( attrObject )
 	Advanced.addAttributes( attrObject )
 	Transform.addAttributes( attrObject )
 	EffectsAnimations.addAttributes( attrObject )
@@ -39,6 +45,16 @@ export const attributes = ( version = VERSION ) => {
 				source: 'attribute',
 				attribute: 'data-v',
 				default: undefined,
+			},
+			containerSpacing: {
+				stkResponsive: true,
+				stkHover: true,
+				stkUnits: 'px',
+				type: 'object',
+			},
+			alignLastBlockToBottom: {
+				type: 'boolean',
+				default: '',
 			},
 		},
 		versionAdded: '3.0.0',

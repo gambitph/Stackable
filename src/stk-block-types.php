@@ -263,26 +263,6 @@ if ( ! function_exists( 'stackable_get_blocks_array') ) {
 					'hidden'
 				]
 			],
-			'stackable/container' => [
-				'api_version' => '3',
-				'name' => 'stackable/container',
-				'title' => __( 'Container', STACKABLE_I18N ),
-				'description' => __( 'Add a container for grouping and styling other blocks.', STACKABLE_I18N ),
-				'category' => 'stackable',
-				'uses_context' => [
-					'postId',
-					'postType',
-					'queryId'
-				],
-				'keywords' => [
-					__( 'Section', STACKABLE_I18N ),
-					__( 'Wrapper', STACKABLE_I18N ),
-					__( 'Layout', STACKABLE_I18N ),
-					__( 'Group', STACKABLE_I18N )
-				],
-				'textdomain' => 'stackable-ultimate-gutenberg-blocks',
-				'stk-type' => 'section'
-			],
 			'stackable/count-up' => [
 				'api_version' => '3',
 				'name' => 'stackable/count-up',
@@ -888,6 +868,26 @@ if ( ! function_exists( 'stackable_get_blocks_array') ) {
 				'textdomain' => 'stackable-ultimate-gutenberg-blocks',
 				'stk-type' => 'special',
 				'stk-demo' => 'https://wpstackable.com/progress-circle-block/?utm_source=welcome&utm_medium=settings&utm_campaign=view_demo&utm_content=demolink'
+			],
+			'stackable/section' => [
+				'api_version' => '3',
+				'name' => 'stackable/section',
+				'title' => __( 'Section', STACKABLE_I18N ),
+				'description' => __( 'Add a section for grouping and styling other blocks.', STACKABLE_I18N ),
+				'category' => 'stackable',
+				'uses_context' => [
+					'postId',
+					'postType',
+					'queryId'
+				],
+				'keywords' => [
+					__( 'Section', STACKABLE_I18N ),
+					__( 'Wrapper', STACKABLE_I18N ),
+					__( 'Layout', STACKABLE_I18N ),
+					__( 'Group', STACKABLE_I18N )
+				],
+				'textdomain' => 'stackable-ultimate-gutenberg-blocks',
+				'stk-type' => 'section'
 			],
 			'stackable/separator' => [
 				'api_version' => '3',
