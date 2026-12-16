@@ -50,6 +50,7 @@ abstract class Stackable_TestCase extends PolyfillTestCase {
 		Functions\when( 'wp_json_encode' )->alias( 'json_encode' );
 		Functions\when( 'wp_trim_words' )->alias( array( $this, 'stub_wp_trim_words' ) );
 		Functions\when( 'is_admin' )->justReturn( true );
+		Functions\when( 'wp_doing_ajax' )->justReturn( false );
 		Functions\when( 'wp_is_json_request' )->justReturn( false );
 		Functions\when( 'get_option' )->justReturn( false );
 		Functions\when( 'register_activation_hook' )->justReturn( true );

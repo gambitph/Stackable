@@ -56,6 +56,12 @@ body[class*="page_stk-"] {
 		margin: 0;
 	}
 
+	// The desktop logo is absolutely positioned. Reserve the height normally
+	// provided by the navigation when a screen intentionally has no tabs.
+	&.s-header-without-navigation {
+		min-height: 80px;
+	}
+
 	.s-header {
 		padding: 0px;
 		position: absolute;
@@ -1001,6 +1007,5 @@ body.stackable_page_stackable-go-premium {
 
 @import "news";
 @import "getting-started";
-@import "freemius";
 @import "import-export/import-export";
 @import "useful-plugins";

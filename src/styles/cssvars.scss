@@ -135,6 +135,8 @@ $_cssvars: ();
 	@return var(--stk-#{ $name });
 }
 
+// The frontend CSS build reads this list to find the color scheme rules
+// (see .config/frontend-css-rules.js).
 $stk-has-color-schemes-selector:
 	"[class*='stk--background-scheme']", // For custom background schemes
 	"[class*='stk--container-scheme']", // For custom container schemes
