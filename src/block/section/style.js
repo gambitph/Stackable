@@ -32,8 +32,11 @@ const blockStyles = new BlockStyleGenerator( {
 	versionDeprecated: '',
 } )
 
+// Direct child of this block's unique container, so nested Sections keep their own spacing.
+const sectionInnerSelector = '.%s-container > .stk-section-inner'
+
 blockStyles.addBlockStyles( 'containerSpacing', [ {
-	selector: '.stk-section-inner',
+	selector: sectionInnerSelector,
 	styleRule: 'marginTop',
 	attrName: 'containerSpacing',
 	key: 'containerSpacing-top',
@@ -42,7 +45,7 @@ blockStyles.addBlockStyles( 'containerSpacing', [ {
 	valuePreCallback: callbacks.marginTop.valuePreCallback,
 },
 {
-	selector: '.stk-section-inner',
+	selector: sectionInnerSelector,
 	styleRule: 'marginRight',
 	attrName: 'containerSpacing',
 	key: 'containerSpacing-right',
@@ -51,7 +54,7 @@ blockStyles.addBlockStyles( 'containerSpacing', [ {
 	valuePreCallback: callbacks.marginRight.valuePreCallback,
 },
 {
-	selector: '.stk-section-inner',
+	selector: sectionInnerSelector,
 	styleRule: 'marginBottom',
 	attrName: 'containerSpacing',
 	key: 'containerSpacing-bottom',
@@ -60,7 +63,7 @@ blockStyles.addBlockStyles( 'containerSpacing', [ {
 	valuePreCallback: callbacks.marginBottom.valuePreCallback,
 },
 {
-	selector: '.stk-section-inner',
+	selector: sectionInnerSelector,
 	styleRule: 'marginLeft',
 	attrName: 'containerSpacing',
 	key: 'containerSpacing-left',
@@ -70,7 +73,7 @@ blockStyles.addBlockStyles( 'containerSpacing', [ {
 },
 {
 	renderIn: 'edit',
-	selector: '.stk-section-inner',
+	selector: sectionInnerSelector,
 	attrName: 'containerSpacing',
 	key: 'containerSpacing-top-edit-for-highlight',
 	responsive: 'all',
@@ -79,7 +82,7 @@ blockStyles.addBlockStyles( 'containerSpacing', [ {
 },
 {
 	renderIn: 'edit',
-	selector: '.stk-section-inner',
+	selector: sectionInnerSelector,
 	attrName: 'containerSpacing',
 	key: 'containerSpacing-right-edit-for-highlight',
 	responsive: 'all',
@@ -88,7 +91,7 @@ blockStyles.addBlockStyles( 'containerSpacing', [ {
 },
 {
 	renderIn: 'edit',
-	selector: '.stk-section-inner',
+	selector: sectionInnerSelector,
 	attrName: 'containerSpacing',
 	key: 'containerSpacing-bottom-edit-for-highlight',
 	responsive: 'all',
@@ -97,7 +100,7 @@ blockStyles.addBlockStyles( 'containerSpacing', [ {
 },
 {
 	renderIn: 'edit',
-	selector: '.stk-section-inner',
+	selector: sectionInnerSelector,
 	attrName: 'containerSpacing',
 	key: 'containerSpacing-left-edit-for-highlight',
 	responsive: 'all',

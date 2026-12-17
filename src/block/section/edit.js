@@ -139,7 +139,7 @@ const InspectorControls = memo( props => {
 						description: __( 'Sets the spacing between the section\'s content and its container.', i18n ),
 					} }
 					visualGuide={ {
-						selector: '.stk-section-inner',
+						selector: '.stk-%s-container > .stk-section-inner',
 						highlight: 'margin',
 					} }
 					marks={ presets }
