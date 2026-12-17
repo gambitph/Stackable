@@ -111,6 +111,8 @@ BlockDiv.addStyles( blockStyles )
 Advanced.addStyles( blockStyles )
 Transform.addStyles( blockStyles )
 EffectsAnimations.addStyles( blockStyles )
+// Section content is wrapped in .stk-section-inner, so apply vertical alignment
+// to that wrapper instead of the default container element.
 ContainerDiv.addStyles( blockStyles, {
 	sizeVerticalAlignRule: 'justifyContent',
 	sizeVerticalAlignSelector: '.%s-container > .stk-section-inner',
