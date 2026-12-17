@@ -223,7 +223,7 @@ const SEARCH_TREE = [
 				id: 'backward-compatibility',
 				children: [
 					__( 'Generate Global Colors for native blocks', i18n ),
-					__( 'Inherit Block Styles from theme.json', i18n ),
+					__( 'Disable Block Style Inheritance from theme.json', i18n ),
 					__( 'Use v3.16.0 Color Scheme Inheritance', i18n ),
 					__( 'Use Legacy Frontend CSS Loading', i18n ),
 					__( 'Block Defaults (Sunsetted)', i18n ),
@@ -1573,12 +1573,12 @@ const AdditionalOptions = props => {
 								__nextHasNoMarginBottom
 							/>
 							<CheckboxControl
-								label={ __( 'Inherit Block Styles from theme.json', i18n ) }
-								className={ searchClassname( __( 'Inherit Block Styles from theme.json', i18n ), backwardCompatibility ) }
-								help={ __( `When enabled, Stackable blocks will inherit styles from the theme.json file of your Block Theme.`, i18n ) }
-								checked={ ! settings.stackable_disable_block_style_inheritance }
+								label={ __( 'Disable Block Style Inheritance from theme.json', i18n ) }
+								className={ searchClassname( __( 'Disable Block Style Inheritance from theme.json', i18n ), backwardCompatibility ) }
+								help={ __( `When enabled, Stackable blocks will not inherit styles from the theme.json file of your Block Theme.`, i18n ) }
+								checked={ !! settings.stackable_disable_block_style_inheritance }
 								onChange={ checked => {
-									handleSettingsChange( { stackable_disable_block_style_inheritance: ! checked } ) // eslint-disable-line camelcase
+									handleSettingsChange( { stackable_disable_block_style_inheritance: checked } ) // eslint-disable-line camelcase
 								} }
 								__nextHasNoMarginBottom
 							/>
