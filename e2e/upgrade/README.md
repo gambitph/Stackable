@@ -105,7 +105,7 @@ Each capture also prints seconds per part. Use these to see what is slow.
 
 ## Output (inside `--work`)
 
-- `REPORT.md`: pass/diff counts, every shot that differs, settings changes, coverage list.
+- `REPORT.md`: pass/diff counts, every shot that differs, settings changes, seed and capture errors, coverage list.
 - `diff-old-new/` and `diff-*-compat-*`: `summary.md`, `summary.json`, and for each differing
   shot `<name>.crop.png` (old | new, changed rows only) and `<name>.side.png` (old | new | diff).
 - `old/`, `new/`, `compat-*/`: screenshots and `capture-report.json` (invalid or missing blocks, console errors).

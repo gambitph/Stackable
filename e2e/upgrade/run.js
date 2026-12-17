@@ -35,7 +35,7 @@
  *   --wp=DIR            A WordPress folder with the SQLite drop-in (wp-content/db.php + sqlite plugin)
  *   --old=ZIP --new=ZIP Plugin zips (production builds)
  *   --folder=NAME       Plugin folder name (default: stackable-ultimate-gutenberg-blocks-premium)
- *   --port=N            php -S port (default 8970)
+ *   --port=N            php -S port (default 8994)
  *   --license-env=NAME  Env var holding a Premium license key; activated through the plugin itself. Never printed.
  *   --mock-premium      Instead of a license, install the e2e mock-premium mu-plugin (only works for builds
  *                       that read the stackable_license option, i.e. 3.21.0+).
@@ -48,6 +48,7 @@ const {
 	wp, startServer, installZip, dumpSettings, setOption,
 } = require( './lib/wp' )
 const { COMPAT_OPTIONS, SURFACES } = require( './lib/config' )
+const { settingsDiff, collectIssues } = require( './lib/report' )
 
 const args = Object.fromEntries( process.argv.slice( 3 ).map( a => a.replace( /^--/, '' ).split( '=' ) ).map( ( [ k, v ] ) => [ k, v ?? true ] ) )
 let step = process.argv[ 2 ] || 'help'
@@ -232,10 +233,13 @@ async function main() {
 			if ( only && ! only.includes( o.key ) ) {
 				continue
 			}
-			// "option get" fails when the option was never saved; treat that as off.
+			// "option get" fails when the option was never saved. Missing is not the same as
+			// a saved empty string (empty can mean "off", e.g. stackable_optimize_inline_css).
 			let before = ''
+			let existed = false
 			try {
 				before = wp( SITE, [ 'option', 'get', o.key ] ).trim()
+				existed = true
 			} catch ( e ) {}
 			const flipped = before && before !== '0' && before !== 'false' ? o.off : o.on
 			setOption( SITE, o.key, flipped )
@@ -243,9 +247,9 @@ async function main() {
 			node( 'capture.js', BASE, path.join( WORK, label ), path.join( WORK, 'old/pages.json' ), 'pages' )
 			node( 'compare.js', path.join( WORK, 'new' ), path.join( WORK, label ), path.join( WORK, 'diff-new-vs-' + label ), '--common' )
 			node( 'compare.js', path.join( WORK, 'old' ), path.join( WORK, label ), path.join( WORK, 'diff-old-vs-' + label ), '--common' )
-			setOption( SITE, o.key, before )
+			setOption( SITE, o.key, existed ? before : null )
 			state.compat[ o.key ] = {
-				label: o.label, upgradedValue: before, tested: flipped,
+				label: o.label, upgradedValue: existed ? before : null, tested: flipped,
 			}
 			save()
 		}
@@ -274,19 +278,18 @@ async function main() {
 	}
 }
 
-function settingsDiff( a, b ) {
-	const A = Object.fromEntries( a.map( o => [ o.option_name, o ] ) ),
-		B = Object.fromEntries( b.map( o => [ o.option_name, o ] ) )
-	const out = []
-	new Set( [ ...Object.keys( A ), ...Object.keys( B ) ] ).forEach( k => {
-		const x = A[ k ],
-			y = B[ k ]
-		const fmt = o => o ? JSON.stringify( o.option_value ).slice( 0, 60 ) + ' (autoload ' + o.autoload + ')' : '(missing)'
-		if ( fmt( x ) !== fmt( y ) ) {
-			out.push( '| ' + k + ' | ' + fmt( x ) + ' | ' + fmt( y ) + ' |' )
-		}
-	} )
-	return out
+function appendIssues( md, heading, issues ) {
+	md.push( heading, '' )
+	if ( ! issues.length ) {
+		md.push( 'none', '' )
+		return
+	}
+	const cap = 80
+	issues.slice( 0, cap ).forEach( i => md.push( '- ' + i ) )
+	if ( issues.length > cap ) {
+		md.push( '- …and ' + ( issues.length - cap ) + ' more' )
+	}
+	md.push( '' )
 }
 
 function writeReport() {
@@ -310,6 +313,21 @@ function writeReport() {
 	if ( n && f ) {
 		md.push( '## Settings: upgraded vs fresh install', '', '| Option | Upgraded | Fresh |', '|---|---|---|', ...settingsDiff( n, f ), '' )
 	}
+	const seed = read( path.join( WORK, 'old/seed-report.json' ) )
+	if ( ! seed ) {
+		md.push( '## Seed errors', '', 'no seed-report.json', '' )
+	} else {
+		appendIssues( md, '## Seed errors', collectIssues( seed ) )
+	}
+	const captureIssues = []
+	for ( const dir of fs.readdirSync( WORK ).sort() ) {
+		const cap = read( path.join( WORK, dir, 'capture-report.json' ) )
+		if ( ! cap ) {
+			continue
+		}
+		collectIssues( cap ).forEach( i => captureIssues.push( dir + ': ' + i ) )
+	}
+	appendIssues( md, '## Capture errors', captureIssues )
 	md.push( '## Coverage', '', ...SURFACES.map( s => '- ' + s ), '', '## Compatibility options', '', ...COMPAT_OPTIONS.map( c => '- ' + c.key + ': ' + c.label ), '' )
 	fs.writeFileSync( path.join( WORK, 'REPORT.md' ), md.join( '\n' ) )
 	log( 'wrote', path.join( WORK, 'REPORT.md' ) )
