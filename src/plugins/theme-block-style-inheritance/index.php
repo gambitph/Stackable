@@ -34,7 +34,7 @@ if ( ! class_exists( 'Stackable_Block_Style_Inheritance' ) ) {
 				'stackable_disable_block_style_inheritance',
 				array(
 					'type' => 'boolean',
-					'description' => __( 'Inherit block style from theme.json', STACKABLE_I18N ),
+					'description' => __( 'Disable inheriting block styles from theme.json', STACKABLE_I18N ),
 					'sanitize_callback' => 'sanitize_text_field',
 					'show_in_rest' => true,
 					'default' => '',
@@ -43,8 +43,8 @@ if ( ! class_exists( 'Stackable_Block_Style_Inheritance' ) ) {
 		}
 
 		/**
-		 * When upgrading to v3.15.3 and above, set option to true for backward compatibility
-		 * so that for old users, existing stackable blocks won't inherit the styles from theme.json
+		 * When upgrading from versions before v3.16.0, set option to true for backward compatibility
+		 * so that for old users, existing Stackable blocks won't inherit the styles from theme.json
 		 * unless they change it in the settings.
 		 */
 		function block_style_inheritance_set_default( $old_version, $new_version ) {
