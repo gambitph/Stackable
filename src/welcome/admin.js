@@ -226,7 +226,7 @@ const SEARCH_TREE = [
 					__( 'Disable Block Style Inheritance from theme.json', i18n ),
 					__( 'Use v3.16.0 Color Scheme Inheritance', i18n ),
 					__( 'Use Legacy Frontend CSS Loading', i18n ),
-					__( 'Block Defaults (Sunsetted)', i18n ),
+					__( 'Block Defaults (Deprecated)', i18n ),
 				],
 			},
 			{
@@ -1607,7 +1607,7 @@ const AdditionalOptions = props => {
 							/>
 							<CheckboxControl
 								label={ __( 'Block Defaults (Deprecated)', i18n ) }
-								className={ searchClassname( __( 'Block Defaults (Sunsetted)', i18n ), backwardCompatibility ) }
+								className={ searchClassname( __( 'Block Defaults (Deprecated)', i18n ), backwardCompatibility ) }
 								help={ __( `Default state of blocks were previously allowed to be saved. This functionality has since been sunsetted in lieu of the Stackable Design System. Use at your own risk as this feature is slated to be removed in a future version.`, i18n ) }
 								checked={ settings.stackable_enable_block_defaults }
 								onChange={ checked => {
