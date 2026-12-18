@@ -166,6 +166,9 @@ addFilter( 'stackable.global-settings.inspector', 'stackable/global-typography',
 	const [ isPanelOpen, setIsPanelOpen ] = useState( false )
 	const [ typographySettings, setTypographySettings ] = useState( [] )
 	const [ applySettingsTo, setApplySettingsTo ] = useState( '' )
+	// False until the saved settings are loaded. Before that, the state above only
+	// holds empty defaults, which must not be sent to the editor styles.
+	const [ hasLoadedSettings, setHasLoadedSettings ] = useState( false )
 	const [ customFontPairs, setCustomFontPairs ] = useState( [] )
 	const [ selectedFontPairName, setSelectedFontPairName ] = useState( '' )
 	const [ isEditingFontPair, setIsEditingFontPair ] = useState( false )
@@ -198,7 +201,8 @@ addFilter( 'stackable.global-settings.inspector', 'stackable/global-typography',
 			} )
 
 			dispatch( 'stackable/global-typography' ).updateSettings( _typographySettings )
-		} )
+			setHasLoadedSettings( true )
+		} ).catch( () => {} )
 	}, [] )
 
 	useEffect( () => {
@@ -207,12 +211,19 @@ addFilter( 'stackable.global-settings.inspector', 'stackable/global-typography',
 	}, [ deviceType, typographySettings ] )
 
 	useEffect( () => {
+		// Empty mount defaults must not clear the canvas. After a failed load,
+		// an edit replaces one of those defaults and still updates the preview.
+		const isInitialDefault = Array.isArray( typographySettings ) && typographySettings.length === 0 && applySettingsTo === '' && ! isApplyBodyToHTML
+		if ( ! hasLoadedSettings && isInitialDefault ) {
+			return
+		}
+
 		// When typography styles are changed, trigger our editor style generator to update.
 		// This also triggers updating presets with typography, and applying body font size to html.
 		doAction( 'stackable.global-settings.typography.update-trigger',
 			typographySettings, applySettingsTo, useTypographyAsPresets, isApplyBodyToHTML, TYPOGRAPHY_TAGS,
 		)
-	}, [ JSON.stringify( typographySettings ), applySettingsTo, useTypographyAsPresets, isApplyBodyToHTML ] )
+	}, [ hasLoadedSettings, JSON.stringify( typographySettings ), applySettingsTo, useTypographyAsPresets, isApplyBodyToHTML ] )
 
 	// Scroll to the selected font pair when Global Typography tab is toggled
 	useEffect( () => {

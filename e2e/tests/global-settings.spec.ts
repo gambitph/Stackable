@@ -71,6 +71,61 @@ test.describe( 'Global Settings', () => {
 		pid = new URLSearchParams( postQuery ).get( 'post' )
 	} )
 
+	test( 'Opening the Design System sidebar keeps the Global Typography on the canvas', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		// Give the site a Global Typography so there is something that could disappear.
+		const typography = { h2: { textTransform: 'uppercase' } }
+		const settingsPath = '/wp/v2/settings'
+		const settingsBefore = await requestUtils.rest( { path: settingsPath } )
+		await requestUtils.rest( {
+			path: settingsPath,
+			method: 'POST',
+			data: { stackable_global_typography: [ typography ] },
+		} )
+
+		try {
+			// Reload so the editor starts with the saved Global Typography.
+			await page.reload()
+			await editor.insertBlock( { name: 'stackable/heading', attributes: { text: 'Design System heading' } } )
+			const heading = editor.canvas.locator( '[data-type="stackable/heading"] h2' ).first()
+			await expect( heading ).toHaveCSS( 'text-transform', 'uppercase' )
+
+			// Watch the Global Typography CSS in the editor canvas. When the Design
+			// System sidebar mounts, it must not clear that CSS, not even for a moment.
+			await page.evaluate( () => {
+				const iframe = document.querySelector( 'iframe[name="editor-canvas"]' ) as HTMLIFrameElement | null
+				const canvasDocument = iframe?.contentDocument || document
+				const win = window as any
+				win.__stkTypographyCssCleared = false
+				canvasDocument.querySelectorAll( '#stk-global-typography-styles' ).forEach( tag => {
+					new MutationObserver( () => {
+						if ( tag.textContent?.trim() === '' ) {
+							win.__stkTypographyCssCleared = true
+						}
+					} ).observe( tag, { childList: true, characterData: true, subtree: true } )
+				} )
+			} )
+
+			await page.getByLabel( 'Stackable Design System' ).click()
+			await expect( page.getByRole( 'button', { name: 'Global Typography' } ) ).toBeVisible()
+			// Give the sidebar time to load its settings and update the canvas styles.
+			await page.waitForTimeout( 1500 )
+
+			expect( await page.evaluate( () => ( window as any ).__stkTypographyCssCleared ) ).toBe( false )
+			await expect( heading ).toHaveCSS( 'text-transform', 'uppercase' )
+		} finally {
+			// Put the Global Typography back so other tests start from the same state.
+			await requestUtils.rest( {
+				path: settingsPath,
+				method: 'POST',
+				data: { stackable_global_typography: settingsBefore.stackable_global_typography ?? [] },
+			} )
+		}
+	} )
+
 	// Delete created post
 	test.afterEach( async ( { requestUtils } ) => {
 		await requestUtils.deletePost( pid )
