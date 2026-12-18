@@ -34,7 +34,7 @@ BlockLink.Content = incomingProps => {
 			target={ attributes.blockLinkNewTab ? '_blank' : '' }
 			rel={ attributes.blockLinkRel || undefined }
 			title={ attributes.blockLinkTitle || undefined }
-			aria-label={ ariaLabel || undefined }
+			aria-label={ customAttributes[ 'aria-label' ] || ariaLabel || undefined }
 			aria-hidden={ isHidden ? 'true' : undefined }
 			tabindex={ isHidden ? '-1' : undefined }
 		/>

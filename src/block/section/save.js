@@ -1,7 +1,7 @@
 /**
  * External dependencies
  */
-import { i18n, version as VERSION } from 'stackable'
+import { version as VERSION } from 'stackable'
 import { withVersion } from '~stackable/higher-order'
 import classnames from 'classnames'
 import {
@@ -19,7 +19,6 @@ import {
  */
 import { InnerBlocks } from '@wordpress/block-editor'
 import { compose } from '@wordpress/compose'
-import { __ } from '@wordpress/i18n'
 
 export const Save = props => {
 	const {
@@ -62,7 +61,7 @@ export const Save = props => {
 				<BlockLink.Content
 					attributes={ attributes }
 					isHidden={ false }
-					ariaLabel={ attributes.blockLinkTitle || __( 'Open section link', i18n ) }
+					ariaLabel={ attributes.blockLinkTitle || 'Open section link' }
 				/>
 			</ContainerDiv.Content>
 		</BlockDiv.Content>
