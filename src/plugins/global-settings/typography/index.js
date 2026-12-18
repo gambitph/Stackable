@@ -202,7 +202,7 @@ addFilter( 'stackable.global-settings.inspector', 'stackable/global-typography',
 
 			dispatch( 'stackable/global-typography' ).updateSettings( _typographySettings )
 			setHasLoadedSettings( true )
-		} )
+		} ).catch( () => {} )
 	}, [] )
 
 	useEffect( () => {
@@ -211,10 +211,10 @@ addFilter( 'stackable.global-settings.inspector', 'stackable/global-typography',
 	}, [ deviceType, typographySettings ] )
 
 	useEffect( () => {
-		// Skip the first run, when the settings are still the empty defaults.
-		// Otherwise opening the Design System sidebar would briefly clear the
-		// Global Typography on the canvas until the saved settings arrive.
-		if ( ! hasLoadedSettings ) {
+		// Empty mount defaults must not clear the canvas. After a failed load,
+		// an edit replaces one of those defaults and still updates the preview.
+		const isInitialDefault = Array.isArray( typographySettings ) && typographySettings.length === 0 && applySettingsTo === '' && ! isApplyBodyToHTML
+		if ( ! hasLoadedSettings && isInitialDefault ) {
 			return
 		}
 
