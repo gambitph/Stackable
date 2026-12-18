@@ -18,7 +18,7 @@ export const BlockLink = () => {
 BlockLink.Content = incomingProps => {
 	const props = getPropsWithDefaults( incomingProps, BLOCK_LINK_CONTENT_DEFAULT_PROPS )
 	const {
-		href, attributes, isHidden,
+		href, attributes, isHidden, ariaLabel,
 	} = props
 
 	if ( ! attributes.blockLinkUrl ) {
@@ -34,6 +34,7 @@ BlockLink.Content = incomingProps => {
 			target={ attributes.blockLinkNewTab ? '_blank' : '' }
 			rel={ attributes.blockLinkRel || undefined }
 			title={ attributes.blockLinkTitle || undefined }
+			aria-label={ customAttributes[ 'aria-label' ] || ariaLabel || undefined }
 			aria-hidden={ isHidden ? 'true' : undefined }
 			tabindex={ isHidden ? '-1' : undefined }
 		/>
@@ -45,6 +46,7 @@ const BLOCK_LINK_CONTENT_DEFAULT_PROPS = {
 	attributes: {},
 	href: '',
 	isHidden: true,
+	ariaLabel: '',
 }
 
 BlockLink.InspectorControls = Edit

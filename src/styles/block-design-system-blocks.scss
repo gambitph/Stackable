@@ -91,6 +91,10 @@
 	padding: cssvar(container-padding);
 }
 
+.stk-section-inner {
+	margin: cssvar(column-margin);
+}
+
 // Columns
 .stk-block:not(.stk-block-column) {
 	#{ '--stk-columns-spacing' }: cssvar(column-margin);

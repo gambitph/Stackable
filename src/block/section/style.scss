@@ -1,0 +1,21 @@
+@import "common";
+
+// Content Width for Sections. The inner content is nested inside .stk-block-content,
+// unlike the direct-child content elements targeted by the shared block styles.
+@include desktop-tablet {
+	.stk-block-section:is(.aligncenter, .alignwide, .alignfull) > .stk-block-content > .stk-section-inner:not(.alignwide):not(.alignfull) {
+		max-width: var(--stk-block-default-width, var(--stk-block-width-default-detected, 900px));
+		width: 100%;
+		align-self: center;
+	}
+
+	.stk-block-section:is(.aligncenter, .alignwide, .alignfull) > .stk-block-content > .stk-section-inner.alignwide {
+		max-width: var(--stk-block-wide-width, var(--stk-block-width-wide-detected, 80vw));
+		width: 100%;
+		align-self: center;
+	}
+}
+
+.stk-block-section > .stk-block-content {
+	box-sizing: border-box;
+}
