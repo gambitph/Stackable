@@ -478,11 +478,3 @@
 	justify-content: var(--stk-alignment-justify-content);
 	text-align: var(--stk-alignment-text-align, start);
 }
-
-// Align the last block to the bottom.
-.stk-block .stk--align-last-block-to-bottom {
-	height: 100%;
-	> *:last-child {
-		margin-top: auto;
-	}
-}
