@@ -1,0 +1,280 @@
+{
+    "stackable_global_background_mode_color_scheme": "scheme-default-2",
+    "stackable_global_base_color_scheme": "scheme-default-1",
+    "stackable_global_block_styles": {
+        "stackable\/heading": [
+            {
+                "name": "Fancy",
+                "slug": "stk-block-heading--style-fancy",
+                "attributes": [],
+                "nonCssAttributes": [],
+                "saveCss": ".stk-block-heading--style-fancy .stk-block-heading__text{color:#e91e63;letter-spacing:6px;font-style:italic;text-decoration:underline;}\n",
+                "editCss": ".stk-block-heading--style-fancy .stk-block-heading__text{color:#e91e63;letter-spacing:6px;font-style:italic;text-decoration:underline;}\n"
+            }
+        ],
+        "stackable\/button": [
+            {
+                "name": "Pill",
+                "slug": "stk-block-button--style-pill",
+                "attributes": [],
+                "nonCssAttributes": [],
+                "saveCss": ".stk-block-button--style-pill .stk-button{background:#00a86b;border-radius:50px;box-shadow:0 8px 0 #006b44;}\n",
+                "editCss": ".stk-block-button--style-pill .stk-button{background:#00a86b;border-radius:50px;box-shadow:0 8px 0 #006b44;}\n"
+            }
+        ]
+    },
+    "stackable_global_buttons_and_icons": {
+        "button-min-height": {
+            "desktop": "60",
+            "desktopUnit": "px"
+        },
+        "button-padding": {
+            "desktop": {
+                "top": "16",
+                "right": "16",
+                "bottom": "16",
+                "left": "16"
+            },
+            "desktopUnit": "px"
+        },
+        "button-border-radius": {
+            "desktop": {
+                "top": "6",
+                "right": "6",
+                "bottom": "6",
+                "left": "6"
+            },
+            "desktopUnit": "px"
+        },
+        "button-border-style": {
+            "desktop": "solid"
+        },
+        "button-border-width": {
+            "desktop": {
+                "top": 3,
+                "right": 3,
+                "bottom": 3,
+                "left": 3
+            }
+        },
+        "button-icon-size": {
+            "desktop": 30
+        },
+        "icon-size": {
+            "desktop": 48
+        },
+        "icon-list-icon-size": {
+            "desktop": 28
+        }
+    },
+    "stackable_global_color_scheme_generated_css": "\n\/* Global Color Schemes *\/\n:root{--stk-heading-color:#fffffe;--stk-text-color:#fffffe;--stk-link-color:#f00069;--stk-accent-color:#f00069;--stk-subtitle-color:#f00069;--stk-button-background-color:#f00069;--stk-button-text-color:#fffffe;--stk-button-outline-color:#fffffe;}.stk-block-background{--stk-block-background-color:#0f0e17;--stk-heading-color:#fffffe;--stk-text-color:#fffffe;--stk-link-color:#f00069;--stk-accent-color:#f00069;--stk-subtitle-color:#f00069;--stk-button-background-color:#f00069;--stk-button-text-color:#fffffe;--stk-button-outline-color:#fffffe;}\n\/* Global Color Schemes (background-scheme-default-3) *\/\n.stk--background-scheme--scheme-default-3{--stk-block-background-color:#0f0e17;--stk-heading-color:#fffffe;--stk-text-color:#fffffe;--stk-link-color:#f00069;--stk-accent-color:#f00069;--stk-subtitle-color:#f00069;--stk-button-background-color:#f00069;--stk-button-text-color:#fffffe;--stk-button-outline-color:#fffffe;}\n\/* Global Color Schemes (container-scheme-default-3) *\/\n.stk--container-scheme--scheme-default-3{--stk-container-background-color:#0f0e17;--stk-heading-color:#fffffe;--stk-text-color:#fffffe;--stk-link-color:#f00069;--stk-accent-color:#f00069;--stk-subtitle-color:#f00069;--stk-button-background-color:#f00069;--stk-button-text-color:#fffffe;--stk-button-outline-color:#fffffe;}",
+    "stackable_global_color_schemes": [
+        {
+            "name": "Default Scheme",
+            "key": "scheme-default-1",
+            "colorScheme": {
+                "backgroundColor": {
+                    "desktop": "#ffffff"
+                },
+                "headingColor": {
+                    "desktop": "#1a1a40"
+                },
+                "textColor": {
+                    "desktop": "#333333"
+                },
+                "linkColor": {
+                    "desktop": "#0a58ca"
+                },
+                "accentColor": {
+                    "desktop": "#0a58ca"
+                },
+                "subtitleColor": {
+                    "desktop": "#6a6a9a"
+                },
+                "buttonBackgroundColor": {
+                    "desktop": "#0a58ca"
+                },
+                "buttonTextColor": {
+                    "desktop": "#ffffff"
+                },
+                "buttonOutlineColor": {
+                    "desktop": "#0a58ca"
+                }
+            }
+        },
+        {
+            "name": "Background Scheme",
+            "key": "scheme-default-2",
+            "colorScheme": {
+                "backgroundColor": {
+                    "desktop": "#fff3e0"
+                },
+                "headingColor": {
+                    "desktop": "#bf360c"
+                },
+                "textColor": {
+                    "desktop": "#4e342e"
+                },
+                "linkColor": {
+                    "desktop": "#e65100"
+                },
+                "accentColor": {
+                    "desktop": "#e65100"
+                },
+                "subtitleColor": {
+                    "desktop": "#8d6e63"
+                },
+                "buttonBackgroundColor": {
+                    "desktop": "#e65100"
+                },
+                "buttonTextColor": {
+                    "desktop": "#ffffff"
+                },
+                "buttonOutlineColor": {
+                    "desktop": "#e65100"
+                }
+            }
+        },
+        {
+            "name": "Dark Scheme",
+            "key": "scheme-default-3",
+            "colorScheme": {
+                "backgroundColor": {
+                    "desktop": "#0f0e17"
+                },
+                "headingColor": {
+                    "desktop": "#fffffe"
+                },
+                "textColor": {
+                    "desktop": "#e0e0e0"
+                },
+                "linkColor": {
+                    "desktop": "#f00069"
+                },
+                "accentColor": {
+                    "desktop": "#f00069"
+                },
+                "subtitleColor": {
+                    "desktop": "#f00069"
+                },
+                "buttonBackgroundColor": {
+                    "desktop": "#f00069"
+                },
+                "buttonTextColor": {
+                    "desktop": "#fffffe"
+                },
+                "buttonOutlineColor": {
+                    "desktop": "#fffffe"
+                }
+            }
+        }
+    ],
+    "stackable_global_colors": [
+        [
+            {
+                "name": "Brand",
+                "slug": "brand",
+                "color": "#ff0066"
+            },
+            {
+                "name": "Teal",
+                "slug": "teal",
+                "color": "#008080"
+            }
+        ]
+    ],
+    "stackable_global_container_mode_color_scheme": "scheme-default-3",
+    "stackable_global_spacing_and_borders": {
+        "container-padding": {
+            "desktop": {
+                "top": "48",
+                "right": "48",
+                "bottom": "48",
+                "left": "48"
+            },
+            "desktopUnit": "px"
+        },
+        "container-border-radius": {
+            "desktop": {
+                "top": "28",
+                "right": "28",
+                "bottom": "28",
+                "left": "28"
+            },
+            "desktopUnit": "px"
+        },
+        "container-border-style": {
+            "desktop": "solid"
+        },
+        "container-border-width": {
+            "desktop": {
+                "top": 4,
+                "right": 4,
+                "bottom": 4,
+                "left": 4
+            }
+        },
+        "block-background-padding": {
+            "desktop": {
+                "top": "60",
+                "right": "60",
+                "bottom": "60",
+                "left": "60"
+            },
+            "desktopUnit": "px"
+        },
+        "block-margin-bottom": {
+            "desktop": "50",
+            "desktopUnit": "px"
+        },
+        "columns-column-gap": {
+            "desktop": "70",
+            "desktopUnit": "px"
+        },
+        "columns-row-gap": {
+            "desktop": "40",
+            "desktopUnit": "px"
+        },
+        "image-border-radius": {
+            "desktop": {
+                "top": "30",
+                "right": "30",
+                "bottom": "30",
+                "left": "30"
+            },
+            "desktopUnit": "px"
+        }
+    },
+    "stackable_global_typography": [
+        {
+            "h1": {
+                "fontSize": "52",
+                "fontSizeUnit": "px",
+                "textTransform": "uppercase"
+            },
+            "h2": {
+                "fontSize": "40",
+                "fontSizeUnit": "px",
+                "textTransform": "uppercase",
+                "fontFamily": "Georgia, serif",
+                "lineHeight": 1.2
+            },
+            "h3": {
+                "fontSize": "28",
+                "fontSizeUnit": "px",
+                "fontWeight": "700"
+            },
+            "p": {
+                "fontSize": "20",
+                "fontSizeUnit": "px",
+                "lineHeight": 1.9
+            },
+            ".stk-button__inner-text": {
+                "fontSize": "18",
+                "fontSizeUnit": "px",
+                "textTransform": "uppercase"
+            }
+        }
+    ],
+    "stackable_global_typography_apply_to": "blocks-stackable-native"
+}

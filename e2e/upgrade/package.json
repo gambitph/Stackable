@@ -1,0 +1,13 @@
+{
+  "name": "stackable-upgrade-visual-check",
+  "private": true,
+  "description": "Upgrade an old Stackable build to a new one on a throwaway WordPress site and compare editor, frontend, sidebars, modals and settings pixel by pixel.",
+  "scripts": {
+    "check": "node run.js all"
+  },
+  "dependencies": {
+    "pixelmatch": "^5.3.0",
+    "playwright-core": "^1.66.0",
+    "pngjs": "^7.0.0"
+  }
+}
