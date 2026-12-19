@@ -45,7 +45,16 @@ if ( ! class_exists( 'Stackable_Theme_Fonts' ) ) {
 			$theme_fonts = WP_Font_Face_Resolver::get_fonts_from_theme_json();
 
 			foreach ( $theme_fonts as $key => $value ) {
-				self::$theme_fonts[ $value[ 0 ][ 'font-family' ] ] = true;
+				if ( empty( $value[ 0 ][ 'font-family' ] ) ) {
+					continue;
+				}
+
+				// theme.json and the Font Library keep the family name as written
+				// (e.g. "Manrope"). Store the key in lowercase so is_theme_font()
+				// can match any capitalization. The value stays the original name
+				// so the editor's Theme Fonts list still shows "Manrope".
+				$font_family = $value[ 0 ][ 'font-family' ];
+				self::$theme_fonts[ strtolower( $font_family ) ] = $font_family;
 			}
 
 			return self::$theme_fonts;
@@ -72,7 +81,8 @@ if ( ! class_exists( 'Stackable_Theme_Fonts' ) ) {
 		 * @return array
 		 */
 		public static function get_theme_fonts() {
-			$response = array_keys( self::gather_theme_fonts() );
+			// array_values() returns the original family names, not the lowercase keys.
+			$response = array_values( self::gather_theme_fonts() );
 
 			return new WP_REST_Response( $response, 200 );
 		}
