@@ -139,4 +139,18 @@ class ThemeFontsTest extends Stackable_TestCase {
 
 		$this->assertSame( array( 'Manrope', 'Open Sans' ), $response->data );
 	}
+
+	public function test_rest_response_keeps_both_spellings_when_letter_case_differs() {
+		// Two theme presets can name the same family with different letter case.
+		// The editor's Theme Fonts list uses exact string matches, so both
+		// original names must still be returned.
+		$this->set_resolver_fonts( array( 'Manrope', 'manrope' ) );
+
+		$response = Stackable_Theme_Fonts::get_theme_fonts();
+
+		$this->assertSame( array( 'Manrope', 'manrope' ), $response->data );
+		$this->assertTrue( Stackable_Theme_Fonts::is_theme_font( 'Manrope' ) );
+		$this->assertTrue( Stackable_Theme_Fonts::is_theme_font( 'manrope' ) );
+		$this->assertTrue( Stackable_Theme_Fonts::is_theme_font( 'MANROPE' ) );
+	}
 }
