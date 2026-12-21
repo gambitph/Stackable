@@ -20,12 +20,17 @@ const CodeTextarea = incomingProps => {
 	const [ codeMirror, setCodeMirror ] = useState( null )
 	const textAeraRef = useRef()
 	const isOnScreen = useOnScreenOnce( textAeraRef )
+	const onChangeRef = useRef( props.onChange )
+	onChangeRef.current = props.onChange
 
 	const uniqueId = useMemo( () => _uniqueId( 'ugb-code-textarea-' ), [] )
 
-	const debouncedOnChange = useRef( debounce( value => {
-		props.onChange( value )
-	}, 500, { leading: true } ) )
+	const debouncedOnChange = useRef( props.debounceWait > 0
+		? debounce( value => {
+			onChangeRef.current( value )
+		}, props.debounceWait, { leading: true } )
+		: value => onChangeRef.current( value )
+	)
 
 	const onChangeHandler = useCallback( editor => {
 		const value = editor.getValue ? editor.getValue() : editor
@@ -33,17 +38,26 @@ const CodeTextarea = incomingProps => {
 		debouncedOnChange.current( value )
 	}, [] )
 
+	useEffect( () => {
+		setValue( props.value )
+		const editor = codeMirror?.codemirror
+		if ( editor?.getValue && editor.getValue() !== props.value ) {
+			editor.setValue( props.value )
+		}
+	}, [ props.value, codeMirror ] )
+
 	// Initialize CodeMirror - we need to initialize it if it's on screen or else it will look broken.
 	useEffect( () => {
+		let initializedCodeMirror = null
 		if ( initialize && isOnScreen ) {
-			const codeMirror = initialize( uniqueId, deepmerge( defaultSettings, props.editorSettings ) )
-			setCodeMirror( codeMirror )
-			codeMirror.codemirror.on( 'change', onChangeHandler )
+			initializedCodeMirror = initialize( uniqueId, deepmerge( defaultSettings, props.editorSettings ) )
+			setCodeMirror( initializedCodeMirror )
+			initializedCodeMirror.codemirror.on( 'change', onChangeHandler )
 		}
 
 		return () => {
-			debouncedOnChange?.current?.cancel()
-			codeMirror?.codemirror.off( 'change', onChangeHandler )
+			debouncedOnChange?.current?.cancel?.()
+			initializedCodeMirror?.codemirror.off( 'change', onChangeHandler )
 		}
 	}, [ isOnScreen ] )
 
@@ -60,6 +74,7 @@ const CODE_TEXTAREA_DEFAULT_PROPS = {
 	value: '',
 	onChange: () => {},
 	editorSettings: {},
+	debounceWait: 500,
 }
 
 export default CodeTextarea
