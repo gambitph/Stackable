@@ -77,7 +77,7 @@
 	}
 }
 // Make sure by default, all our inner blocks are center aligned.
-.stk-inner-blocks.stk-content-align {
+.stk-inner-blocks.stk-content-align:not(.stk-section-inner) {
 	margin-top: 0;
 	margin-bottom: 0;
 	&:not(.alignfull):not(.stk-button-group) {
