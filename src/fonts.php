@@ -27,6 +27,14 @@ if ( ! class_exists( 'Stackable_Theme_Fonts' ) ) {
 
 		public static $theme_fonts = false;
 
+		/**
+		 * Lowercase family names for is_theme_font().
+		 * Filled once while gathering, so frontend checks stay a single lookup.
+		 *
+		 * @var array
+		 */
+		private static $theme_font_lookup = [];
+
 		function __construct() {
 			add_action( 'rest_api_init', array( $this, 'register_rest_fields' ) );
 		}
@@ -37,6 +45,7 @@ if ( ! class_exists( 'Stackable_Theme_Fonts' ) ) {
 				return self::$theme_fonts;
 			}
 			self::$theme_fonts = [];
+			self::$theme_font_lookup = [];
 
 			if ( ! method_exists( 'WP_Font_Face_Resolver', 'get_fonts_from_theme_json' ) ) {
 				return self::$theme_fonts;
@@ -45,14 +54,24 @@ if ( ! class_exists( 'Stackable_Theme_Fonts' ) ) {
 			$theme_fonts = WP_Font_Face_Resolver::get_fonts_from_theme_json();
 
 			foreach ( $theme_fonts as $key => $value ) {
-				self::$theme_fonts[ $value[ 0 ][ 'font-family' ] ] = true;
+				if ( empty( $value[ 0 ][ 'font-family' ] ) ) {
+					continue;
+				}
+
+				$font_family = $value[ 0 ][ 'font-family' ];
+
+				// Keep the name as theme.json wrote it so the editor list still shows "Manrope".
+				self::$theme_fonts[ $font_family ] = true;
+				// theme.json may store "Manrope" while the block saved "manrope".
+				self::$theme_font_lookup[ strtolower( $font_family ) ] = true;
 			}
 
 			return self::$theme_fonts;
 		}
 
 		public static function is_theme_font( $font_name ) {
-			return isset( self::gather_theme_fonts()[ strtolower( $font_name ) ] );
+			self::gather_theme_fonts();
+			return isset( self::$theme_font_lookup[ strtolower( $font_name ) ] );
 		}
 
 		public function register_rest_fields() {
