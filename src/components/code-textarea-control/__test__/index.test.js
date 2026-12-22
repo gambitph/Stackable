@@ -24,4 +24,12 @@ describe( 'CodeTextareaControl', () => {
 			expect.objectContaining( { editorSettings, debounceWait: 0 } )
 		)
 	} )
+
+	it( 'passes its label to the code editor', () => {
+		render( <CodeTextareaControl label="JSON array" /> )
+
+		expect( mockCodeTextarea ).toHaveBeenCalledWith(
+			expect.objectContaining( { label: 'JSON array' } )
+		)
+	} )
 } )

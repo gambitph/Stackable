@@ -1,7 +1,13 @@
 import { act, render } from '@testing-library/react'
 import CodeTextarea from '..'
 
+const mockInputField = document.createElement( 'div' )
+mockInputField.setAttribute( 'contenteditable', 'true' )
+const mockWrapper = document.createElement( 'div' )
+mockWrapper.appendChild( mockInputField )
 const mockCodeMirror = {
+	getInputField: jest.fn( () => mockInputField ),
+	getWrapperElement: jest.fn( () => mockWrapper ),
 	getValue: jest.fn( () => 'original' ),
 	on: jest.fn(),
 	off: jest.fn(),
@@ -19,7 +25,10 @@ jest.mock( '~stackable/hooks', () => ( {
 
 describe( 'CodeTextarea', () => {
 	beforeEach( () => {
+		mockInputField.removeAttribute( 'aria-label' )
 		mockCodeMirror.getValue.mockReturnValue( 'original' )
+		mockCodeMirror.getInputField.mockClear()
+		mockCodeMirror.getWrapperElement.mockClear()
 		mockCodeMirror.on.mockClear()
 		mockCodeMirror.off.mockClear()
 		mockCodeMirror.setValue.mockClear()
@@ -53,5 +62,11 @@ describe( 'CodeTextarea', () => {
 
 		expect( initialOnChange ).not.toHaveBeenCalled()
 		expect( updatedOnChange ).toHaveBeenCalledWith( 'changed' )
+	} )
+
+	it( 'labels the initialized editor input', () => {
+		render( <CodeTextarea label="CSV data" /> )
+
+		expect( mockInputField ).toHaveAttribute( 'aria-label', 'CSV data' )
 	} )
 } )

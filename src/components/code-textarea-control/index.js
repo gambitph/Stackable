@@ -27,6 +27,7 @@ const CodeTextareaControl = incomingProps => {
 				screens={ props.screens }
 			/>
 			<CodeTextarea
+				label={ props.label }
 				value={ props.value }
 				onChange={ props.onChange }
 				editorSettings={ props.editorSettings }

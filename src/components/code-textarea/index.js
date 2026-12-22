@@ -46,6 +46,20 @@ const CodeTextarea = incomingProps => {
 		}
 	}, [ props.value, codeMirror ] )
 
+	useEffect( () => {
+		const editor = codeMirror?.codemirror
+		const inputField = editor?.getWrapperElement?.().querySelector( '[contenteditable="true"]' ) || editor?.getInputField?.()
+		if ( ! inputField ) {
+			return
+		}
+		textAeraRef.current?.removeAttribute( 'aria-label' )
+		if ( props.label ) {
+			inputField.setAttribute( 'aria-label', props.label )
+		} else {
+			inputField.removeAttribute( 'aria-label' )
+		}
+	}, [ codeMirror, props.label ] )
+
 	// Initialize CodeMirror - we need to initialize it if it's on screen or else it will look broken.
 	useEffect( () => {
 		let initializedCodeMirror = null
@@ -65,6 +79,7 @@ const CodeTextarea = incomingProps => {
 		ref={ textAeraRef }
 		className="ugb-code-textarea"
 		id={ uniqueId }
+		aria-label={ codeMirror ? undefined : props.label || undefined }
 		value={ value }
 		onChange={ onChangeHandler }
 	/>
@@ -73,6 +88,7 @@ const CodeTextarea = incomingProps => {
 const CODE_TEXTAREA_DEFAULT_PROPS = {
 	value: '',
 	onChange: () => {},
+	label: '',
 	editorSettings: {},
 	debounceWait: 500,
 }
