@@ -38,6 +38,22 @@ import SVGDatabaseIcon from './icons/database-light.svg'
 import { ResetButton } from '../base-control2/reset-button'
 import { getPropsWithDefaults } from '../../util/props'
 
+// Slim { clientId, name } plus Gutenberg context for the Dynamic Fields picker.
+// Do not spread getBlock(): the whole block object changes on every keystroke.
+// Context includes the query loop post and the repeater item when the block is
+// inside a Repeater. parseDynamicContents uses getBlockDetails the same way,
+// but only attaches context when a repeater item is present so its cache stays
+// { clientId, name } on ordinary pages.
+const useBlockDetails = () => {
+	const { clientId } = useBlockEditContext()
+	const context = useContext( QueryLoopContext )
+
+	return useSelect(
+		select => getBlockDetails( clientId, select, context ),
+		[ clientId, context ]
+	)
+}
+
 /**
  * Custom hook for generating component props
  * for the DynamicContentButton.
@@ -55,6 +71,7 @@ import { getPropsWithDefaults } from '../../util/props'
  * @return {Object} control props for DynamicContentControl.
  */
 export const useDynamicContentControlProps = props => {
+	const blockDetails = useBlockDetails()
 	const [ isPopoverOpen, setIsPopoverOpen ] = useState( false )
 
 	// Debounce the value for performance.
@@ -155,6 +172,7 @@ export const useDynamicContentControlProps = props => {
 		onReset,
 		onChange,
 		activeAttribute,
+		blockDetails,
 	}
 }
 
@@ -222,22 +240,33 @@ export const useQueryLoopContext = () => {
 }
 
 /**
- * The block details given to the dynamic content store: only the block's
- * clientId and name.
+ * The block details given to the dynamic content store: the block's clientId
+ * and name, plus Gutenberg context when we have it.
  *
  * We don't pass the whole block object here. It changes on every keystroke, and
  * the data store would have to compare and cache a new copy of it each time,
  * which made typing slow. The block's attributes are read only when the content
  * is actually fetched from the server.
  *
+ * Context is not in the block editor store (query loop post, repeater item),
+ * so it is passed in when the caller has it. It is omitted when missing so
+ * the cached `{ clientId, name }` object stays equal across keystrokes.
+ *
  * @param {string} clientId The block's clientId
  * @param {Function} _select The `select` function to use (pass the one from `useSelect`)
- * @return {Object} `{ clientId, name }`
+ * @param {Object|null} context Gutenberg block context
+ * @return {Object} `{ clientId, name }` or `{ clientId, name, context }`
  */
-export const getBlockDetails = ( clientId, _select = select ) => ( {
-	clientId,
-	name: _select( 'core/block-editor' ).getBlockName( clientId ),
-} )
+export const getBlockDetails = ( clientId, _select = select, context ) => {
+	const details = {
+		clientId,
+		name: _select( 'core/block-editor' ).getBlockName( clientId ),
+	}
+	if ( context ) {
+		details.context = context
+	}
+	return details
+}
 
 /**
  * Custom hook for parsing the dynamic content field data
@@ -320,7 +349,17 @@ export const useDynamicContent = ( value = '' ) => {
 		}
 
 		// Get the correct value for the dynamic content.
-		let parsedContent = select( 'stackable/dynamic-content' ).parseDynamicContents( tempValue, getBlockDetails( clientId, select ) )
+		// Repeater item context is not in the block editor store, so pass it
+		// through when present. Otherwise keep { clientId, name } so the
+		// dynamic content store can reuse its cache across keystrokes.
+		let parsedContent = select( 'stackable/dynamic-content' ).parseDynamicContents(
+			tempValue,
+			getBlockDetails(
+				clientId,
+				select,
+				queryLoopContext?.[ 'stackable/repeaterItem' ] ? queryLoopContext : undefined
+			)
+		)
 
 		/**
 		 * If we are using the current-page, then we need to remove the post ID from the data-stk-dynamic.
@@ -350,7 +389,7 @@ export const useDynamicContent = ( value = '' ) => {
 		}
 
 		return parsedContent
-	}, [ value, queryLoopContext?.postId ] )
+	}, [ value, queryLoopContext?.postId, queryLoopContext?.[ 'stackable/repeaterItem' ] ] )
 }
 
 // This is the same as with the useDynamicContent hook, but it's a function
@@ -421,7 +460,14 @@ export const getDynamicContentEdit = ( value, clientId, context ) => {
 	}
 
 	// Get the correct value for the dynamic content.
-	let parsedContent = select( 'stackable/dynamic-content' ).parseDynamicContents( tempValue, getBlockDetails( clientId ) )
+	let parsedContent = select( 'stackable/dynamic-content' ).parseDynamicContents(
+		tempValue,
+		getBlockDetails(
+			clientId,
+			select,
+			context?.[ 'stackable/repeaterItem' ] ? context : undefined
+		)
+	)
 
 	/**
 	 * If we are using the current-page, then we need to remove the post ID from the data-stk-dynamic.
@@ -551,6 +597,7 @@ export const DynamicContentButton = memo( props => {
 							onChange={ props.onChange }
 							activeAttribute={ props.activeAttribute }
 							type={ props.type }
+							blockDetails={ props.blockDetails }
 						/>
 					) }
 

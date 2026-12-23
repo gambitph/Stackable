@@ -4,7 +4,7 @@
 	"title": "Inner Column",
 	"description": "A single column with advanced layout options.",
 	"category": "stackable",
-	"usesContext": [ "postId", "postType", "queryId", "stackable/innerBlockOrientation", "stackable/columnWrapDesktop" ],
+	"usesContext": [ "postId", "postType", "queryId", "stackable/innerBlockOrientation", "stackable/columnWrapDesktop", "stackable/repeaterItem" ],
 	"providesContext": {
 		"stackable/innerBlockOrientation": "innerBlockOrientation"
 	},

@@ -683,10 +683,12 @@ const EditorSettings = props => {
 	const groups = filteredSearchTree.find( tab => tab.id === 'editor-settings' ).groups
 	const blocks = groups.find( group => group.id === 'blocks' )
 	const blockDefaults = groups.find( group => group.id === 'block-defaults' )
+	const repeaterBlock = groups.find( group => group.id === 'repeater-block' )
 	const editor = groups.find( group => group.id === 'editor' )
 	const toolbar = groups.find( group => group.id === 'toolbar' )
 	const inspector = groups.find( group => group.id === 'inspector' )
 	const hasGroupMatch = groups.some( group => group.children === null || group.children.length > 0 )
+	const RepeaterBlockSettings = applyFilters( 'stackable.admin.settings.repeaterBlockSettings', Fragment )
 
 	return (
 		<div className="s-editor-settings">
@@ -752,6 +754,13 @@ const EditorSettings = props => {
 								help={ __( 'Choose the default icon that will be used when adding a new Icon List block.', i18n ) }
 							/>
 						</div>
+					}
+					{ repeaterBlock && ( repeaterBlock.children === null || repeaterBlock.children.length > 0 ) &&
+						<RepeaterBlockSettings
+							settings={ settings }
+							handleSettingsChange={ handleSettingsChange }
+							searchedSettings={ repeaterBlock.children }
+						/>
 					}
 					{ ( editor.children === null || editor.children.length > 0 ) &&
 						<div className="s-setting-group">

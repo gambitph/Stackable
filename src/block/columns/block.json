@@ -7,7 +7,8 @@
 	"usesContext": [
 		"postId",
 		"postType",
-		"queryId"
+		"queryId",
+		"stackable/repeaterItem"
 	],
 	"keywords": [
 		"Section rows",
