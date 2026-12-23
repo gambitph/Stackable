@@ -4,7 +4,7 @@
 	"title": "Separator",
 	"description": "A fancy separator to be placed between content.",
 	"category": "stackable",
-	"usesContext": [ "postId", "postType", "queryId" , "stackable/innerBlockOrientation" ],
+	"usesContext": [ "postId", "postType", "queryId" , "stackable/innerBlockOrientation", "stackable/repeaterItem" ],
 	"keywords": [
 		"Svg Divider"
 	],
