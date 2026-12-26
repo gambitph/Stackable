@@ -1,7 +1,7 @@
 /**
  * Internal dependencies
  */
-import { getDefault } from './block-layout-utils'
+import { getDefault, getGhostOverlayBorderStyleCss } from './block-layout-utils'
 import { onClassChange } from '~stackable/util'
 
 /**
@@ -130,6 +130,8 @@ export const renderGlobalBlockLayoutStyles = (
 	if ( deviceCss.mobile.length > 0 ) {
 		css += `@media screen and (max-width: ${ breakTablet - 1 }px){:root { ${ compact( deviceCss.mobile ).join( '' ) }}}`
 	}
+
+	css += getGhostOverlayBorderStyleCss( blockLayouts )
 
 	if ( returnCss ) {
 		return css
