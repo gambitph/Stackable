@@ -43,7 +43,7 @@ jobs:
     - uses: preactjs/compressed-size-action@v2
       with:
         repo-token: "${{ secrets.GITHUB_TOKEN }}"
-        install-script: "npm ci --legacy-peer-deps"
+        install-script: "bash tools/ci-npm-ci.sh"
         build-script: "build:no-translate"
         clean-script: "clean"
         pattern: "./build/stackable/**"

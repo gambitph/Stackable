@@ -37,7 +37,7 @@ jobs:
       - name: Extract plugin build
         run: tar -xzf stackable-e2e-build.tar.gz
       - name: Install dependencies
-        run: npm ci --legacy-peer-deps
+        run: bash tools/ci-npm-ci.sh
       - name: Set the version suffix for the output
         run: echo VERSION_SUFFIX=${GITHUB_REF_NAME//\//-} >> $GITHUB_ENV
       - name: Cache Playwright Browsers

@@ -39,7 +39,7 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Build Stackable Free Plugin
         run: |
-          npm ci --legacy-peer-deps
+          bash tools/ci-npm-ci.sh
           npm run build:e2e
       - name: Archive plugin build
         run: tar --exclude=./node_modules --exclude=./.git -czf /tmp/stackable-e2e-build.tar.gz .
@@ -106,7 +106,7 @@ jobs:
         run: tar -xzf stackable-e2e-build.tar.gz
       - name: Install dependencies
         run: |
-          npm ci --legacy-peer-deps
+          bash tools/ci-npm-ci.sh
           # Only used by the e2e/perf helpers.
           npm install --no-save --legacy-peer-deps cheerio@1
       - name: Check that each block stylesheet only styles its own block

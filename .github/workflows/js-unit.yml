@@ -8,6 +8,10 @@ on:
       - 'jest.config.js'
       - 'package.json'
       - 'package-lock.json'
+      - 'tools/ensure-pngquant-bin.js'
+      - 'tools/ensure-pngquant-bin.test.js'
+      - 'tools/ci-npm-ci.sh'
+      - 'tools/ci/pngquant-linux-x64'
       - '.github/workflows/js-unit.yml'
   pull_request:
     branches: [ master, develop ]
@@ -16,6 +20,10 @@ on:
       - 'jest.config.js'
       - 'package.json'
       - 'package-lock.json'
+      - 'tools/ensure-pngquant-bin.js'
+      - 'tools/ensure-pngquant-bin.test.js'
+      - 'tools/ci-npm-ci.sh'
+      - 'tools/ci/pngquant-linux-x64'
       - '.github/workflows/js-unit.yml'
 
 # A newer run on the same PR or branch (including develop/master) cancels the
@@ -36,6 +44,6 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install npm dependencies
-        run: npm ci --legacy-peer-deps
+        run: bash tools/ci-npm-ci.sh
       - name: Run unit tests
         run: npm run test:unit
