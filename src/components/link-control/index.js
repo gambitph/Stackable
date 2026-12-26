@@ -9,6 +9,9 @@ import { i18n } from 'stackable'
  */
 import { URLInput } from '@wordpress/block-editor'
 import { __ } from '@wordpress/i18n'
+import {
+	useEffect, useRef, useState,
+} from '@wordpress/element'
 
 /**
  * Internal dependencies
@@ -40,6 +43,17 @@ const LinkControl = incomingProps => {
 		: ''
 
 	const dynamicContentProps = useDynamicContentControlProps( { value, onChange } )
+	// Gutenberg URLInput searches whenever the value is not a full URL. Relative
+	// paths like /about are not full URLs, so selecting the block would open the
+	// suggestions Popover. Closed inspector panels hide this field with
+	// display:none, and that Popover then sits at 0,0 as an empty box in the
+	// top-left of the editor. Keep suggestions closed until the field is focused.
+	const [ isUrlInputFocused, setIsUrlInputFocused ] = useState( false )
+	const blurSuggestionsTimeout = useRef()
+
+	useEffect( () => {
+		return () => window.clearTimeout( blurSuggestionsTimeout.current )
+	}, [] )
 
 	const classNames = classnames( [
 		'stk-link-control',
@@ -54,6 +68,11 @@ const LinkControl = incomingProps => {
 		if ( normalized !== value ) {
 			onChange( normalized )
 		}
+
+		// Suggestions render in a Popover portal. Closing on the same tick would
+		// unmount them before a suggestion click can land.
+		window.clearTimeout( blurSuggestionsTimeout.current )
+		blurSuggestionsTimeout.current = window.setTimeout( () => setIsUrlInputFocused( false ) )
 	}
 
 	return (
@@ -69,13 +88,17 @@ const LinkControl = incomingProps => {
 			>
 				<div
 					className="stk-link-control__input"
+					onFocus={ () => {
+						window.clearTimeout( blurSuggestionsTimeout.current )
+						setIsUrlInputFocused( true )
+					} }
 					onBlur={ handleBlur }
 				>
 					<URLInput
 						{ ...inputProps }
 						value={ value }
 						onChange={ onChange }
-						disableSuggestions={ ! showSuggestions }
+						disableSuggestions={ ! showSuggestions || ! isUrlInputFocused }
 						autoFocus={ false } // eslint-disable-line
 					/>
 				</div>
