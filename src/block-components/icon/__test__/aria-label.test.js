@@ -93,6 +93,18 @@ describe( 'stackable/icon aria label round trip', () => {
 		expect( block.attributes.ariaLabel ).toBe( 'Gradient icon' )
 	} )
 
+	it( 'ignores an aria-label on a nested SVG inside an unlabeled custom icon', () => {
+		// A custom icon can contain a nested <svg aria-label="...">. Only the root SVG's label belongs to the block.
+		const nested = '<svg class="ugb-custom-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><svg aria-label="Detail"><path d="M0 0h24v24H0z"/></svg></svg>'
+		const {
+			html, block,
+		} = roundTrip( { icon: nested } )
+
+		expect( html ).toContain( 'aria-hidden="true"' )
+		expect( block.isValid ).toBe( true )
+		expect( block.attributes.ariaLabel ).toBe( '' )
+	} )
+
 	it( 'still validates markup saved by older versions with a custom SVG label', () => {
 		// Real markup from before the fix: the label is in the HTML but not in the block comment.
 		const legacy = '<!-- wp:stackable/icon {"uniqueId":"02a6c49","icon":"\\u003csvg class=\\u0022ugb-custom-icon\\u0022 xmlns=\\u0022http://www.w3.org/2000/svg\\u0022 viewBox=\\u00220 0 24 24\\u0022\\u003e\\u003cpath d=\\u0022M0 0h24v24H0z\\u0022/\\u003e\\u003c/svg\\u003e"} -->' +
