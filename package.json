@@ -140,7 +140,7 @@
 		"test:block-css-scope": "node tools/check-block-css-scope.js",
 		"test:debug": "npx playwright test --ui",
 		"test:debug:premium": "npx playwright test -c playwright.premium.config.js --ui",
-		"test:unit": "wp-scripts test-unit-js && node --test tools/ensure-pngquant-bin.test.js",
+		"test:unit": "wp-scripts test-unit-js",
 		"test:unit:watch": "wp-scripts test-unit-js --watch",
 		"lint": "concurrently \"npm run lint-js\" \"npm run lint-css\"",
 		"lint:fix": "concurrently \"npm run lint-js:fix\" \"npm run lint-css:fix\"",

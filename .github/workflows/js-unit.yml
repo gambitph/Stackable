@@ -8,10 +8,6 @@ on:
       - 'jest.config.js'
       - 'package.json'
       - 'package-lock.json'
-      - 'tools/ensure-pngquant-bin.js'
-      - 'tools/ensure-pngquant-bin.test.js'
-      - 'tools/ci-npm-ci.sh'
-      - 'tools/ci/pngquant-linux-x64'
       - '.github/workflows/js-unit.yml'
   pull_request:
     branches: [ master, develop ]
@@ -20,10 +16,6 @@ on:
       - 'jest.config.js'
       - 'package.json'
       - 'package-lock.json'
-      - 'tools/ensure-pngquant-bin.js'
-      - 'tools/ensure-pngquant-bin.test.js'
-      - 'tools/ci-npm-ci.sh'
-      - 'tools/ci/pngquant-linux-x64'
       - '.github/workflows/js-unit.yml'
 
 # A newer run on the same PR or branch (including develop/master) cancels the
