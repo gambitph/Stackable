@@ -25,6 +25,12 @@ const TABS = [
 		icon: 'align-left',
 	},
 	{
+		value: 'tag',
+		title: __( 'Tags', i18n ),
+		label: __( 'Tags Tab', i18n ),
+		icon: 'tag',
+	},
+	{
 		value: 'style',
 		title: __( 'Style', i18n ),
 		label: __( 'Style Tab', i18n ),
