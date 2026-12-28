@@ -89,7 +89,7 @@ JavaScript / React surfaces (plain `.js`, editor React, frontend view scripts): 
 
 WordPress.org / Plugin Check for free builds: [`.cursor/rules/wordpress-plugin-check.mdc`](./.cursor/rules/wordpress-plugin-check.mdc).
 
-Code quality, comments, and tests (DRY, no AI slop, why-not-what comments, local test-first, what to commit): [`.cursor/rules/coding-and-testing.mdc`](./.cursor/rules/coding-and-testing.mdc) - always-on Cursor rule.
+Code quality, comments, and tests (smallest fix, DRY, no AI slop, why-not-what comments, local test-first, what to commit): [`.cursor/rules/coding-and-testing.mdc`](./.cursor/rules/coding-and-testing.mdc) - always-on Cursor rule.
 
 Editor performance (InspectorGate, memoized InspectorControls, cheap store reads): [`.cursor/rules/editor-performance.mdc`](./.cursor/rules/editor-performance.mdc) - always-on Cursor rule.
 

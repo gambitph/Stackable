@@ -540,7 +540,7 @@ if ( ! class_exists( 'Stackable_Init' ) ) {
 				'i18n' => STACKABLE_I18N,
 				'nonce' => wp_create_nonce( 'stackable' ),
 				'devMode' => defined( 'WP_ENV' ) ? WP_ENV === 'development' : false,
-				'cdnUrl' => STACKABLE_DESIGN_LIBRARY_URL,
+				'cdnUrl' => class_exists( 'Stackable_Design_Library' ) ? untrailingslashit( Stackable_Design_Library::get_cdn_url() ) : STACKABLE_DESIGN_LIBRARY_URL,
 				'currentTheme' => esc_html( get_template() ),
 				'settingsUrl' => admin_url( 'admin.php?page=stackable-settings' ),
 				'version' => array_shift( $version_parts ),

@@ -53,7 +53,7 @@ The Premium stylesheets keep the default breakpoints, like before.
 
 Sites that upgrade from v3.20 or older keep the old loading: the `stackable_use_legacy_frontend_css` option is turned on during the upgrade.
 New installs get the new loading.
-The setting is in Settings > Miscellaneous ("Use Legacy Frontend CSS Loading").
+The setting is in Settings > Miscellaneous > Backward Compatibility ("Use Legacy Frontend CSS Loading").
 
 All the old behavior is in `src/deprecated/legacy-frontend-css.php`, which `plugin.php` only loads when the setting is on.
 It turns the new loading off through hooks:

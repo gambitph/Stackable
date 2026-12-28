@@ -123,6 +123,7 @@ if ( ! class_exists( 'Stackable_Welcome_Screen' ) ) {
 					'welcomeSrcUrl' => untrailingslashit( plugins_url( '/', __FILE__ ) ),
 					'i18n' => STACKABLE_I18N,
 					'cdnUrl' => STACKABLE_DESIGN_LIBRARY_URL,
+					'adminUrl' => admin_url(),
 					'isPro' => STACKABLE_BUILD !== 'free' && sugb_fs()->can_use_premium_code(),
 					'showProNotice' => stackable_should_show_pro_notices(),
 					'pricingURL' => 'https://wpstackable.com/premium/?utm_source=wp-settings&utm_campaign=gopremium&utm_medium=wp-dashboard',

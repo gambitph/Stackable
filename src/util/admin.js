@@ -66,6 +66,9 @@ export const fetchSettings = () => {
 		} ).then( response => {
 			fetchingPromise = null
 			return response
+		}, error => {
+			fetchingPromise = null
+			throw error
 		} )
 	}
 

@@ -31,6 +31,9 @@ if ( ! class_exists( 'Stackable_Design_Library' ) ) {
 
 			add_action( 'stackable_delete_design_library_cache', array( $this, 'delete_cache_v3' ) );
 
+			// Lets the Design Library Helper ask Stackable to drop the cached catalogue.
+			add_action( 'stackable_clear_design_library_cache', array( $this, 'delete_cache' ) );
+
 			add_filter( 'stackable_localize_script', array( $this, 'add_wp_theme_global_styles' ) );
 		}
 
@@ -320,7 +323,16 @@ if ( ! class_exists( 'Stackable_Design_Library' ) ) {
 		 * design library internal exporter tool will be used instead.
 		 */
 		public static function get_cdn_url() {
-			return trailingslashit( STACKABLE_DESIGN_LIBRARY_URL );
+			$url = trailingslashit( STACKABLE_DESIGN_LIBRARY_URL );
+
+			/**
+			 * Filters the Design Library base URL used by wp_remote_get and the editor.
+			 *
+			 * @param string $url Library base URL with a trailing slash.
+			 */
+			$url = apply_filters( 'stackable_design_library_cdn_url', $url );
+
+			return trailingslashit( $url );
 		}
 
 		public function add_wp_theme_global_styles( $args ) {

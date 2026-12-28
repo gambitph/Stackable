@@ -256,7 +256,7 @@ These are easy to miss when you add a new style.
 
 ## Legacy mode and the editor
 
-The setting is in **Settings > Miscellaneous**, labeled **Use Legacy Frontend CSS Loading**. The option name is `stackable_use_legacy_frontend_css`.
+The setting is in **Settings > Miscellaneous > Backward Compatibility**, labeled **Use Legacy Frontend CSS Loading**. The option name is `stackable_use_legacy_frontend_css`.
 
 - Sites that upgrade from v3.20 or older have this turned on, so their pages keep looking the same.
 - New installs get the new loading (the setting is off).
@@ -278,7 +278,7 @@ The new loading starts on `init` (priority 2), after the upgrade check (priority
 3. Open a frontend page that uses the block, and view the page source.
 4. Look for `<style id='stk-frontend-css-inline-css'>`. Your rule should be inside it when the page has the classes the rule needs, and should be absent when it does not.
 5. Confirm that `frontend_blocks.css` is **not** loaded (no `<link>` to that file). If you see that file, the site is using legacy mode, or you are looking at the editor.
-6. To compare with the old loading, turn on **Use Legacy Frontend CSS Loading** in Settings > Miscellaneous, and check the same page again. The two should look the same. Turn it off when you are done.
+6. To compare with the old loading, turn on **Use Legacy Frontend CSS Loading** in Settings > Miscellaneous > Backward Compatibility, and check the same page again. The two should look the same. Turn it off when you are done.
 
 ## FAQ
 
@@ -298,7 +298,7 @@ The trimmer looks at the HTML classes (and at classes our scanned frontend scrip
 No. The editor still uses the big stylesheet.
 
 **How do I turn the old loading back on?**
-Settings > Miscellaneous > Use Legacy Frontend CSS Loading. That is the `stackable_use_legacy_frontend_css` option.
+Settings > Miscellaneous > Backward Compatibility > Use Legacy Frontend CSS Loading. That is the `stackable_use_legacy_frontend_css` option.
 
 **Where is the list of filters?**
 See [`src/frontend-css.md`](../frontend-css.md).

@@ -11,7 +11,7 @@ Write DRY, readable, idiomatic code. In the editor, that means React via `@wordp
 
 - Reuse existing helpers, block-components, stores, and PHP APIs. Do not invent a parallel path.
 - No AI slop: no over-engineered abstractions, dead code, unused wrappers, or speculative helpers "just in case."
-- Prefer the simplest change that solves the real problem. If a helper is used once and adds no clarity, inline it.
+- Only fix what needs fixing, in the smallest amount of code needed. Change the lines that cause the problem, and leave the rest of the file as it is. If a helper is used once and adds no clarity, inline it.
 - Also follow [`anti-slop.mdc`](anti-slop.mdc) (deepen existing seams) and [`javascript-react.mdc`](javascript-react.mdc).
 
 ## Comments
