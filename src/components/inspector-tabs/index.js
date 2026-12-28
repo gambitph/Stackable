@@ -44,6 +44,19 @@ const InspectorBlockControls = ( { children } ) => {
 	</ResponsiveControlFilterProvider>
 }
 
+const InspectorTagControls = ( { children } ) => {
+	const { name } = useBlockEditContext()
+	const [ activeTab ] = useGlobalState( `tabCache-${ name }`, 'layout' )
+
+	if ( activeTab !== 'tag' ) {
+		return null
+	}
+
+	return <ResponsiveControlFilterProvider>
+		<InspectorControls>{ children }</InspectorControls>
+	</ResponsiveControlFilterProvider>
+}
+
 const InspectorStyleControls = ( { children } ) => {
 	const { name } = useBlockEditContext()
 	const [ activeTab ] = useGlobalState( `tabCache-${ name }`, 'layout' )
@@ -73,6 +86,7 @@ const InspectorAdvancedControls = ( { children } ) => {
 export {
 	InspectorGate,
 	InspectorLayoutControls,
+	InspectorTagControls,
 	InspectorBlockControls,
 	InspectorStyleControls,
 	InspectorAdvancedControls,
