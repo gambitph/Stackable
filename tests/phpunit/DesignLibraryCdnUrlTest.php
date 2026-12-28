@@ -22,8 +22,11 @@ class DesignLibraryCdnUrlTest extends Stackable_TestCase {
 	}
 
 	public function test_cdn_url_defaults_to_the_library_constant() {
+		// Another test may already have loaded plugin.php, which defines the
+		// production CDN URL. PHP constants cannot be redefined, so assert
+		// against whichever value is actually in effect.
 		$this->assertSame(
-			'https://cdn.example/',
+			rtrim( STACKABLE_DESIGN_LIBRARY_URL, '/\\' ) . '/',
 			Stackable_Design_Library::get_cdn_url()
 		);
 	}
