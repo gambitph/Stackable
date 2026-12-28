@@ -21,24 +21,36 @@ const CodeTextarea = incomingProps => {
 	const textAeraRef = useRef()
 	const isOnScreen = useOnScreenOnce( textAeraRef )
 	const onChangeRef = useRef( props.onChange )
+	const lastEmittedValue = useRef()
 	onChangeRef.current = props.onChange
 
 	const uniqueId = useMemo( () => _uniqueId( 'ugb-code-textarea-' ), [] )
 
+	const emitChange = value => {
+		lastEmittedValue.current = value
+		onChangeRef.current( value )
+	}
 	const debouncedOnChange = useRef( props.debounceWait > 0
-		? debounce( value => {
-			onChangeRef.current( value )
-		}, props.debounceWait, { leading: true } )
-		: value => onChangeRef.current( value )
+		? debounce( emitChange, props.debounceWait, { leading: true } )
+		: emitChange
 	)
 
-	const onChangeHandler = useCallback( editor => {
+	const onChangeHandler = useCallback( ( editor, change ) => {
+		if ( change?.origin === 'setValue' ) {
+			return
+		}
 		const value = editor.getValue ? editor.getValue() : editor
 		setValue( value )
 		debouncedOnChange.current( value )
 	}, [] )
 
 	useEffect( () => {
+		// An echoed save can be older than the text still being typed.
+		if ( props.value === lastEmittedValue.current ) {
+			return
+		}
+		lastEmittedValue.current = undefined
+		debouncedOnChange.current.cancel?.()
 		setValue( props.value )
 		const editor = codeMirror?.codemirror
 		if ( editor?.getValue && editor.getValue() !== props.value ) {

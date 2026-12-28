@@ -49,6 +49,24 @@ describe( 'CodeTextarea', () => {
 		expect( mockCodeMirror.setValue ).toHaveBeenCalledWith( 'updated' )
 	} )
 
+	it( 'keeps newer typing when the parent echoes the last emitted value', () => {
+		const onChange = jest.fn()
+		const { rerender } = render( <CodeTextarea value="original" onChange={ onChange } /> )
+		const changeHandler = mockCodeMirror.on.mock.calls[ 0 ][ 1 ]
+
+		act( () => {
+			mockCodeMirror.getValue.mockReturnValue( 'a' )
+			changeHandler( mockCodeMirror )
+			mockCodeMirror.getValue.mockReturnValue( 'ab' )
+			changeHandler( mockCodeMirror )
+		} )
+		expect( onChange.mock.calls ).toEqual( [ [ 'a' ] ] )
+
+		rerender( <CodeTextarea value="a" onChange={ onChange } /> )
+
+		expect( mockCodeMirror.setValue ).not.toHaveBeenCalled()
+	} )
+
 	it( 'uses the latest onChange callback after a rerender', () => {
 		const initialOnChange = jest.fn()
 		const updatedOnChange = jest.fn()
