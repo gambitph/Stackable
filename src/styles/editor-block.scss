@@ -331,3 +331,13 @@
 .stk-inner-blocks .wp-block-separator {
 	width: 100%;
 }
+
+.stk-block-dynamic-list--chips.stk--is-gradient > li > .stk-block-dynamic-list__item {
+	background-clip: initial;
+	-webkit-background-clip: initial;
+	-moz-background-clip: initial;
+	-o-background-clip: initial;
+	-webkit-text-fill-color: initial;
+	-moz-text-fill-color: initial;
+	-o-text-fill-color: initial;
+}

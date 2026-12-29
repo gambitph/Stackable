@@ -27,8 +27,11 @@ const CodeTextareaControl = incomingProps => {
 				screens={ props.screens }
 			/>
 			<CodeTextarea
+				label={ props.label }
 				value={ props.value }
 				onChange={ props.onChange }
+				editorSettings={ props.editorSettings }
+				debounceWait={ props.debounceWait }
 			/>
 
 		</BaseControl>
@@ -42,6 +45,8 @@ const CODE_TEXTAREA_CONTROL_DEFAULT_PROPS = {
 	label: '',
 	screens: [],
 	onChange: () => {},
+	editorSettings: {},
+	debounceWait: 500,
 }
 
 export default CodeTextareaControl

@@ -94,6 +94,7 @@ export {
 	default as InspectorTabs,
 	InspectorGate,
 	InspectorLayoutControls,
+	InspectorTagControls,
 	InspectorBlockControls,
 	InspectorStyleControls,
 	InspectorAdvancedControls,

@@ -11,13 +11,17 @@ import { useBlockLayoutDefaults } from '~stackable/hooks'
 import { __ } from '@wordpress/i18n'
 
 export const FlexGapControls = props => {
-	const { placeholderTemplate = undefined } = props
+	const {
+		placeholderTemplate = undefined,
+		columnGapLabel = __( 'Column Gap', i18n ),
+		rowGapLabel = __( 'Row Gap', i18n ),
+	} = props
 	const { getPlaceholder } = useBlockLayoutDefaults()
 
 	return (
 		<>
 			<AdvancedRangeControl
-				label={ __( 'Column Gap', i18n ) }
+				label={ columnGapLabel }
 				attribute="columnGap"
 				responsive="all"
 				min="0"
@@ -25,7 +29,7 @@ export const FlexGapControls = props => {
 				placeholder={ placeholderTemplate ? getPlaceholder( `${ placeholderTemplate }-column-gap` ) : '' }
 			/>
 			<AdvancedRangeControl
-				label={ __( 'Row Gap', i18n ) }
+				label={ rowGapLabel }
 				attribute="rowGap"
 				responsive="all"
 				min="0"

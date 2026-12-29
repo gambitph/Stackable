@@ -4,7 +4,7 @@
 	"title": "Testimonial",
 	"description": "Showcase what your users say about your product or service.",
 	"category": "stackable",
-	"usesContext": [ "postId", "postType", "queryId" , "stackable/innerBlockOrientation" ],
+	"usesContext": [ "postId", "postType", "queryId" , "stackable/innerBlockOrientation", "stackable/repeaterItem" ],
 	"providesContext": {
 		"stackable/innerBlockOrientation": "innerBlockOrientation"
 	},

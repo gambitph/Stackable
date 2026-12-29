@@ -4,7 +4,7 @@
 	"title": "Notification",
 	"description": "Show a notice to your readers. People can dismiss the notice to permanently hide it.",
 	"category": "stackable",
-	"usesContext": [ "postId", "postType", "queryId" , "stackable/innerBlockOrientation" ],
+	"usesContext": [ "postId", "postType", "queryId" , "stackable/innerBlockOrientation", "stackable/repeaterItem" ],
 	"providesContext": {
 		"stackable/innerBlockOrientation": "innerBlockOrientation"
 	},

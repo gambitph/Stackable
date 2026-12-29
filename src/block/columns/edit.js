@@ -121,7 +121,7 @@ const Edit = props => {
 				clientId={ props.clientId }
 				attributes={ props.attributes }
 				className={ blockClassNames }
-				enableVariationPicker={ true }
+				enableVariationPicker={ ! hasInnerBlocks }
 			>
 				{ blockCss && <style key="block-css">{ blockCss }</style> }
 				<CustomCSS mainBlockClass="stk-block-columns" />

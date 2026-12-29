@@ -4,7 +4,7 @@
 	"title": "Accordion",
 	"description": "A title that your visitors can toggle to view more text.",
 	"category": "stackable",
-	"usesContext": [ "postId", "postType", "queryId" , "stackable/innerBlockOrientation" ],
+	"usesContext": [ "postId", "postType", "queryId" , "stackable/innerBlockOrientation", "stackable/repeaterItem" ],
 	"keywords": [
 		"Toggle",
 		"Faq"

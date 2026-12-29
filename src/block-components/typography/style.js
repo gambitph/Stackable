@@ -24,6 +24,7 @@ export const addStyles = ( blockStyleGenerator, props = {} ) => {
 		editHoverSelectorCallback = null,
 		saveHoverSelectorCallback = null,
 		dependencies = [],
+		textColorSelectorCallback = null,
 	} = props
 
 	blockStyleGenerator.addBlockStyles( 'textShadow', [ {
@@ -154,7 +155,7 @@ export const addStyles = ( blockStyleGenerator, props = {} ) => {
 		...propsToPass,
 		renderIn: 'edit',
 		selector: editSelector || selector,
-		selectorCallback,
+		selectorCallback: textColorSelectorCallback || selectorCallback,
 		attrNameTemplate,
 		styleRuleCallback: getAttribute => {
 			const textColorType = getAttribute( 'textColorType' )
@@ -191,7 +192,7 @@ export const addStyles = ( blockStyleGenerator, props = {} ) => {
 		...propsToPass,
 		renderIn: 'save',
 		selector: saveSelector || selector,
-		selectorCallback,
+		selectorCallback: textColorSelectorCallback || selectorCallback,
 		attrNameTemplate,
 		styleRuleCallback: getAttribute => {
 			const textColorType = getAttribute( 'textColorType' )
