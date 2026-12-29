@@ -198,6 +198,7 @@ Add animations that will bring your site to life and make it more visually engag
 
 ### News Article Updates
 
+- [v3.21 Repeater Block and a Faster Stackable](https://wpstackable.com/blog/introducing-the-repeater-block-and-a-faster-stackable/?utm_source=wp-repo&utm_campaign=readme&utm_medium=link)
 - [v3.20 Saved Patterns and a Faster Design Library](https://wpstackable.com/blog/introducing-saved-patterns-and-a-faster-design-library/?utm_source=wp-repo&utm_campaign=readme&utm_medium=link)
 - [v3.19 Full Page Templates, Style Guide and Onboarding Tour](https://wpstackable.com/blog/introducing-full-page-templates-style-guide-and-onboarding-tour/?utm_source=wp-repo&utm_campaign=readme&utm_medium=link)
 - [v3.18 Global Block Styles](https://wpstackable.com/blog/introducing-block-styles/?utm_source=wp-repo&utm_campaign=readme&utm_medium=link)
@@ -311,6 +312,7 @@ Yes! Stackable blocks play well with other Gutenberg block plugins like Kadence,
 == Changelog ==
 
 = 3.21.0 =
+[v3.21 Repeater Block and a Faster Stackable](https://wpstackable.com/blog/introducing-the-repeater-block-and-a-faster-stackable/?utm_source=wp-repo&utm_campaign=readme&utm_medium=link)
 
 * New: Repeater - repeat a design for posts, JSON, CSV, and other data sources (Premium) #3778
 * New: Video Popup - Livid.com videos now play in the popup #3859
@@ -333,6 +335,9 @@ Yes! Stackable blocks play well with other Gutenberg block plugins like Kadence,
 * Fixed: Design System - Global Typography stays put when the sidebar first opens #3873
 * Fixed: Account - old Account page address opens the License tab #432
 * Fixed: Getting Started - Try Now buttons work on subdirectory installs #3880
+* Fixed: Posts - excerpts of password-protected posts stay hidden until unlocked #3897
+* Fixed: Dynamic Content - excerpts and custom fields respect post passwords #435
+* Fixed: Dynamic Content - private posts and protected custom fields stay hidden #436
 
 = 3.20.5 =
 
