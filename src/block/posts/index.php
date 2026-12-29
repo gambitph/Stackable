@@ -501,6 +501,11 @@ if ( ! class_exists( 'Stackable_Posts_Block' ) ) {
 		 * @return string the excerpt.
 		 */
 		public static function get_excerpt_by_post_id( $post_id, $post = null, $max_excerpt = 55 ) {
+			// Reading the raw post fields skips the password check in get_the_excerpt().
+			if ( post_password_required( $post_id ) ) {
+				return '';
+			}
+
 			// Remove jetpack sharing button.
 			add_filter( 'sharing_show', '__return_false' );
 			$excerpt = get_post_field( 'post_excerpt', $post_id, 'display' );

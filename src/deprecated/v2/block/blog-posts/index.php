@@ -587,6 +587,11 @@ if ( ! function_exists( 'stackable_get_excerpt_v2' ) ) {
 	 * @since 1.7
 	 */
 	function stackable_get_excerpt_v2( $post_id, $post = null ) {
+		// Reading the raw post fields skips the password check in get_the_excerpt().
+		if ( post_password_required( $post_id ) ) {
+			return '';
+		}
+
 		// Remove jetpack sharing button.
 		add_filter( 'sharing_show', '__return_false' );
 		// If there's an excerpt provided, use it.
