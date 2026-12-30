@@ -15,6 +15,9 @@ if ( ! function_exists( 'stackable_load_carousel_frontend_script' ) ) {
 				STACKABLE_VERSION,
 				true
 			);
+			wp_localize_script( 'stk-frontend-carousel', 'stackableCarouselVars', array(
+				'label' => __( 'Carousel', STACKABLE_I18N ),
+			) );
 		}
 	}
 	add_action( 'stackable/carousel/enqueue_scripts', 'stackable_load_carousel_frontend_script' );
