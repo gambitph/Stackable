@@ -85,6 +85,13 @@ const acceptConfirmDialogs = ( page: Page ) => {
 	page.on( 'dialog', async dialog => await dialog.accept() )
 }
 
+// Spacing, buttons, colors, and schemes debounce REST saves by 300ms.
+// Typography uses 500ms. Wait that out before restoring settings so a late
+// save cannot overwrite cleanup.
+const flushSettingsSaves = async ( page: Page ) => {
+	await page.waitForTimeout( 600 )
+}
+
 const GLOBAL_STYLE_IDS = [
 	'stk-global-typography-styles',
 	'stk-global-color-styles',
@@ -311,34 +318,22 @@ test.describe( 'Global Settings', () => {
 		await page.setViewportSize( { width: 1920, height: 1080 } )
 
 		try {
-			const waitForStackableSettings = () => page.waitForResponse( response =>
-				response.url().includes( '/wp-json/stackable/v3/settings' ) &&
-				response.request().method() === 'GET' &&
-				response.ok()
-			)
+			// Seed before reload so WordPress copies 91px into the iframe at
+			// load. Setting the size after load never updates that copy.
+			await requestUtils.rest( {
+				path: settingsPath,
+				method: 'POST',
+				data: {
+					stackable_global_typography: [ {
+						h2: {
+							fontSize: largeSize,
+							fontSizeUnit: 'px',
+						},
+					} ],
+				},
+			} )
+			await page.reload()
 
-			const settingsLoaded = waitForStackableSettings()
-			await page.getByLabel( 'Stackable Design System' ).click()
-			await settingsLoaded
-			await expandSidebarPanel( page, 'Global Typography' )
-
-			const heading2Control = page.locator( '.ugb-global-settings-typography-control' ).nth( 1 )
-			await expect( heading2Control ).toBeVisible()
-			await heading2Control.scrollIntoViewIfNeeded()
-			await heading2Control.locator( '.components-base-control__field > .ugb-button-icon-control__wrapper > .components-button' ).click()
-
-			const popover = page.locator( '.stk-popover' )
-			await expect( popover ).toBeVisible()
-			const sizeSaved = page.waitForResponse( response =>
-				response.url().includes( '/wp-json/wp/v2/settings' ) &&
-				response.request().method() === 'POST' &&
-				response.ok()
-			)
-			await fillRangeControl( page, 'Size', largeSize, popover )
-			await sizeSaved
-			await heading2Control.locator( '.components-base-control__field > .ugb-button-icon-control__wrapper > .components-button' ).click()
-
-			await page.getByLabel( 'Settings', { exact: true } ).click()
 			await editor.insertBlock( {
 				name: 'stackable/heading',
 				attributes: { text: 'Reset size heading' },
@@ -351,10 +346,33 @@ test.describe( 'Global Settings', () => {
 				return heading.evaluate( el => getComputedStyle( el ).fontSize )
 			} ).toBe( `${ largeSize }px` )
 
-			const settingsReloaded = waitForStackableSettings()
+			// WordPress may copy the tags before React fills 91px. Leave a
+			// leftover copy of the live CSS so reset would keep 91px without
+			// the stale-copy removal.
+			await page.evaluate( () => {
+				const iframe = document.querySelector( 'iframe[name="editor-canvas"]' ) as HTMLIFrameElement | null
+				const canvasDocument = iframe?.contentDocument || document
+				const live = canvasDocument.getElementById( 'stk-global-typography-styles' )
+				if ( ! live || ! canvasDocument.head ) {
+					return
+				}
+				const copy = canvasDocument.createElement( 'style' )
+				copy.id = 'stk-global-typography-styles'
+				copy.textContent = live.textContent || ''
+				canvasDocument.head.insertBefore( copy, live )
+			} )
+
+			const waitForStackableSettings = () => page.waitForResponse( response =>
+				response.url().includes( '/wp-json/stackable/v3/settings' ) &&
+				response.request().method() === 'GET' &&
+				response.ok()
+			)
+			const settingsLoaded = waitForStackableSettings()
 			await page.getByLabel( 'Stackable Design System' ).click()
-			await settingsReloaded
+			await settingsLoaded
 			await expandSidebarPanel( page, 'Global Typography' )
+
+			const heading2Control = page.locator( '.ugb-global-settings-typography-control' ).nth( 1 )
 			await expect( heading2Control ).toBeVisible()
 			await heading2Control.scrollIntoViewIfNeeded()
 
@@ -372,6 +390,7 @@ test.describe( 'Global Settings', () => {
 				return heading.evaluate( el => getComputedStyle( el ).fontSize )
 			} ).not.toBe( `${ largeSize }px` )
 		} finally {
+			await flushSettingsSaves( page )
 			await requestUtils.rest( {
 				path: settingsPath,
 				method: 'POST',
@@ -412,6 +431,7 @@ test.describe( 'Global Settings', () => {
 				return textBlock.evaluate( el => getComputedStyle( el ).marginBottom )
 			} ).not.toBe( '73px' )
 		} finally {
+			await flushSettingsSaves( page )
 			await requestUtils.rest( {
 				path: settingsPath,
 				method: 'POST',
@@ -451,6 +471,7 @@ test.describe( 'Global Settings', () => {
 				return button.evaluate( el => getComputedStyle( el ).minHeight )
 			} ).not.toBe( '61px' )
 		} finally {
+			await flushSettingsSaves( page )
 			await requestUtils.rest( {
 				path: settingsPath,
 				method: 'POST',
@@ -490,6 +511,7 @@ test.describe( 'Global Settings', () => {
 
 			await expect.poll( async () => computedStyle( heading, 'color' ) ).not.toBe( 'rgb(255, 0, 0)' )
 		} finally {
+			await flushSettingsSaves( page )
 			await requestUtils.rest( {
 				path: settingsPath,
 				method: 'POST',
@@ -554,6 +576,7 @@ test.describe( 'Global Settings', () => {
 				}, slug )
 			} ).toBe( '' )
 		} finally {
+			await flushSettingsSaves( page )
 			await requestUtils.rest( {
 				path: settingsPath,
 				method: 'POST',
