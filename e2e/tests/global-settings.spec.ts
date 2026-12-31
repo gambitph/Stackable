@@ -6,8 +6,9 @@ import { test, expect } from 'e2e/test-utils'
  * controls. That mode hides the number field until Custom is toggled, and the
  * custom field is a text input, not a spinbutton.
  */
-const fillRangeControl = async ( page: Page, label: string, value: string ) => {
-	const control = page.locator( '.stk-control' ).filter( {
+const fillRangeControl = async ( page: Page, label: string, value: string, root?: Locator ) => {
+	const scope = root || page
+	const control = scope.locator( '.stk-control' ).filter( {
 		has: page.locator( '.stk-control-label', { hasText: label } ),
 	} ).first()
 	await expect( control ).toBeVisible()
@@ -59,6 +60,41 @@ const computedStyle = async ( locator: Locator, property: string ) => {
 		return getComputedStyle( el )[ prop as 'color' ]
 	}, property )
 }
+
+const fillHexInSidebar = async ( page: Page, hex: string, waitForStyleId?: string ) => {
+	const input = page.getByLabel( 'Hex color' )
+	await expect( input ).toBeVisible()
+	await input.fill( hex )
+	await input.blur()
+	if ( waitForStyleId ) {
+		await expect.poll( async () => canvasStyleCss( page, waitForStyleId ) ).toMatch( new RegExp( `#${ hex }`, 'i' ) )
+	}
+	await sidebar( page ).locator( '.interface-complementary-area-header' ).click()
+	await expect( page.getByLabel( 'Hex color' ) ).toHaveCount( 0 )
+}
+
+const canvasStyleCss = async ( page: Page, id: string ) => {
+	return page.evaluate( styleId => {
+		const iframe = document.querySelector( 'iframe[name="editor-canvas"]' ) as HTMLIFrameElement | null
+		const canvasDocument = iframe?.contentDocument || document
+		return canvasDocument.getElementById( styleId )?.textContent || ''
+	}, id )
+}
+
+const acceptConfirmDialogs = ( page: Page ) => {
+	page.on( 'dialog', async dialog => await dialog.accept() )
+}
+
+const GLOBAL_STYLE_IDS = [
+	'stk-global-typography-styles',
+	'stk-global-color-styles',
+	'stk-global-color-schemes-styles',
+	'stk-global-spacing-and-borders-styles',
+	'stk-global-buttons-and-icons-styles',
+	'stk-global-preset-controls-styles',
+	'stk-global-block-styles',
+	'stk-theme-block-size',
+]
 
 test.describe( 'Global Settings', () => {
 	let pid = null
@@ -257,6 +293,307 @@ test.describe( 'Global Settings', () => {
 		await resetButton.click()
 		await resetRequest
 		await expect( resetButton ).not.toBeVisible()
+	} )
+
+	// WordPress copies Global Typography into the editor iframe and does not
+	// update that copy. After a reset the live tag is correct, but the leftover
+	// copy used to keep the old heading size until reload (#3899).
+	test( 'Heading size updates after Global Typography reset without a reload', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		const largeSize = '91'
+		const settingsPath = '/wp/v2/settings'
+		const settingsBefore = await requestUtils.rest( { path: settingsPath } )
+		// Global Typography tablet styles clamp sizes above 50px. A 1280px
+		// Playwright window leaves the canvas under 1024px, so assert on desktop.
+		await page.setViewportSize( { width: 1920, height: 1080 } )
+
+		try {
+			const waitForStackableSettings = () => page.waitForResponse( response =>
+				response.url().includes( '/wp-json/stackable/v3/settings' ) &&
+				response.request().method() === 'GET' &&
+				response.ok()
+			)
+
+			const settingsLoaded = waitForStackableSettings()
+			await page.getByLabel( 'Stackable Design System' ).click()
+			await settingsLoaded
+			await expandSidebarPanel( page, 'Global Typography' )
+
+			const heading2Control = page.locator( '.ugb-global-settings-typography-control' ).nth( 1 )
+			await expect( heading2Control ).toBeVisible()
+			await heading2Control.scrollIntoViewIfNeeded()
+			await heading2Control.locator( '.components-base-control__field > .ugb-button-icon-control__wrapper > .components-button' ).click()
+
+			const popover = page.locator( '.stk-popover' )
+			await expect( popover ).toBeVisible()
+			const sizeSaved = page.waitForResponse( response =>
+				response.url().includes( '/wp-json/wp/v2/settings' ) &&
+				response.request().method() === 'POST' &&
+				response.ok()
+			)
+			await fillRangeControl( page, 'Size', largeSize, popover )
+			await sizeSaved
+			await heading2Control.locator( '.components-base-control__field > .ugb-button-icon-control__wrapper > .components-button' ).click()
+
+			await page.getByLabel( 'Settings', { exact: true } ).click()
+			await editor.insertBlock( {
+				name: 'stackable/heading',
+				attributes: { text: 'Reset size heading' },
+			} )
+
+			const heading = editor.canvas.locator( '[data-type="stackable/heading"] h2' ).first()
+			await expect( heading ).toBeVisible()
+			await expect.poll( async () => canvasStyleCss( page, 'stk-global-typography-styles' ) ).toContain( largeSize )
+			await expect.poll( async () => {
+				return heading.evaluate( el => getComputedStyle( el ).fontSize )
+			} ).toBe( `${ largeSize }px` )
+
+			const settingsReloaded = waitForStackableSettings()
+			await page.getByLabel( 'Stackable Design System' ).click()
+			await settingsReloaded
+			await expandSidebarPanel( page, 'Global Typography' )
+			await expect( heading2Control ).toBeVisible()
+			await heading2Control.scrollIntoViewIfNeeded()
+
+			const resetButton = heading2Control.getByLabel( 'Reset' )
+			await expect( resetButton ).toBeVisible()
+			const resetRequest = page.waitForResponse( response =>
+				response.url().includes( '/wp-json/wp/v2/settings' ) &&
+				response.request().method() === 'POST' &&
+				response.ok()
+			)
+			await resetButton.click()
+			await resetRequest
+
+			await expect.poll( async () => {
+				return heading.evaluate( el => getComputedStyle( el ).fontSize )
+			} ).not.toBe( `${ largeSize }px` )
+		} finally {
+			await requestUtils.rest( {
+				path: settingsPath,
+				method: 'POST',
+				data: { stackable_global_typography: settingsBefore.stackable_global_typography ?? [] },
+			} )
+		}
+	} )
+
+	test( 'Block margin updates after Global Spacing reset without a reload', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		acceptConfirmDialogs( page )
+		const settingsPath = '/wp/v2/settings'
+		const settingsBefore = await requestUtils.rest( { path: settingsPath } )
+
+		try {
+			await editor.insertBlock( {
+				name: 'stackable/text',
+				attributes: { text: 'spacing reset' },
+			} )
+			const textBlock = editor.canvas.locator( '[data-type="stackable/text"] .stk-block' ).first()
+			await expect( textBlock ).toBeVisible()
+
+			await page.getByLabel( 'Stackable Design System' ).click()
+			await expandSidebarPanel( page, 'Global Spacing & Borders' )
+			await fillRangeControl( page, 'Block Margin Bottom', '73' )
+			await expect.poll( async () => {
+				return textBlock.evaluate( el => getComputedStyle( el ).marginBottom )
+			} ).toBe( '73px' )
+
+			const resetAll = sidebar( page ).getByRole( 'button', { name: 'Reset All' } ).first()
+			await expect( resetAll ).toBeEnabled()
+			await resetAll.click()
+
+			await expect.poll( async () => {
+				return textBlock.evaluate( el => getComputedStyle( el ).marginBottom )
+			} ).not.toBe( '73px' )
+		} finally {
+			await requestUtils.rest( {
+				path: settingsPath,
+				method: 'POST',
+				data: { stackable_global_spacing_and_borders: settingsBefore.stackable_global_spacing_and_borders ?? {} },
+			} )
+		}
+	} )
+
+	test( 'Button height updates after Global Buttons reset without a reload', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		acceptConfirmDialogs( page )
+		const settingsPath = '/wp/v2/settings'
+		const settingsBefore = await requestUtils.rest( { path: settingsPath } )
+
+		try {
+			await editor.insertBlock( {
+				name: 'stackable/button-group',
+			} )
+			const button = editor.canvas.locator( '[data-type="stackable/button"] .stk-button' ).first()
+			await expect( button ).toBeVisible()
+
+			await page.getByLabel( 'Stackable Design System' ).click()
+			await expandSidebarPanel( page, 'Global Buttons & Icons' )
+			await fillRangeControl( page, 'Min. Button Height', '61' )
+			await expect.poll( async () => {
+				return button.evaluate( el => getComputedStyle( el ).minHeight )
+			} ).toBe( '61px' )
+
+			const resetAll = sidebar( page ).getByRole( 'button', { name: 'Reset All' } ).last()
+			await expect( resetAll ).toBeEnabled()
+			await resetAll.click()
+
+			await expect.poll( async () => {
+				return button.evaluate( el => getComputedStyle( el ).minHeight )
+			} ).not.toBe( '61px' )
+		} finally {
+			await requestUtils.rest( {
+				path: settingsPath,
+				method: 'POST',
+				data: { stackable_global_buttons_and_icons: settingsBefore.stackable_global_buttons_and_icons ?? {} },
+			} )
+		}
+	} )
+
+	test( 'Heading color updates after Global Color Scheme reset without a reload', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		acceptConfirmDialogs( page )
+		const settingsPath = '/wp/v2/settings'
+		const settingsBefore = await requestUtils.rest( { path: settingsPath } )
+
+		try {
+			await editor.insertBlock( {
+				name: 'stackable/heading',
+				attributes: { text: 'Scheme heading' },
+			} )
+			const heading = editor.canvas.locator( '[data-type="stackable/heading"] h2' ).first()
+			await expect( heading ).toBeVisible()
+
+			await page.getByLabel( 'Stackable Design System' ).click()
+			await expandSidebarPanel( page, 'Global Color Schemes' )
+			await sidebar( page ).locator( '[data-item-key="scheme-default-1"]' ).click()
+			await sidebar( page ).locator( '.stk-color-scheme__heading-color .stk-control-content > .components-dropdown > .components-button' ).click()
+			await fillHexInSidebar( page, 'ff0000' )
+
+			await expect.poll( async () => computedStyle( heading, 'color' ) ).toBe( 'rgb(255, 0, 0)' )
+
+			const resetScheme = sidebar( page ).locator( '.stk-inspector-sub-header__reset' )
+			await expect( resetScheme ).toBeVisible()
+			await resetScheme.click()
+
+			await expect.poll( async () => computedStyle( heading, 'color' ) ).not.toBe( 'rgb(255, 0, 0)' )
+		} finally {
+			await requestUtils.rest( {
+				path: settingsPath,
+				method: 'POST',
+				data: {
+					stackable_global_color_schemes: settingsBefore.stackable_global_color_schemes ?? [],
+				},
+			} )
+		}
+	} )
+
+	test( 'Text color updates after a Global Color Palette change and delete without a reload', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		acceptConfirmDialogs( page )
+		const settingsPath = '/wp/v2/settings'
+		const settingsBefore = await requestUtils.rest( { path: settingsPath } )
+		const slug = 'stk-global-color-3899'
+
+		try {
+			await requestUtils.rest( {
+				path: settingsPath,
+				method: 'POST',
+				data: {
+					stackable_global_colors: [ [ {
+						name: 'Custom Color 1',
+						slug,
+						color: '#ff0000',
+						rgb: '255, 0, 0',
+					} ] ],
+				},
+			} )
+			await page.reload()
+
+			await editor.insertBlock( {
+				name: 'stackable/text',
+				attributes: { text: 'palette text' },
+			} )
+			await page.locator( '.stk-color-palette-control .stk-control-content > .components-dropdown > .components-button' ).first().click()
+			await expect( page.getByRole( 'heading', { name: 'Global Colors' } ) ).toBeVisible()
+			await page.getByLabel( /^(?:Color:\s*)?Custom Color/ ).last().click()
+
+			const text = editor.canvas.locator( '[data-type="stackable/text"] .stk-block-text__text' ).first()
+			await expect.poll( async () => computedStyle( text, 'color' ) ).toBe( 'rgb(255, 0, 0)' )
+
+			await page.getByLabel( 'Stackable Design System' ).click()
+			await expandSidebarPanel( page, 'Global Color Palette' )
+			const colorPanel = sidebar( page ).locator( '.ugb-global-settings-color-picker' ).filter( { hasText: 'Global Colors' } )
+			await colorPanel.locator( '.block-editor-panel-color-gradient-settings__dropdown' ).last().click()
+			await fillHexInSidebar( page, '00aa00', 'stk-global-color-styles' )
+
+			await expect.poll( async () => computedStyle( text, 'color' ) ).toBe( 'rgb(0, 170, 0)' )
+
+			await colorPanel.getByLabel( 'Delete' ).last().click()
+
+			await expect.poll( async () => {
+				return page.evaluate( colorSlug => {
+					const iframe = document.querySelector( 'iframe[name="editor-canvas"]' ) as HTMLIFrameElement | null
+					const canvasDocument = iframe?.contentDocument || document
+					return getComputedStyle( canvasDocument.documentElement ).getPropertyValue( `--${ colorSlug }` ).trim()
+				}, slug )
+			} ).toBe( '' )
+		} finally {
+			await requestUtils.rest( {
+				path: settingsPath,
+				method: 'POST',
+				data: { stackable_global_colors: settingsBefore.stackable_global_colors ?? [] },
+			} )
+		}
+	} )
+
+	test( 'Stale copies of every global style tag are dropped from the canvas', async ( {
+		page,
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'stackable/heading',
+			attributes: { text: 'Style tag canvas' },
+		} )
+		await expect( editor.canvas.locator( '[data-type="stackable/heading"]' ) ).toBeVisible()
+
+		await page.evaluate( ids => {
+			const iframe = document.querySelector( 'iframe[name="editor-canvas"]' ) as HTMLIFrameElement | null
+			const canvasDocument = iframe?.contentDocument || document
+			ids.forEach( id => {
+				const stale = canvasDocument.createElement( 'style' )
+				stale.id = id
+				stale.setAttribute( 'data-stk-global-style', id )
+				stale.textContent = '/* stale-copy */'
+				canvasDocument.head.appendChild( stale )
+			} )
+		}, GLOBAL_STYLE_IDS )
+
+		await expect.poll( async () => {
+			return page.evaluate( ids => {
+				const iframe = document.querySelector( 'iframe[name="editor-canvas"]' ) as HTMLIFrameElement | null
+				const canvasDocument = iframe?.contentDocument || document
+				return ids.filter( id => {
+					return Array.from( canvasDocument.querySelectorAll( `#${ id }` ) )
+						.some( tag => tag.textContent?.includes( 'stale-copy' ) )
+				} )
+			}, GLOBAL_STYLE_IDS )
+		} ).toEqual( [] )
 	} )
 
 	test( 'Global Spacing & Borders and Buttons & Icons panels apply on the canvas', async ( {
