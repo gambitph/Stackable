@@ -60,6 +60,24 @@ const computedStyle = async ( locator: Locator, property: string ) => {
 	}, property )
 }
 
+const TYPOGRAPHY_STYLE_ID = 'stk-global-typography-styles'
+
+const canvasTypographyTags = async ( page: Page ) => {
+	return page.evaluate( styleId => {
+		const iframe = document.querySelector( 'iframe[name="editor-canvas"]' ) as HTMLIFrameElement | null
+		const canvasDocument = iframe?.contentDocument || document
+		return Array.from( canvasDocument.querySelectorAll( 'style' ) )
+			.filter( node => node.id === styleId )
+			.map( node => node.textContent || '' )
+	}, TYPOGRAPHY_STYLE_ID )
+}
+
+// Typography saves are debounced by 500ms. Wait that out before restoring
+// settings so a late save cannot overwrite cleanup.
+const flushSettingsSaves = async ( page: Page ) => {
+	await page.waitForTimeout( 600 )
+}
+
 test.describe( 'Global Settings', () => {
 	let pid = null
 
@@ -257,6 +275,91 @@ test.describe( 'Global Settings', () => {
 		await resetButton.click()
 		await resetRequest
 		await expect( resetButton ).not.toBeVisible()
+	} )
+
+	// WordPress copies Global Typography into the editor iframe and does not
+	// update that copy. After a reset the live tag is correct, but the leftover
+	// copy used to keep the old heading size until reload (#3899).
+	test( 'Heading size updates after Global Typography reset without a reload', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		const largeSize = '91'
+		const settingsPath = '/wp/v2/settings'
+		const settingsBefore = await requestUtils.rest( { path: settingsPath } )
+		// Global Typography tablet styles clamp sizes above 50px. A 1280px
+		// Playwright window leaves the canvas under 1024px, so assert on desktop.
+		await page.setViewportSize( { width: 1920, height: 1080 } )
+
+		try {
+			// Seed before reload so WordPress copies 91px into the iframe at
+			// load. Setting the size after load never updates that copy.
+			await requestUtils.rest( {
+				path: settingsPath,
+				method: 'POST',
+				data: {
+					stackable_global_typography: [ {
+						h2: {
+							fontSize: largeSize,
+							fontSizeUnit: 'px',
+						},
+					} ],
+				},
+			} )
+			await page.reload()
+
+			await editor.insertBlock( {
+				name: 'stackable/heading',
+				attributes: { text: 'Reset size heading' },
+			} )
+
+			const heading = editor.canvas.locator( '[data-type="stackable/heading"] h2' ).first()
+			await expect( heading ).toBeVisible()
+			// The reload leaves one live tag. A second tag with the same id is
+			// the frozen WordPress copy that used to keep 91px after reset.
+			await expect.poll( async () => canvasTypographyTags( page ) ).toEqual( [
+				expect.stringContaining( largeSize ),
+			] )
+			await expect.poll( async () => {
+				return heading.evaluate( el => getComputedStyle( el ).fontSize )
+			} ).toBe( `${ largeSize }px` )
+
+			const waitForStackableSettings = () => page.waitForResponse( response =>
+				response.url().includes( '/wp-json/stackable/v3/settings' ) &&
+				response.request().method() === 'GET' &&
+				response.ok()
+			)
+			const settingsLoaded = waitForStackableSettings()
+			await page.getByLabel( 'Stackable Design System' ).click()
+			await settingsLoaded
+			await expandSidebarPanel( page, 'Global Typography' )
+
+			const heading2Control = page.locator( '.ugb-global-settings-typography-control' ).nth( 1 )
+			await expect( heading2Control ).toBeVisible()
+			await heading2Control.scrollIntoViewIfNeeded()
+
+			const resetButton = heading2Control.getByLabel( 'Reset' )
+			await expect( resetButton ).toBeVisible()
+			const resetRequest = page.waitForResponse( response =>
+				response.url().includes( '/wp-json/wp/v2/settings' ) &&
+				response.request().method() === 'POST' &&
+				response.ok()
+			)
+			await resetButton.click()
+			await resetRequest
+
+			await expect.poll( async () => {
+				return heading.evaluate( el => getComputedStyle( el ).fontSize )
+			} ).not.toBe( `${ largeSize }px` )
+		} finally {
+			await flushSettingsSaves( page )
+			await requestUtils.rest( {
+				path: settingsPath,
+				method: 'POST',
+				data: { stackable_global_typography: settingsBefore.stackable_global_typography ?? [] },
+			} )
+		}
 	} )
 
 	test( 'Global Spacing & Borders and Buttons & Icons panels apply on the canvas', async ( {

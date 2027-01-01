@@ -12,6 +12,7 @@ import { GlobalSpacingAndBordersStyles } from './spacing-and-borders'
 import { GlobalButtonsAndIconsStyles } from './buttons-and-icons'
 import { GlobalPresetControlsStyles } from './preset-controls'
 import { GlobalBlockStyles } from './block-styles'
+import { placeLiveGlobalStyles } from './dedupe-editor-global-styles'
 
 /**
  * External dependencies
@@ -49,13 +50,17 @@ const GlobalSettingsLoader = () => {
 		const editorHead = editorBody?.ownerDocument?.head
 
 		if ( editorHead ) {
-			editorHead.appendChild( globalTypographyWrapper )
-			editorHead.appendChild( globalColorWrapper )
-		    editorHead.appendChild( globalSpacingAndBorderWrapper )
-			editorHead.appendChild( globalButtonsAndIconsWrapper )
-			editorHead.appendChild( globalColorSchemesWrapper )
-			editorHead.appendChild( globalPresetControlsWrapper )
-			editorHead.appendChild( globalBlockStylesWrapper )
+			// WordPress may have already copied these tags into the iframe.
+			// Keep the live tags and drop the copies so a reset can clear them.
+			placeLiveGlobalStyles( editorHead, [
+				globalTypographyWrapper,
+				globalColorWrapper,
+				globalSpacingAndBorderWrapper,
+				globalButtonsAndIconsWrapper,
+				globalColorSchemesWrapper,
+				globalPresetControlsWrapper,
+				globalBlockStylesWrapper,
+			] )
 		}
 	}, [ deviceType, editorDom ] )
 
