@@ -43,7 +43,11 @@ jobs:
     - uses: preactjs/compressed-size-action@v2
       with:
         repo-token: "${{ secrets.GITHUB_TOKEN }}"
-        install-script: "npm ci --legacy-peer-deps"
+        # This command must work on the PR and on develop. After building HEAD,
+        # compressed-size-action v2 resets to the base branch and runs
+        # install-script again, so it cannot call tools/ci-npm-ci.sh.
+        # @actions/exec parses this string, so wrap the retry in bash -lc.
+        install-script: 'bash -lc "for attempt in 1 2 3; do npm ci --legacy-peer-deps && exit 0; echo npm ci failed on attempt $attempt; sleep $((attempt * 30 + RANDOM % 20)); done; exit 1"'
         build-script: "build:no-translate"
         clean-script: "clean"
         pattern: "./build/stackable/**"

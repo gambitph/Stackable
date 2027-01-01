@@ -44,7 +44,7 @@ jobs:
 
     - name: Build Stackable Free Plugin
       run: |
-        npm ci --legacy-peer-deps
+        bash tools/ci-npm-ci.sh
         npm run build:no-translate
 
     - name: Append PR in build version & create PR build folder

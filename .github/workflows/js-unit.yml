@@ -36,6 +36,6 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install npm dependencies
-        run: npm ci --legacy-peer-deps
+        run: bash tools/ci-npm-ci.sh
       - name: Run unit tests
         run: npm run test:unit
