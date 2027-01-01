@@ -37,6 +37,7 @@ const TOP_LEVEL_BLOCKS = [
 	'stackable/pricing-box',
 	'stackable/progress-bar',
 	'stackable/progress-circle',
+	'stackable/section',
 	'stackable/separator',
 	'stackable/spacer',
 	'stackable/subtitle',

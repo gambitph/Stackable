@@ -13,11 +13,11 @@ import { i18n } from 'stackable'
  */
 import { Fragment } from '@wordpress/element'
 import { __ } from '@wordpress/i18n'
+import { createBlock, cloneBlock } from '@wordpress/blocks'
 import {
-	createBlock, cloneBlock,
-} from '@wordpress/blocks'
-import {
-	select, withSelect, withDispatch,
+	select,
+	withSelect,
+	withDispatch,
 } from '@wordpress/data'
 import { compose } from '@wordpress/compose'
 import { MenuItem } from '@wordpress/components'
@@ -131,11 +131,11 @@ export default compose( [
 					return
 				}
 
-				// Clone the blocks, we'll use them as the inner blocks of the new Container block.
+				// Clone the blocks, we'll use them as the inner blocks of the legacy Container block.
 				const innerBlocks = blocksSelection.map( block => cloneBlock( block ) )
 				const containerBlock = createBlock( 'ugb/container', {}, innerBlocks )
 
-				// Replace the existing blocks with the new Container block.
+				// Replace the existing blocks with the legacy Container block.
 				replaceBlocks(
 					clientIds,
 					containerBlock

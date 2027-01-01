@@ -1,0 +1,13 @@
+// Content Width for Sections. The inner content is nested inside .stk-block-content,
+// unlike the direct-child content elements targeted by the shared editor styles.
+:where(:is(.stk-preview-device-desktop, .stk-preview-device-tablet) [data-type="stackable/section"]:is([data-align="wide"], [data-align="full"]) > .stk-block > .stk-block-content > .stk-section-inner:not(.alignwide):not(.alignfull)) {
+	max-width: var(--stk-block-default-width, var(--stk-block-width-default-detected, 900px)) !important;
+	width: auto;
+	align-self: center;
+}
+
+:where(:is(.stk-preview-device-desktop, .stk-preview-device-tablet) [data-type="stackable/section"]:is([data-align="wide"], [data-align="full"]) > .stk-block > .stk-block-content > .stk-section-inner.alignwide) {
+	max-width: var(--stk-block-wide-width, var(--stk-block-width-wide-detected, calc(80vw - 280px))) !important;
+	width: auto;
+	align-self: center;
+}

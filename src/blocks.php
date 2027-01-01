@@ -61,6 +61,7 @@ if ( ! function_exists( 'stackable_add_excerpt_wrapper_blocks' ) ) {
 			'stackable/card',
 			'stackable/column',
 			'stackable/columns',
+			'stackable/section',
 			'stackable/expand',
 			'stackable/feature-grid',
 			'stackable/feature',

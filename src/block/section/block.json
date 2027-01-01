@@ -1,0 +1,16 @@
+{
+	"apiVersion": 3,
+	"name": "stackable/section",
+	"title": "Section",
+	"description": "Add a section for grouping and styling other blocks.",
+	"category": "stackable",
+	"usesContext": [ "postId", "postType", "queryId" ],
+	"keywords": [
+		"Section",
+		"Wrapper",
+		"Layout",
+		"Group"
+	],
+	"textdomain": "stackable-ultimate-gutenberg-blocks",
+	"stk-type": "section"
+}

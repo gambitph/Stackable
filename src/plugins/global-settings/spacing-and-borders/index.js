@@ -134,11 +134,11 @@ addFilter( 'stackable.global-settings.inspector', 'stackable/global-spacing-and-
 				</SectionSettings>
 
 				<SectionSettings
-					title={ __( 'Columns', i18n ) }
-					description={ __( 'These styles are applied to Inner Column blocks.', i18n ) }
+					title={ __( 'Inner Content', i18n ) }
+					description={ __( 'These styles are applied to the content inside Columns and Sections.', i18n ) }
 				>
 					<AdvancedRangeControl
-						label={ __( ' Inner Column Spacing', i18n ) }
+						label={ __( 'Inner Content Spacing', i18n ) }
 						responsive="all"
 						min={ [ 0, 0 ] }
 						sliderMax={ [ 200, 30 ] }
@@ -152,7 +152,7 @@ addFilter( 'stackable.global-settings.inspector', 'stackable/global-spacing-and-
 						hasMobileValue={ getHasDeviceValue( 'column-margin', 'mobile' ) }
 						helpTooltip={ {
 							// Add a working video
-							description: __( 'Sets column paddings, the space inside the block between the block elements and the column container border', i18n ),
+							description: __( 'Sets the spacing between content elements inside Columns and Sections.', i18n ),
 						} }
 					/>
 					<AdvancedRangeControl
