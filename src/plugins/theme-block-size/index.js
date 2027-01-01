@@ -5,10 +5,6 @@
  */
 import { useDeviceType } from '~stackable/hooks'
 import { createRoot } from '~stackable/util'
-import {
-	markLiveGlobalStyle,
-	placeLiveGlobalStyles,
-} from '../global-settings/dedupe-editor-global-styles'
 import { useSettings as _useSettings, useSetting as deprecatedUseSetting } from '@wordpress/block-editor'
 import domReady from '@wordpress/dom-ready'
 import { useEffect } from '@wordpress/element'
@@ -33,7 +29,9 @@ export const ThemeBlockSize = () => {
 		const editorBody = editorDom?.closest( 'body' )
 		const editorHead = editorBody?.ownerDocument?.head
 
-		return placeLiveGlobalStyles( editorHead, [ themeBlockSizeWrapper ] )
+		if ( editorHead ) {
+			editorHead.appendChild( themeBlockSizeWrapper )
+		}
 	}, [ deviceType, editorDom ] )
 
 	if ( ! contentSize && ! wideSize ) {
@@ -49,7 +47,9 @@ export const ThemeBlockSize = () => {
 }
 
 const themeBlockSizeWrapper = document?.createElement( 'style' )
-markLiveGlobalStyle( themeBlockSizeWrapper, 'stk-theme-block-size' )
+if ( themeBlockSizeWrapper ) {
+	themeBlockSizeWrapper.setAttribute( 'id', 'stk-theme-block-size' )
+}
 
 domReady( () => {
 	document?.head?.appendChild( themeBlockSizeWrapper )

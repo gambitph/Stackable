@@ -12,10 +12,7 @@ import { GlobalSpacingAndBordersStyles } from './spacing-and-borders'
 import { GlobalButtonsAndIconsStyles } from './buttons-and-icons'
 import { GlobalPresetControlsStyles } from './preset-controls'
 import { GlobalBlockStyles } from './block-styles'
-import {
-	markLiveGlobalStyle,
-	placeLiveGlobalStyles,
-} from './dedupe-editor-global-styles'
+import { placeLiveGlobalStyles } from './dedupe-editor-global-styles'
 
 /**
  * External dependencies
@@ -52,21 +49,19 @@ const GlobalSettingsLoader = () => {
 		const editorBody = editorDom?.closest( 'body' )
 		const editorHead = editorBody?.ownerDocument?.head
 
-		if ( ! editorHead ) {
-			return undefined
+		if ( editorHead ) {
+			// WordPress may have already copied these tags into the iframe.
+			// Keep the live tags and drop the copies so a reset can clear them.
+			placeLiveGlobalStyles( editorHead, [
+				globalTypographyWrapper,
+				globalColorWrapper,
+				globalSpacingAndBorderWrapper,
+				globalButtonsAndIconsWrapper,
+				globalColorSchemesWrapper,
+				globalPresetControlsWrapper,
+				globalBlockStylesWrapper,
+			] )
 		}
-
-		// One shared placer for every Design System style tag: typography,
-		// colors, color schemes, spacing, buttons, presets, and block styles.
-		return placeLiveGlobalStyles( editorHead, [
-			globalTypographyWrapper,
-			globalColorWrapper,
-			globalSpacingAndBorderWrapper,
-			globalButtonsAndIconsWrapper,
-			globalColorSchemesWrapper,
-			globalPresetControlsWrapper,
-			globalBlockStylesWrapper,
-		] )
 	}, [ deviceType, editorDom ] )
 
 	return null
@@ -84,13 +79,13 @@ const globalColorSchemesWrapper = document?.createElement( 'style' )
 const globalPresetControlsWrapper = document?.createElement( 'style' )
 const globalBlockStylesWrapper = document?.createElement( 'style' )
 
-markLiveGlobalStyle( globalTypographyWrapper, 'stk-global-typography-styles' )
-markLiveGlobalStyle( globalColorWrapper, 'stk-global-color-styles' )
-markLiveGlobalStyle( globalSpacingAndBorderWrapper, 'stk-global-spacing-and-borders-styles' )
-markLiveGlobalStyle( globalButtonsAndIconsWrapper, 'stk-global-buttons-and-icons-styles' )
-markLiveGlobalStyle( globalColorSchemesWrapper, 'stk-global-color-schemes-styles' )
-markLiveGlobalStyle( globalPresetControlsWrapper, 'stk-global-preset-controls-styles' )
-markLiveGlobalStyle( globalBlockStylesWrapper, 'stk-global-block-styles' )
+globalTypographyWrapper?.setAttribute( 'id', 'stk-global-typography-styles' )
+globalColorWrapper?.setAttribute( 'id', 'stk-global-color-styles' )
+globalSpacingAndBorderWrapper?.setAttribute( 'id', 'stk-global-spacing-and-borders-styles' )
+globalButtonsAndIconsWrapper?.setAttribute( 'id', 'stk-global-buttons-and-icons-styles' )
+globalColorSchemesWrapper?.setAttribute( 'id', 'stk-global-color-schemes-styles' )
+globalPresetControlsWrapper?.setAttribute( 'id', 'stk-global-preset-controls-styles' )
+globalBlockStylesWrapper?.setAttribute( 'id', 'stk-global-block-styles' )
 
 addFilter( 'stackable.global-styles.ids', 'stackable/global-settings', styleIds => {
 	styleIds.push(
