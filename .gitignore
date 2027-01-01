@@ -31,3 +31,8 @@ e2e/.auth/
 /releases
 /playwright-perf/
 /verification-evidence/
+
+# Upgrade visual check output (screenshots, reports, throwaway site)
+e2e/upgrade/work*/
+e2e/upgrade/node_modules/
+e2e/timing/
