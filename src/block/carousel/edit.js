@@ -392,6 +392,7 @@ const Edit = props => {
 										<div key={ i } role="listitem">
 											<button
 												className={ className }
+												aria-current={ i + 1 === dotActiveSlide ? 'true' : undefined }
 												onClick={ ev => {
 													ev.preventDefault()
 													goToSlide( i + 1 )

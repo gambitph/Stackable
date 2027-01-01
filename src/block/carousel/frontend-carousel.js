@@ -3,6 +3,17 @@
  */
 import domReady from '@wordpress/dom-ready'
 
+// Keep the visual active class and screen-reader current state in lockstep.
+const setDotCurrent = ( dotEl, isCurrent ) => {
+	if ( isCurrent ) {
+		dotEl.classList.add( 'stk-block-carousel__dot--active' )
+		dotEl.setAttribute( 'aria-current', 'true' )
+	} else {
+		dotEl.classList.remove( 'stk-block-carousel__dot--active' )
+		dotEl.removeAttribute( 'aria-current' )
+	}
+}
+
 // Function to check if the user is on an iOS device
 function isiOS() {
 	const userAgent = navigator?.userAgent
@@ -192,9 +203,7 @@ class _StackableCarousel {
 			listEl.setAttribute( 'role', 'listitem' )
 			dotEl.classList.add( 'stk-block-carousel__dot' )
 			dotEl.setAttribute( 'aria-label', dotLabel.replace( /%+d/, i + 1 ) )
-			if ( this.currentSlide === i + 1 ) {
-				dotEl.classList.add( 'stk-block-carousel__dot--active' )
-			}
+			setDotCurrent( dotEl, this.currentSlide === i + 1 )
 			listEl.appendChild( dotEl )
 			// if RTL, display only dots starting from the offset
 			// if site is not RTL, slideOffset = 1 so all listEl will still be appended
@@ -451,13 +460,10 @@ class _StackableCarousel {
 
 	setDotActive = slide => {
 		this.dotEls?.forEach( ( dotEl, i ) => {
-			if ( slide === i + 1 ||
-				( this.infiniteScroll && slide === 0 && i === this.dotEls.length - 1 ) ) {
-				// sets active dot to the last dot if slider goes to the previous slide from the first slide
-				dotEl.classList.add( 'stk-block-carousel__dot--active' )
-			} else {
-				dotEl.classList.remove( 'stk-block-carousel__dot--active' )
-			}
+			// Infinite wrap: going prev from slide 1 highlights the last dot.
+			const isCurrent = slide === i + 1 ||
+				( this.infiniteScroll && slide === 0 && i === this.dotEls.length - 1 )
+			setDotCurrent( dotEl, isCurrent )
 		} )
 	}
 

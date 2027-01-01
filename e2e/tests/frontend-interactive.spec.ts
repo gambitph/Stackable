@@ -255,6 +255,11 @@ test.describe( 'Interactive frontend', () => {
 		await expect( carousel ).toBeVisible()
 		await expect( carousel.getByText( 'E2E Carousel Slide 1' ) ).toBeVisible()
 
+		const activeDot = carousel.locator( '.stk-block-carousel__dot--active' )
+		await expect( activeDot ).toHaveCount( 1 )
+		await expect( activeDot ).toHaveAttribute( 'aria-current', 'true' )
+		await expect( carousel.locator( '.stk-block-carousel__dot[aria-current="true"]' ) ).toHaveCount( 1 )
+
 		const next = carousel.locator( '.stk-block-carousel__button__next' ).first()
 		await expect( next ).toBeVisible()
 		const firstSlide = carousel.locator( '.stk-block-carousel__slider > .stk-block-column' ).first()
@@ -262,6 +267,8 @@ test.describe( 'Interactive frontend', () => {
 		await next.click()
 		await expect( firstSlide ).toHaveAttribute( 'aria-hidden', 'true' )
 		await expect( carousel.getByText( 'E2E Carousel Slide 2' ) ).toBeVisible()
+		await expect( carousel.locator( '.stk-block-carousel__dot--active' ) ).toHaveAttribute( 'aria-current', 'true' )
+		await expect( carousel.locator( '.stk-block-carousel__dot[aria-current="true"]' ) ).toHaveCount( 1 )
 	} )
 
 	test( 'Expand reveals more content', { tag: '@free-only' }, async ( {
