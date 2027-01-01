@@ -40,7 +40,10 @@ export const attributes = ( version = VERSION ) => {
 			ariaLabel: {
 				type: 'string',
 				source: 'attribute',
-				selector: 'svg[data-icon]',
+				// Read the label only from the icon's own root SVG (direct child of
+				// .stk--inner-svg), so nested SVGs inside a custom icon can't hijack
+				// the block label. Don't limit to `svg[data-icon]` (Font Awesome only).
+				selector: '.stk--inner-svg > svg[aria-label]',
 				attribute: 'aria-label',
 				default: '',
 			},
