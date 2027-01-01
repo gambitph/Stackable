@@ -39,3 +39,16 @@ export const getDefault = ( defaults, property, device ) => {
 
 	return defaultValue ?? ''
 }
+
+/**
+ * True when Design System Button Ghost Border Width is saved. Ghost overlay
+ * rules in the shared stylesheet only apply with that body class, so existing
+ * ghost buttons stay unchanged until the setting is used.
+ *
+ * @param {Object} blockLayouts Saved Global Buttons & Icons values.
+ * @return {boolean} Whether ghost border width is set.
+ */
+export const hasGlobalGhostBorderWidth = blockLayouts => {
+	const ghostWidth = blockLayouts?.[ 'button-ghost-border-width' ]
+	return !! ghostWidth && typeof ghostWidth === 'object' && Object.keys( ghostWidth ).length > 0
+}

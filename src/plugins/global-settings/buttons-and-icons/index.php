@@ -115,6 +115,11 @@ if ( ! class_exists( 'Stackable_Global_Buttons_And_Icons' ) ) {
 
 		public function add_body_class_buttons_and_icons( $classes ) {
 			$classes[] = 'stk-has-design-system-buttons-and-icons';
+			$settings = get_option( 'stackable_global_buttons_and_icons' );
+			// Ghost overlay rules in the shared stylesheet key off this class.
+			if ( is_array( $settings ) && ! empty( $settings['button-ghost-border-width'] ) ) {
+				$classes[] = 'stk-has-design-system-ghost-border-width';
+			}
 			return $classes;
 		}
 

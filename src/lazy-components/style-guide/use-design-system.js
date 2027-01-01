@@ -6,6 +6,7 @@ import { generateStyles } from '~stackable/block-components'
 import { createTypographyStyles } from '~stackable/util/typography/styles'
 import { createTypographyDescription } from '~stackable/util/typography/description'
 import { renderGlobalBlockLayoutStyles } from '~stackable/plugins/global-settings/utils/use-block-layout-editor-loader'
+import { hasGlobalGhostBorderWidth } from '~stackable/plugins/global-settings/utils/block-layout-utils'
 import { renderGlobalBlockStyleStyles } from '~stackable/plugins/global-settings/block-styles/editor-loader'
 import { renderGlobalColorSchemeStyles } from '~stackable/plugins/global-settings/color-schemes/editor-loader'
 import classnames from 'classnames'
@@ -115,6 +116,7 @@ export const useDesignSystem = () => {
 			'stk-has-block-style-inheritance': ! settings.disable_block_style_inheritance,
 			'stk-has-color-schemes': colorSchemes.length > 0,
 			'stk-has-design-system-buttons-and-icons': typeof buttonsAndIcons === 'object' && Object.keys( buttonsAndIcons ).length > 0,
+			'stk-has-design-system-ghost-border-width': hasGlobalGhostBorderWidth( buttonsAndIcons ),
 			'stk-has-design-system-spacing-and-borders': typeof spacingAndBorders === 'object' && Object.keys( spacingAndBorders ).length > 0,
 		} )
 	}, [ colorSchemes, buttonsAndIcons, spacingAndBorders ] )

@@ -1,7 +1,7 @@
 /**
  * Internal dependencies
  */
-import { getDefault } from './block-layout-utils'
+import { getDefault, hasGlobalGhostBorderWidth } from './block-layout-utils'
 import { onClassChange } from '~stackable/util'
 
 /**
@@ -9,7 +9,7 @@ import { onClassChange } from '~stackable/util'
  */
 import { useSelect } from '@wordpress/data'
 import { useEffect, useState } from '@wordpress/element'
-import { addFilter } from '@wordpress/hooks'
+import { addFilter, removeFilter } from '@wordpress/hooks'
 
 /**
  * External dependencies
@@ -172,33 +172,39 @@ export const useBlockLayoutEditorLoader = ( storeName, classSuffix ) => {
 	useEffect( () => {
 		if ( editorEl ) {
 			const className = `stk-has-design-system-${ classSuffix }`
-			if ( styles !== '' && editorEl.classList.contains( className ) === false ) {
-				editorEl.classList.add( className )
-				addFilter( 'stackable.global-styles.classnames', `stackable/global-settings.${ classSuffix }`, classnames => {
-					classnames.push( className )
-					return classnames
-				} )
-			}
-			if ( styles === '' ) {
-				editorEl.classList.remove( className )
-			}
-
-			const unsubscribe = onClassChange( editorEl, () => {
-				if ( styles !== '' && editorEl?.classList.contains( className ) === false ) {
-					editorEl?.classList.add( className )
+			const ghostClassName = 'stk-has-design-system-ghost-border-width'
+			const hasGhostWidth = classSuffix === 'buttons-and-icons' && hasGlobalGhostBorderWidth( blockLayouts )
+			const syncClasses = () => {
+				if ( styles !== '' && editorEl.classList.contains( className ) === false ) {
+					editorEl.classList.add( className )
 					addFilter( 'stackable.global-styles.classnames', `stackable/global-settings.${ classSuffix }`, classnames => {
 						classnames.push( className )
 						return classnames
 					} )
 				}
 				if ( styles === '' ) {
-					editorEl?.classList.remove( className )
+					editorEl.classList.remove( className )
 				}
-			} )
+				if ( classSuffix === 'buttons-and-icons' ) {
+					if ( hasGhostWidth ) {
+						editorEl.classList.add( ghostClassName )
+						addFilter( 'stackable.global-styles.classnames', 'stackable/global-settings.ghost-border-width', classnames => {
+							if ( ! classnames.includes( ghostClassName ) ) {
+								classnames.push( ghostClassName )
+							}
+							return classnames
+						} )
+					} else {
+						editorEl.classList.remove( ghostClassName )
+						removeFilter( 'stackable.global-styles.classnames', 'stackable/global-settings.ghost-border-width' )
+					}
+				}
+			}
 
-			return unsubscribe
+			syncClasses()
+			return onClassChange( editorEl, syncClasses )
 		}
-	}, [ editorEl, styles ] )
+	}, [ editorEl, styles, blockLayouts, classSuffix ] )
 
 	return styles
 }
