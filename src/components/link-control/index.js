@@ -2,6 +2,7 @@
  * External dependencies
  */
 import classnames from 'classnames'
+import { flushSync } from 'react-dom'
 import { i18n } from 'stackable'
 
 /**
@@ -88,9 +89,13 @@ const LinkControl = incomingProps => {
 			>
 				<div
 					className="stk-link-control__input"
-					onFocus={ () => {
+					onFocusCapture={ () => {
 						window.clearTimeout( blurSuggestionsTimeout.current )
-						setIsUrlInputFocused( true )
+						// WordPress 7.0 and 7.1 URLInput searches on focus only if
+						// suggestions are already on. A normal setState would turn
+						// them on after that handler, so Tab into a relative URL
+						// would not open suggestions. flushSync re-renders first.
+						flushSync( () => setIsUrlInputFocused( true ) )
 					} }
 					onBlur={ handleBlur }
 				>

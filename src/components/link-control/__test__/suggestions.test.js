@@ -10,11 +10,21 @@ import {
 import LinkControl from '../index'
 
 let lastUrlInputProps
+let disableSuggestionsAtFocus
 
 jest.mock( '@wordpress/block-editor', () => ( {
 	URLInput: props => {
 		lastUrlInputProps = props
-		return <input data-testid="url-input" />
+		return (
+			<input
+				data-testid="url-input"
+				onFocus={ () => {
+					// WordPress 7.0 and 7.1 URLInput search on focus only if
+					// suggestions are already enabled at that moment.
+					disableSuggestionsAtFocus = props.disableSuggestions
+				} }
+			/>
+		)
 	},
 } ) )
 
@@ -41,6 +51,7 @@ jest.mock( '../../base-control2/reset-button', () => ( {
 describe( 'LinkControl URL suggestions', () => {
 	beforeEach( () => {
 		lastUrlInputProps = undefined
+		disableSuggestionsAtFocus = undefined
 	} )
 
 	it( 'keeps suggestions closed for a relative URL until the field is focused', () => {
@@ -53,6 +64,7 @@ describe( 'LinkControl URL suggestions', () => {
 		fireEvent.focus( getByTestId( 'url-input' ) )
 
 		expect( lastUrlInputProps.disableSuggestions ).toBe( false )
+		expect( disableSuggestionsAtFocus ).toBe( false )
 	} )
 
 	it( 'keeps suggestions closed when showSuggestions is false, even if focused', () => {
