@@ -211,10 +211,10 @@ addFilter( 'stackable.global-settings.inspector', 'stackable/global-typography',
 	}, [ deviceType, typographySettings ] )
 
 	useEffect( () => {
-		// Empty mount defaults must not clear the canvas. After a failed load,
-		// an edit replaces one of those defaults and still updates the preview.
-		const isInitialDefault = Array.isArray( typographySettings ) && typographySettings.length === 0 && applySettingsTo === '' && ! isApplyBodyToHTML
-		if ( ! hasLoadedSettings && isInitialDefault ) {
+		// Until the saved settings are in state, the panel still holds empty
+		// defaults. Sending those would clear the Global Typography already on
+		// the canvas. After a failed load, keep the canvas as the editor left it.
+		if ( ! hasLoadedSettings ) {
 			return
 		}
 
