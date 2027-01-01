@@ -103,13 +103,6 @@ if ( ! class_exists( 'Stackable_Global_Buttons_And_Icons' ) ) {
 				return $current_css;
 			}
 
-			// Ghost buttons paint their border on ::before. Design System
-			// default button-border-style is none, which hides that overlay.
-			// Only force a visible style when the user set ghost border width.
-			$generated_css .= self::get_ghost_overlay_border_style_css(
-				get_option( 'stackable_global_buttons_and_icons' )
-			);
-
 			// Add a body class if there are any global buttons and icons styles.
 			if ( $generated_css !== '' ) {
 				add_filter( 'body_class', array( $this, 'add_body_class_buttons_and_icons' ) );
@@ -120,34 +113,13 @@ if ( ! class_exists( 'Stackable_Global_Buttons_And_Icons' ) ) {
 			return apply_filters( 'stackable_frontend_css' , $current_css );
 		}
 
-		/**
-		 * CSS that lets Design System ghost border width show on the overlay.
-		 *
-		 * Theme inheritance can pin --stk-button-ghost-border-width on the
-		 * button, which beats the Design System :root value. Unset that, drop
-		 * leftover theme borders on the element, and force a visible style on
-		 * ::before. Only when the user set Button Ghost Border Width.
-		 *
-		 * Keep in sync with getGhostOverlayBorderStyleCss() in
-		 * src/plugins/global-settings/utils/block-layout-utils.js.
-		 *
-		 * @param mixed $buttons_and_icons Saved Global Buttons & Icons option.
-		 * @return string
-		 */
-		public static function get_ghost_overlay_border_style_css( $buttons_and_icons ) {
-			if ( ! is_array( $buttons_and_icons ) || empty( $buttons_and_icons['button-ghost-border-width'] ) ) {
-				return '';
-			}
-
-			$ghost_button = ':where(.stk-has-design-system-buttons-and-icons) .stk-block:is(.stk-block-button, .stk-block-icon-button, .stk-block-pagination).is-style-ghost .stk-button';
-
-			return $ghost_button . '{--stk-button-ghost-border-width:unset;border-width:0;border-style:none}'
-				. $ghost_button . ':hover{--stk-button-ghost-border-width:unset;border-width:0;border-style:none}'
-				. $ghost_button . '::before{border-style:solid}';
-		}
-
 		public function add_body_class_buttons_and_icons( $classes ) {
 			$classes[] = 'stk-has-design-system-buttons-and-icons';
+			$settings = get_option( 'stackable_global_buttons_and_icons' );
+			// Ghost overlay rules in the shared stylesheet key off this class.
+			if ( is_array( $settings ) && ! empty( $settings['button-ghost-border-width'] ) ) {
+				$classes[] = 'stk-has-design-system-ghost-border-width';
+			}
 			return $classes;
 		}
 

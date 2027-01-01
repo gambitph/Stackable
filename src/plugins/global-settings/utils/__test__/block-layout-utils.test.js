@@ -1,30 +1,26 @@
 /**
  * Internal dependencies
  */
-import { getGhostOverlayBorderStyleCss } from '../block-layout-utils'
+import { hasGlobalGhostBorderWidth } from '../block-layout-utils'
 
-describe( 'getGhostOverlayBorderStyleCss', () => {
-	it( 'emits overlay border-style only when ghost border width is set', () => {
-		const css = getGhostOverlayBorderStyleCss( {
+describe( 'hasGlobalGhostBorderWidth', () => {
+	it( 'is true only when Button Ghost Border Width is saved', () => {
+		expect( hasGlobalGhostBorderWidth( {
 			'button-ghost-border-width': {
 				desktop: {
 					top: 5, right: 5, bottom: 5, left: 5,
 				},
 			},
-		} )
-
-		expect( css ).toContain( '.is-style-ghost .stk-button::before' )
-		expect( css ).toContain( 'border-style:solid' )
-		expect( css ).toContain( '--stk-button-ghost-border-width:unset' )
+		} ) ).toBe( true )
 	} )
 
-	it( 'does not change existing ghost buttons when ghost width is unset', () => {
-		expect( getGhostOverlayBorderStyleCss( {} ) ).toBe( '' )
-		expect( getGhostOverlayBorderStyleCss( {
+	it( 'is false when ghost width is unset', () => {
+		expect( hasGlobalGhostBorderWidth( {} ) ).toBe( false )
+		expect( hasGlobalGhostBorderWidth( {
 			'button-padding': { desktop: { top: 12 } },
-		} ) ).toBe( '' )
-		expect( getGhostOverlayBorderStyleCss( {
+		} ) ).toBe( false )
+		expect( hasGlobalGhostBorderWidth( {
 			'button-ghost-border-width': {},
-		} ) ).toBe( '' )
+		} ) ).toBe( false )
 	} )
 } )

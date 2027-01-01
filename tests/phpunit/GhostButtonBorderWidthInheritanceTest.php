@@ -213,37 +213,27 @@ class GhostButtonBorderWidthInheritanceTest extends Stackable_TestCase {
 		$this->assertSame( 2, $this->generation_count );
 	}
 
-	public function test_ghost_overlay_css_is_emitted_only_when_global_ghost_width_is_set() {
-		$this->require_plugin_file( 'src/plugins/global-settings/buttons-and-icons/index.php' );
+	public function test_ghost_width_adds_the_overlay_body_class_only_when_set() {
+		$this->require_plugin_file( 'src/frontend-css.php' );
 
-		$overlay_selector = '.is-style-ghost .stk-button::before';
-		$overlay_declaration = 'border-style:solid';
-		$unset_var = '--stk-button-ghost-border-width:unset';
+		$this->assertNotContains(
+			'stk-has-design-system-ghost-border-width',
+			Stackable_Frontend_CSS_Page_Content::get_global_body_classes()
+		);
 
-		$css = Stackable_Global_Buttons_And_Icons::get_ghost_overlay_border_style_css( array(
-			'button-ghost-border-width' => array(
-				'desktop' => array(
-					'top' => 5,
-					'right' => 5,
-					'bottom' => 5,
-					'left' => 5,
-				),
-			),
-		) );
-
-		$this->assertStringContainsString( $overlay_declaration, $css );
-		$this->assertStringContainsString( $overlay_selector, $css );
-		$this->assertStringContainsString( $unset_var, $css );
-
-		$this->assertSame( '', Stackable_Global_Buttons_And_Icons::get_ghost_overlay_border_style_css( false ) );
-		$this->assertSame( '', Stackable_Global_Buttons_And_Icons::get_ghost_overlay_border_style_css( array() ) );
-		$this->assertSame( '', Stackable_Global_Buttons_And_Icons::get_ghost_overlay_border_style_css( array(
+		$this->options['stackable_global_buttons_and_icons'] = array(
 			'button-padding' => array(
 				'desktop' => array( 'top' => 12 ),
 			),
-		) ) );
-		$this->assertSame( '', Stackable_Global_Buttons_And_Icons::get_ghost_overlay_border_style_css( array(
-			'button-ghost-border-width' => array(),
-		) ) );
+		);
+		$classes = Stackable_Frontend_CSS_Page_Content::get_global_body_classes();
+		$this->assertContains( 'stk-has-design-system-buttons-and-icons', $classes );
+		$this->assertNotContains( 'stk-has-design-system-ghost-border-width', $classes );
+
+		$this->configure_global_ghost_border_width();
+		$this->assertContains(
+			'stk-has-design-system-ghost-border-width',
+			Stackable_Frontend_CSS_Page_Content::get_global_body_classes()
+		);
 	}
 }

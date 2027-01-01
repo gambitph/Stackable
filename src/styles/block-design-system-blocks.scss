@@ -312,6 +312,29 @@ body:not(.wp-admin) .stk-block-columns:has(> .stk-block-content > .stk-block-col
 	}
 }
 
+// Ghost buttons paint the border on ::before. The Design System default
+// border style is none, so a saved ghost width would still be invisible.
+// Only when that width is saved: drop leftover theme borders on the button
+// and show the overlay. Use the saved border style when the user set one.
+// If they did not, fall back to solid so the width is visible.
+:where(.stk-has-design-system-ghost-border-width) {
+	.stk-block:is(.stk-block-button, .stk-block-icon-button, .stk-block-pagination).is-style-ghost .stk-button {
+		--stk-button-ghost-border-width: unset;
+		border-width: 0;
+		border-style: none;
+
+		&::before {
+			border-style: var(--stk-button-border-style, solid);
+		}
+
+		&:hover {
+			--stk-button-ghost-border-width: unset;
+			border-width: 0;
+			border-style: none;
+		}
+	}
+}
+
 // These are the global styles for color schemes.
 :where(#{$stk-has-color-schemes-selector}) {
 	:where(.stk-block) > :is(p, div) {

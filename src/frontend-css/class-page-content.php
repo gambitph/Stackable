@@ -362,8 +362,12 @@ if ( ! class_exists( 'Stackable_Frontend_CSS_Page_Content' ) ) {
 			if ( get_option( 'stackable_global_spacing_and_borders' ) ) {
 				$classes[] = 'stk-has-design-system-spacing-and-borders';
 			}
-			if ( get_option( 'stackable_global_buttons_and_icons' ) ) {
+			$buttons_and_icons = get_option( 'stackable_global_buttons_and_icons' );
+			if ( $buttons_and_icons ) {
 				$classes[] = 'stk-has-design-system-buttons-and-icons';
+				if ( is_array( $buttons_and_icons ) && ! empty( $buttons_and_icons['button-ghost-border-width'] ) ) {
+					$classes[] = 'stk-has-design-system-ghost-border-width';
+				}
 			}
 			$color_scheme_css = get_option( 'stackable_global_color_scheme_generated_css' );
 			if ( $color_scheme_css && class_exists( 'Stackable_Global_Color_Schemes' ) ) {
