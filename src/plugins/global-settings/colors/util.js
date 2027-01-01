@@ -179,7 +179,7 @@ export const updateFallbackColorAttributes = ( attributes = {}, colors = [] ) =>
  * Creates a new random color.
  */
 export const createColor = () => {
-	return `#${ ( ( 1 << 24 ) * Math.random() | 0 ).toString( 16 ) }` // eslint-disable-line no-bitwise
+	return `#${ ( ( 1 << 24 ) * Math.random() | 0 ).toString( 16 ).padStart( 6, '0' ) }` // eslint-disable-line no-bitwise
 }
 
 /**

@@ -1,7 +1,11 @@
 /**
  * Internal dependencies
  */
-import { replaceGlobalColorAttributes, updateFallbackColorAttributes } from '../util'
+import {
+	createColor,
+	replaceGlobalColorAttributes,
+	updateFallbackColorAttributes,
+} from '../util'
 
 describe( 'replaceGlobalColorAttributes', () => {
 	it( 'should replace all global color attributes to the default colors', () => {
@@ -171,5 +175,13 @@ describe( 'updateFallbackColorAttributes', () => {
 				],
 			}
 		)
+	} )
+} )
+
+describe( 'createColor', () => {
+	it( 'should always generate a valid 6-digit hex color', () => {
+		for ( let i = 0; i < 10000; i++ ) {
+			expect( createColor() ).toMatch( /^#[0-9a-f]{6}$/ )
+		}
 	} )
 } )
