@@ -15,6 +15,18 @@ class _StackableCarousel {
 	}
 
 	init = () => {
+		// Add the landmark at runtime so existing saved blocks stay valid.
+		const role = this.el.getAttribute( 'role' )?.trim()
+		if ( ! role && this.el.matches( 'div, section' ) ) {
+			this.el.setAttribute( 'role', 'region' )
+		}
+		if ( this.el.getAttribute( 'role' ) === 'region' &&
+			! this.el.getAttribute( 'aria-label' )?.trim() &&
+			! this.el.getAttribute( 'aria-labelledby' )?.trim() &&
+			! this.el.getAttribute( 'title' )?.trim() ) {
+			this.el.setAttribute( 'aria-label', window.stackableCarouselVars?.label || 'Carousel' )
+		}
+
 		this.currentSlide = 1
 		this.currentZIndex = 1
 		this.wrapper = this.el.querySelector( '.stk-block-carousel__slider-wrapper' )
